@@ -61,3 +61,4 @@ Thumbs.db
 test-results/
 scratch/
 scratch_*.py
+.ssh/
