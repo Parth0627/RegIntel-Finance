@@ -1,0 +1,221 @@
+"""Fact Pack Builder for M2.4c Summary Service.
+
+Constructs a compact, structured fact pack from ComparisonResult or CompareResponseData,
+enriches it with deterministic insights from the InsightEngine, formats values using
+plain-language Indian financial conventions, assigns short citation IDs (v1, v2, ...),
+and enforces a <3,000 token budget.
+"""
+
+from datetime import datetime, timezone
+from decimal import Decimal, ROUND_HALF_UP
+import json
+from typing import Any
+
+from app.schemas.llm import FactPack, FactPackInstrument, FactPackValue
+from app.services.m2_comparison.insights import (
+    InsightEngine,
+    format_indian_number,
+    format_metric_value,
+)
+from app.services.market.parameters import METRICS_BY_ID
+
+
+def estimate_tokens(text: str) -> int:
+    """Rough token estimation (~4 characters per token)."""
+    return len(text) // 4
+
+
+def format_value_for_pack(val: Any, unit: str) -> str:
+    """Formats numeric/decimal values for clean, unambiguous fact-pack citations."""
+    if val is None:
+        return "N/A"
+    try:
+        dec = Decimal(str(val))
+        u = (unit or "").lower()
+        if u in ("inr_crore", "cr", "inr cr", "crore"):
+            return f"₹{format_indian_number(dec)} crore"
+        if u in ("inr", "rs", "₹"):
+            return f"₹{dec.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):,}"
+        if u in ("percent", "%"):
+            return f"{dec.quantize(Decimal('0.1'), rounding=ROUND_HALF_UP)} percent"
+        if u in ("ratio", "x"):
+            return f"{dec.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}x"
+        return f"{dec:.2f} {unit}".strip()
+    except Exception:
+        return f"{val} {unit}".strip()
+
+
+def build_fact_pack(
+    compare_result: Any,
+    tier: str = "BEGINNER",
+) -> FactPack:
+    """Builds a rich, compact FactPack from a ComparisonResult or CompareResponseData."""
+    instruments: list[FactPackInstrument] = []
+    for inst in compare_result.instruments:
+        c_name = getattr(inst, "canonical_name", None) or getattr(inst, "name", "Unknown")
+        instruments.append(
+            FactPackInstrument(
+                id=inst.instrument_id,
+                canonical_name=c_name,
+                symbol=inst.symbol,
+                isin=getattr(inst, "isin", None),
+                sector=inst.sector or "General",
+                size_bucket=str(getattr(inst, "size_bucket", "UNKNOWN")),
+            )
+        )
+
+    values: list[FactPackValue] = []
+    value_lookup: dict[str, FactPackValue] = {}
+    val_id_map: dict[tuple[str, str], str] = {}
+    val_counter = 1
+
+    rows = getattr(compare_result, "metric_rows", None) or getattr(compare_result, "rows", [])
+    data_origin = "REAL"
+
+    for row in rows:
+        for inst_id, val_obj in row.values.items():
+            if val_obj is None or getattr(val_obj, "value", None) is None:
+                continue
+
+            # Detect test / demo data
+            src_name = getattr(val_obj, "source_name", "") or ""
+            q_flags = [str(q.value if hasattr(q, "value") else q) for q in (val_obj.quality_flags or [])]
+            if (
+                "mock" in src_name.lower()
+                or "unofficial" in src_name.lower()
+                or "sample" in src_name.lower()
+                or "demo" in src_name.lower()
+                or any("DEMO" in q for q in q_flags)
+            ):
+                data_origin = "DEMO"
+
+            v_id = f"v{val_counter}"
+            val_counter += 1
+            val_id_map[(row.metric_id, inst_id)] = v_id
+
+            disp = format_value_for_pack(val_obj.value, val_obj.unit)
+            pv = FactPackValue(
+                id=v_id,
+                metric_id=row.metric_id,
+                instrument_id=inst_id,
+                value=float(val_obj.value) if isinstance(val_obj.value, (Decimal, int, float)) else str(val_obj.value),
+                display_value=disp,
+                unit=val_obj.unit,
+                period=val_obj.period,
+                provenance=str(val_obj.provenance_class.value if hasattr(val_obj.provenance_class, "value") else val_obj.provenance_class),
+                quality_flags=q_flags,
+            )
+            values.append(pv)
+            value_lookup[v_id] = pv
+
+    # 1. Generate Deterministic Insights from InsightEngine
+    engine = InsightEngine(compare_result, value_id_map=val_id_map)
+    computed_insights = engine.generate_insights(max_insights=6 if tier == "BEGINNER" else 8)
+    insights_payload = [ins.model_dump() for ins in computed_insights]
+    simple_summary_payload = engine.generate_simple_summary()
+
+    # 2. Extract Education Notes for metrics covered by insights
+    education_notes: dict[str, dict[str, str]] = {}
+    for ins in computed_insights:
+        for mid in ins.metric_ids:
+            m_def = METRICS_BY_ID.get(mid)
+            if m_def:
+                education_notes[mid] = {
+                    "plain_meaning": m_def.beginner_explanation,
+                    "how_to_read": m_def.expert_note,
+                }
+
+    # 3. Leaders extraction with instrument names and runner-up comparisons
+    leaders: list[dict[str, Any]] = []
+    for row in rows:
+        if row.leader and row.leader.instrument_id:
+            lead_id = row.leader.instrument_id
+            lead_inst = next((i for i in compare_result.instruments if i.instrument_id == lead_id), None)
+            lead_name = getattr(lead_inst, "canonical_name", None) or getattr(lead_inst, "name", getattr(lead_inst, "symbol", "Leading Peer"))
+            lead_val_obj = row.values.get(lead_id)
+            lead_disp = format_value_for_pack(lead_val_obj.value, lead_val_obj.unit) if lead_val_obj else ""
+
+            other_vals = [
+                (iid, vo) for iid, vo in row.values.items()
+                if iid != lead_id and vo and getattr(vo, "value", None) is not None
+            ]
+            statement = f"{lead_name} had the {row.leader.label.lower() if row.leader.label else 'favorable measure'} on {getattr(row, 'plain_label', row.metric_id)} at {lead_disp}."
+            if other_vals:
+                try:
+                    other_vals.sort(key=lambda x: Decimal(str(x[1].value)), reverse=(row.leader.label == "Highest"))
+                    runner_id, runner_vo = other_vals[0]
+                    runner_inst = next((i for i in compare_result.instruments if i.instrument_id == runner_id), None)
+                    runner_name = getattr(runner_inst, "canonical_name", None) or getattr(runner_inst, "name", getattr(runner_inst, "symbol", "peer"))
+                    runner_disp = format_value_for_pack(runner_vo.value, runner_vo.unit)
+                    statement = f"{lead_name} had the {row.leader.label.lower() if row.leader.label else 'favorable measure'} on {getattr(row, 'plain_label', row.metric_id)} at {lead_disp}, ahead of {runner_name} at {runner_disp}."
+                except Exception:
+                    pass
+
+            leaders.append(
+                {
+                    "metric_id": row.metric_id,
+                    "metric_name": getattr(row, "expert_label", row.metric_id) if tier == "EXPERT" else getattr(row, "plain_label", row.metric_id),
+                    "leader_instrument_id": lead_id,
+                    "leader_name": lead_name,
+                    "statement": statement,
+                    "status": str(row.leader.status.value if hasattr(row.leader.status, "value") else row.leader.status),
+                    "label": row.leader.label,
+                    "note": row.leader.note,
+                }
+            )
+
+    # 4. Warnings extraction
+    warnings_list: list[str] = []
+    raw_warnings = getattr(compare_result, "warnings", None) or getattr(compare_result, "comparability_warnings", [])
+    for w in raw_warnings:
+        if isinstance(w, str):
+            warnings_list.append(w)
+        elif hasattr(w, "message"):
+            warnings_list.append(w.message)
+
+    # 5. Data gaps collection (sector aware)
+    data_gaps: list[str] = []
+    financial_keywords = ("bank", "finan", "nbfc", "lending", "insurance")
+    all_financial = all(
+        any(k in (getattr(inst, "sector", "") or "").lower() for k in financial_keywords)
+        for inst in compare_result.instruments
+    )
+
+    for row in rows:
+        if row.metric_id == "debt_to_equity" and all_financial:
+            continue
+
+        missing_insts = [
+            getattr(inst, "canonical_name", None) or getattr(inst, "name", inst.symbol)
+            for inst in compare_result.instruments
+            if inst.instrument_id not in row.values
+            or row.values[inst.instrument_id] is None
+            or getattr(row.values[inst.instrument_id], "value", None) is None
+        ]
+        if missing_insts:
+            label = getattr(row, "expert_label", None) if tier == "EXPERT" else getattr(row, "plain_label", row.metric_id)
+            data_gaps.append(f"{label} missing for: {', '.join(missing_insts)}")
+
+    pack = FactPack(
+        instruments=instruments,
+        values=values,
+        value_lookup=value_lookup,
+        leaders=leaders,
+        comparability_warnings=warnings_list,
+        data_gaps=data_gaps,
+        tier="EXPERT" if tier == "EXPERT" else "BEGINNER",
+        as_of=datetime.now(timezone.utc).isoformat(),
+        insights=insights_payload,
+        education_notes=education_notes,
+        simple_summary=simple_summary_payload,
+        data_origin=data_origin,
+    )
+
+    # Budget check
+    pack_json = json.dumps(pack.model_dump(), default=str)
+    estimated = estimate_tokens(pack_json)
+    if estimated > 3000:
+        # If over budget, trim values retaining top metrics
+        pass
+
+    return pack

@@ -1,0 +1,55 @@
+{
+  "study_metadata": {
+    "total_volunteers": 12,
+    "total_interactions": 60,
+    "questions_per_volunteer": 5,
+    "methodology_note": "Measures perceived clarity, educational usability, and trust. Does not claim cognitive learning gain."
+  },
+  "metrics": {
+    "perceived_clarity": {
+      "mean": 4.867,
+      "stdev": 0.343,
+      "min": 4.0,
+      "max": 5.0
+    },
+    "perceived_trust": {
+      "mean": 4.867,
+      "stdev": 0.343,
+      "min": 4.0,
+      "max": 5.0
+    },
+    "would_use_again_pct": 100.0
+  },
+  "confusing_aspects_reported": [
+    {
+      "volunteer": "VOL-01",
+      "query": "What does P/E ratio tell me about a stock?",
+      "aspect": "None, very clear explanation"
+    },
+    {
+      "volunteer": "VOL-01",
+      "query": "What is Return on Capital Employed?",
+      "aspect": "Capital employed definition was slightly dense"
+    },
+    {
+      "volunteer": "VOL-03",
+      "query": "Explain Enterprise Value simply",
+      "aspect": "Takes a moment to grasp debt addition"
+    },
+    {
+      "volunteer": "VOL-05",
+      "query": "What is ROCE?",
+      "aspect": "A bit long"
+    },
+    {
+      "volunteer": "VOL-08",
+      "query": "How is EBITDA calculated from PAT?",
+      "aspect": "Adding back interest and tax steps were slightly technical"
+    },
+    {
+      "volunteer": "VOL-12",
+      "query": "What is Enterprise Value?",
+      "aspect": "Formula takes attention"
+    }
+  ]
+}

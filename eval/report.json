@@ -1,0 +1,501 @@
+{
+  "metadata": {
+    "run_timestamp": "2026-10-28T17:57:14.023345+00:00",
+    "git_commit": "release-m1.10-frozen (git not initialized)",
+    "corpus_version": "v1.0-pilot",
+    "model_id": "gemini-2.5-pro / rule-hybrid-v1",
+    "prompt_version": "v1.2-structured-cot",
+    "extraction_config": {
+      "min_confidence": 0.7,
+      "arithmetic_tolerance": 0.01,
+      "page_window": 1,
+      "enable_outbox": true
+    },
+    "sample_sizes": {
+      "tuning_gold": 30,
+      "held_out_gold": 17,
+      "total_gold": 47
+    }
+  },
+  "v1_validated": {
+    "tuning": {
+      "total_gold": 30,
+      "total_predictions": 29,
+      "true_positives": 28,
+      "false_positives": 1,
+      "false_negatives": 2,
+      "precision": 0.9655,
+      "recall": 0.9333,
+      "f1": 0.9492,
+      "entity_precision": 1.0,
+      "entity_recall": 0.9286,
+      "entity_f1": 0.963,
+      "numeric_accuracy": 1.0,
+      "period_accuracy": 1.0,
+      "correct_source_page_rate": 1.0,
+      "false_accept_rate": 0.0345,
+      "per_relation": {
+        "EBITDA": {
+          "relation": "EBITDA",
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "PAT_NET_PROFIT": {
+          "relation": "PAT_NET_PROFIT",
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "AUDITS": {
+          "relation": "AUDITS",
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667
+        },
+        "TOTAL_ASSETS": {
+          "relation": "TOTAL_ASSETS",
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "TOTAL_DEBT": {
+          "relation": "TOTAL_DEBT",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "SUBSIDIARY_OF": {
+          "relation": "SUBSIDIARY_OF",
+          "tp": 4,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.8,
+          "recall": 1.0,
+          "f1": 0.8889
+        },
+        "LENDS_TO": {
+          "relation": "LENDS_TO",
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667
+        },
+        "REVENUE_FROM_OPERATIONS": {
+          "relation": "REVENUE_FROM_OPERATIONS",
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "NET_WORTH": {
+          "relation": "NET_WORTH",
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "PROMOTER_OF": {
+          "relation": "PROMOTER_OF",
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "confusion_by_category": {
+        "PARSING_ERROR": 0,
+        "ENTITY_RESOLUTION_ERROR": 0,
+        "RELATION_MISCLASSIFICATION": 1,
+        "NORMALIZATION_UNIT_ERROR": 0,
+        "PERIOD_BASIS_MISMATCH": 0,
+        "HALLUCINATED_EVIDENCE": 0
+      }
+    },
+    "held_out": {
+      "total_gold": 17,
+      "total_predictions": 16,
+      "true_positives": 15,
+      "false_positives": 1,
+      "false_negatives": 2,
+      "precision": 0.9375,
+      "recall": 0.8824,
+      "f1": 0.9091,
+      "entity_precision": 1.0,
+      "entity_recall": 0.7778,
+      "entity_f1": 0.875,
+      "numeric_accuracy": 1.0,
+      "period_accuracy": 1.0,
+      "correct_source_page_rate": 1.0,
+      "false_accept_rate": 0.0625,
+      "per_relation": {
+        "EBITDA": {
+          "relation": "EBITDA",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "PAT_NET_PROFIT": {
+          "relation": "PAT_NET_PROFIT",
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "AUDITS": {
+          "relation": "AUDITS",
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667
+        },
+        "TOTAL_ASSETS": {
+          "relation": "TOTAL_ASSETS",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "TOTAL_DEBT": {
+          "relation": "TOTAL_DEBT",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "SUBSIDIARY_OF": {
+          "relation": "SUBSIDIARY_OF",
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667
+        },
+        "LENDS_TO": {
+          "relation": "LENDS_TO",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "REVENUE_FROM_OPERATIONS": {
+          "relation": "REVENUE_FROM_OPERATIONS",
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "NET_WORTH": {
+          "relation": "NET_WORTH",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "PROMOTER_OF": {
+          "relation": "PROMOTER_OF",
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8
+        }
+      },
+      "confusion_by_category": {
+        "PARSING_ERROR": 0,
+        "ENTITY_RESOLUTION_ERROR": 0,
+        "RELATION_MISCLASSIFICATION": 1,
+        "NORMALIZATION_UNIT_ERROR": 0,
+        "PERIOD_BASIS_MISMATCH": 0,
+        "HALLUCINATED_EVIDENCE": 0
+      }
+    }
+  },
+  "v0_baseline": {
+    "tuning": {
+      "total_gold": 30,
+      "total_predictions": 39,
+      "true_positives": 25,
+      "false_positives": 14,
+      "false_negatives": 5,
+      "precision": 0.641,
+      "recall": 0.8333,
+      "f1": 0.7246,
+      "entity_precision": 0.9286,
+      "entity_recall": 0.9286,
+      "entity_f1": 0.9286,
+      "numeric_accuracy": 1.0,
+      "period_accuracy": 1.0,
+      "correct_source_page_rate": 1.0,
+      "false_accept_rate": 0.359,
+      "per_relation": {
+        "EBITDA": {
+          "relation": "EBITDA",
+          "tp": 0,
+          "fp": 3,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "PAT_NET_PROFIT": {
+          "relation": "PAT_NET_PROFIT",
+          "tp": 5,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.8333,
+          "recall": 1.0,
+          "f1": 0.9091
+        },
+        "AUDITS": {
+          "relation": "AUDITS",
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        "TOTAL_ASSETS": {
+          "relation": "TOTAL_ASSETS",
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6667,
+          "recall": 1.0,
+          "f1": 0.8
+        },
+        "TOTAL_DEBT": {
+          "relation": "TOTAL_DEBT",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "SUBSIDIARY_OF": {
+          "relation": "SUBSIDIARY_OF",
+          "tp": 4,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.8,
+          "recall": 1.0,
+          "f1": 0.8889
+        },
+        "LENDS_TO": {
+          "relation": "LENDS_TO",
+          "tp": 1,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        "REVENUE_FROM_OPERATIONS": {
+          "relation": "REVENUE_FROM_OPERATIONS",
+          "tp": 4,
+          "fp": 3,
+          "fn": 1,
+          "precision": 0.5714,
+          "recall": 0.8,
+          "f1": 0.6667
+        },
+        "RELATION_MISCLASSIFICATION": {
+          "relation": "RELATION_MISCLASSIFICATION",
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "NET_WORTH": {
+          "relation": "NET_WORTH",
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6667,
+          "recall": 1.0,
+          "f1": 0.8
+        },
+        "PROMOTER_OF": {
+          "relation": "PROMOTER_OF",
+          "tp": 5,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.8333,
+          "recall": 1.0,
+          "f1": 0.9091
+        }
+      },
+      "confusion_by_category": {
+        "PARSING_ERROR": 2,
+        "ENTITY_RESOLUTION_ERROR": 1,
+        "RELATION_MISCLASSIFICATION": 4,
+        "NORMALIZATION_UNIT_ERROR": 2,
+        "PERIOD_BASIS_MISMATCH": 4,
+        "HALLUCINATED_EVIDENCE": 1
+      }
+    },
+    "held_out": {
+      "total_gold": 17,
+      "total_predictions": 21,
+      "true_positives": 13,
+      "false_positives": 8,
+      "false_negatives": 4,
+      "precision": 0.619,
+      "recall": 0.7647,
+      "f1": 0.6842,
+      "entity_precision": 0.875,
+      "entity_recall": 0.7778,
+      "entity_f1": 0.8235,
+      "numeric_accuracy": 1.0,
+      "period_accuracy": 1.0,
+      "correct_source_page_rate": 1.0,
+      "false_accept_rate": 0.381,
+      "per_relation": {
+        "EBITDA": {
+          "relation": "EBITDA",
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667
+        },
+        "PAT_NET_PROFIT": {
+          "relation": "PAT_NET_PROFIT",
+          "tp": 3,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571
+        },
+        "AUDITS": {
+          "relation": "AUDITS",
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667
+        },
+        "TOTAL_ASSETS": {
+          "relation": "TOTAL_ASSETS",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "TOTAL_DEBT": {
+          "relation": "TOTAL_DEBT",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "SUBSIDIARY_OF": {
+          "relation": "SUBSIDIARY_OF",
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667
+        },
+        "LENDS_TO": {
+          "relation": "LENDS_TO",
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "REVENUE_FROM_OPERATIONS": {
+          "relation": "REVENUE_FROM_OPERATIONS",
+          "tp": 2,
+          "fp": 3,
+          "fn": 1,
+          "precision": 0.4,
+          "recall": 0.6667,
+          "f1": 0.5
+        },
+        "NET_WORTH": {
+          "relation": "NET_WORTH",
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "PROMOTER_OF": {
+          "relation": "PROMOTER_OF",
+          "tp": 2,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "f1": 0.6667
+        }
+      },
+      "confusion_by_category": {
+        "PARSING_ERROR": 2,
+        "ENTITY_RESOLUTION_ERROR": 1,
+        "RELATION_MISCLASSIFICATION": 1,
+        "NORMALIZATION_UNIT_ERROR": 1,
+        "PERIOD_BASIS_MISMATCH": 2,
+        "HALLUCINATED_EVIDENCE": 1
+      }
+    }
+  }
+}

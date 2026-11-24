@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  html[data-theme="light"] {
+    --bg: #FFFFFF;
+    --surface: #F7F8FA;
+    --surface-raised: #FFFFFF;
+    --border: #E4E7EB;
+    --text: #1F2933;
+    --text-muted: #52606D;
+    --text-subtle: #7B8794;
+    --primary: #1F4E79;
+    --primary-hover: #183D5F;
+    --primary-soft: #E8EFF6;
+    --on-primary: #FFFFFF;
+    --success: #2E7D5B;
+    --success-soft: #E6F2EC;
+    --warning: #B7791F;
+    --warning-soft: #FBF3E2;
+    --danger: #B23A48;
+    --danger-soft: #F9E8EA;
+    --info: #3B6EA5;
+    --info-soft: #E8F0F8;
+    --highlight: #FFF3C4;
+    --on-highlight: #1F2933;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #0F1419;
+    --surface: #161B22;
+    --surface-raised: #1B222B;
+    --border: #2A323C;
+    --text: #E6EAF0;
+    --text-muted: #9AA5B1;
+    --text-subtle: #7B8794;
+    --primary: #6FA3D8;
+    --primary-hover: #8DB6E2;
+    --primary-soft: #1B2A3A;
+    --on-primary: #0F1419;
+    --success: #5BB98C;
+    --success-soft: #14261F;
+    --warning: #D9A441;
+    --warning-soft: #2B2313;
+    --danger: #E07A87;
+    --danger-soft: #2D1A1D;
+    --info: #6FA3D8;
+    --info-soft: #1B2A3A;
+    --highlight: #6B5B00;
+    --on-highlight: #FFE877;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+    padding: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,32 @@
+# RegIntel Finance Evaluation Splits (Partitioned strictly by Company / Document Group)
+# Note: Held-out companies and documents are NEVER used during prompt tuning, cue engineering, or threshold calibration.
+
+tuning:
+  description: "Calibration, prompt tuning, and candidate validation parameter optimization."
+  companies:
+    - name: "Waaree Energies Limited"
+      cin: "U29299MH1990PLC059468"
+      filings:
+        - id: "waaree_drhp_2024"
+          version_label: "DRHP-2024"
+    - name: "Premier Energies Limited"
+      cin: "U40106TG1995PLC019749"
+      filings:
+        - id: "premier_drhp_2024"
+          version_label: "DRHP-2024"
+
+held_out:
+  description: "Strictly held-out evaluation set for final unbiased extraction benchmark."
+  companies:
+    - name: "Vikram Solar Limited"
+      cin: "U18100WB2005PLC106557"
+      filings:
+        - id: "vikram_rhp_2025"
+          version_label: "RHP-2025"
+        - id: "vikram_addendum_2025"
+          version_label: "ADDENDUM-2025"
+    - name: "Websol Energy System Limited"
+      cin: "L29307WB1990PLC048350"
+      filings:
+        - id: "websol_annual_report_2024"
+          version_label: "AR-2024"

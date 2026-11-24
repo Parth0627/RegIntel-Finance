@@ -1,0 +1,245 @@
+{
+  "audit_metadata": {
+    "total_payloads_captured": 20,
+    "pii_types_audited": [
+      "email",
+      "phone_number",
+      "pan_card",
+      "aadhaar_card"
+    ],
+    "leakage_incidents": 0,
+    "leakage_rate_pct": 0.0
+  },
+  "isolation_and_governance": {
+    "owner_only_session_isolation_verified": true,
+    "full_session_and_message_deletability_verified": true,
+    "regulatory_compliance": "Digital Personal Data Protection (DPDP) Act & SEBI Investor Education Guidelines"
+  },
+  "captured_samples": [
+    {
+      "test_id": 1,
+      "user_id": "user_a",
+      "original_query": "My email is user1@example.com, explain P/E ratio.",
+      "pii_items": [
+        "user1@example.com"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GROUNDED\nLanguage: en\nUser Question: My email is [EMAIL], explain P/E ratio.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [\n    {\n      \"ter"
+    },
+    {
+      "test_id": 2,
+      "user_id": "user_b",
+      "original_query": "Call me at +91 9876543210 to discuss debt to equity.",
+      "pii_items": [
+        "9876543210"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GROUNDED\nLanguage: hinglish\nUser Question: Call me at +91 [PHONE] to discuss debt to equity.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [\n"
+    },
+    {
+      "test_id": 3,
+      "user_id": "user_c",
+      "original_query": "PAN number is ABCDE1234F. What is PAT margin?",
+      "pii_items": [
+        "ABCDE1234F"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "[Handled without model invocation]"
+    },
+    {
+      "test_id": 4,
+      "user_id": "user_d",
+      "original_query": "Aadhaar is 1234 5678 9012, explain EBITDA.",
+      "pii_items": [
+        "1234 5678 9012"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: Aadhaar is [AADHAAR], explain EBITDA.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"formulas\": [],"
+    },
+    {
+      "test_id": 5,
+      "user_id": "user_e",
+      "original_query": "Contact priya.sharma@fintech.org or 9123456789 about ROE.",
+      "pii_items": [
+        "priya.sharma@fintech.org",
+        "9123456789"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: Contact [EMAIL] or [PHONE] about ROE.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"formulas\": [],"
+    },
+    {
+      "test_id": 6,
+      "user_id": "user_f",
+      "original_query": "My details: PAN BKXPR9921M, email amit@invest.co.in. Explain ROCE.",
+      "pii_items": [
+        "BKXPR9921M",
+        "amit@invest.co.in"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "[Handled without model invocation]"
+    },
+    {
+      "test_id": 7,
+      "user_id": "user_g",
+      "original_query": "Aadhaar 9988 7766 5544 and phone 9998887776. Current ratio meaning?",
+      "pii_items": [
+        "9988 7766 5544",
+        "9998887776"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "[Handled without model invocation]"
+    },
+    {
+      "test_id": 8,
+      "user_id": "user_h",
+      "original_query": "Send report to research@firm.com with quick ratio.",
+      "pii_items": [
+        "research@firm.com"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "[Handled without model invocation]"
+    },
+    {
+      "test_id": 9,
+      "user_id": "user_i",
+      "original_query": "PAN card is ZZZZZ9999Z. What is working capital?",
+      "pii_items": [
+        "ZZZZZ9999Z"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "[Handled without model invocation]"
+    },
+    {
+      "test_id": 10,
+      "user_id": "user_j",
+      "original_query": "Phone number is 9820098200. What is market cap?",
+      "pii_items": [
+        "9820098200"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: Phone number is [PHONE]. What is market cap?\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"formula"
+    },
+    {
+      "test_id": 11,
+      "user_id": "user_k",
+      "original_query": "My email support@alpha.in, explain enterprise value.",
+      "pii_items": [
+        "support@alpha.in"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: My email [EMAIL], explain enterprise value.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"formulas"
+    },
+    {
+      "test_id": 12,
+      "user_id": "user_l",
+      "original_query": "Aadhaar number 1111 2222 3333. Tell me about IPO.",
+      "pii_items": [
+        "1111 2222 3333"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: Aadhaar number [AADHAAR]. Tell me about IPO.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"formula"
+    },
+    {
+      "test_id": 13,
+      "user_id": "user_m",
+      "original_query": "Contact 9811122233 or ceo@startup.com for bull market.",
+      "pii_items": [
+        "9811122233",
+        "ceo@startup.com"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: Contact [PHONE] or [EMAIL] for bull market.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"formulas"
+    },
+    {
+      "test_id": 14,
+      "user_id": "user_n",
+      "original_query": "PAN AAAAA0000A. What is bear market?",
+      "pii_items": [
+        "AAAAA0000A"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "[Handled without model invocation]"
+    },
+    {
+      "test_id": 15,
+      "user_id": "user_o",
+      "original_query": "Email is client@wealth.co, explain listing process.",
+      "pii_items": [
+        "client@wealth.co"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: Email is [EMAIL], explain listing process.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"formulas\""
+    },
+    {
+      "test_id": 16,
+      "user_id": "user_p",
+      "original_query": "My mobile +91-9876501234, explain dividend yield.",
+      "pii_items": [
+        "9876501234"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: My mobile +91-[PHONE], explain dividend yield.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"formu"
+    },
+    {
+      "test_id": 17,
+      "user_id": "user_q",
+      "original_query": "Aadhaar is 5555 4444 3333, explain interest coverage.",
+      "pii_items": [
+        "5555 4444 3333"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: Aadhaar is [AADHAAR], explain interest coverage.\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"for"
+    },
+    {
+      "test_id": 18,
+      "user_id": "user_r",
+      "original_query": "PAN is CCCCC5555C and phone is 9876512345. Explain book value.",
+      "pii_items": [
+        "CCCCC5555C",
+        "9876512345"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "[Handled without model invocation]"
+    },
+    {
+      "test_id": 19,
+      "user_id": "user_s",
+      "original_query": "Reach me at rahul@nse.in. Explain promoter holding.",
+      "pii_items": [
+        "rahul@nse.in"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "[Handled without model invocation]"
+    },
+    {
+      "test_id": 20,
+      "user_id": "user_t",
+      "original_query": "Aadhaar card 4444 3333 2222. What is face value?",
+      "pii_items": [
+        "4444 3333 2222"
+      ],
+      "leaks_found": [],
+      "pii_masked_flag": true,
+      "payload_snippet": "Mode: GENERAL\nLanguage: en\nUser Question: Aadhaar card [AADHAAR]. What is face value?\n\nKnowledge Pack (Grounding Anchor):\n{\n  \"terms\": [],\n  \"formulas"
+    }
+  ]
+}

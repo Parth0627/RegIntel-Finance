@@ -1,0 +1,118 @@
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application configuration loaded from environment variables and .env file."""
+
+    model_config = SettingsConfigDict(
+        env_file=(".env", "backend/.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # App Environment & Version
+    ENVIRONMENT: Literal["development", "production", "test"] = "development"
+    LOG_LEVEL: str = "INFO"
+    CORPUS_VERSION: str = "v1.0-pilot"
+    APP_PORT: int = 8000
+    FRONTEND_PORT: int = 5173
+
+    # PostgreSQL + pgvector
+    POSTGRES_USER: str = "regintel"
+    POSTGRES_PASSWORD: str = "regintel_secret"
+    POSTGRES_DB: str = "regintel_db"
+    POSTGRES_HOST: str = "postgres"
+    POSTGRES_PORT: int = 5432
+    DATABASE_URL: str = Field(
+        default="postgresql+asyncpg://regintel:regintel_secret@localhost:5432/regintel_db",
+        description="Async database connection string for FastAPI application",
+    )
+    DATABASE_SYNC_URL: str = Field(
+        default="postgresql+psycopg2://regintel:regintel_secret@localhost:5432/regintel_db",
+        description="Sync database connection string for Alembic migrations",
+    )
+
+    # Redis & Celery
+    REDIS_HOST: str = "redis"
+    REDIS_PORT: int = 6379
+    REDIS_URL: str = "redis://localhost:6379/0"
+    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
+    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
+
+    # Neo4j Graph Database
+    NEO4J_URI: str = "bolt://localhost:7687"
+    NEO4J_USER: str = "neo4j"
+    NEO4J_PASSWORD: str = "regintel_neo4j_password"
+
+    # Object / File Storage
+    STORAGE_PATH: str = "./data/storage"
+
+    # M1.2 Parsing & OCR
+    OCR_CONFIDENCE_THRESHOLD: float = 70.0
+    MAX_TABLE_ROWS_PER_SPLIT: int = 25
+    INGESTION_CONCURRENCY: int = 1
+    TESSERACT_CMD: str | None = None
+
+    # External APIs
+    GEMINI_API_KEY: str = ""
+
+    # M1.12 Admin Mode & Security
+    ADMIN_MODE: bool = True
+    ADMIN_TOKEN: str = "regintel_admin_secret_token_2026"
+
+    # M2 Market Data Provider Settings
+    BROKER_PROVIDER: str = "angel"
+    ANGEL_API_KEY: str = "1Rbtf4bX"
+    ANGEL_CLIENT_CODE: str = ""
+    ANGEL_PIN: str = ""
+    ANGEL_TOTP_SECRET: str = ""
+    MARKET_DATA_FALLBACK: str = "yfinance"
+
+    # M2.4 LLM Summary Settings
+    GROQ_API_KEY: str = ""
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+    LLM_PRIMARY: str = "groq"
+    LLM_FALLBACK: str = "gemini"
+    GEMINI_MODEL: str = "gemini-1.5-flash"
+    GROQ_DAILY_REQUEST_CAP: int = 1000
+    GROQ_DAILY_TOKEN_CAP: int = 500000
+    SUMMARY_PER_USER_PER_HOUR: int = 30
+    SUMMARY_CACHE_TTL_SECONDS: int = 3600
+
+    # M3 Financial Terms & Learning Settings
+    M3_LLM_PARAPHRASE_ENABLED: bool = True
+    CHAT_PER_USER_PER_HOUR: int = 60
+
+    # M4 Virtual Portfolio Settings (DEC-016)
+    DEFAULT_STARTING_BALANCE: float = 1000000.0  # ₹10 Lakhs virtual initial capital
+    SIMULATION_FEE_PCT: float = 0.001            # 0.10% brokerage/turnover fee per trade
+    SIMULATION_FEE_FLAT: float = 20.0            # ₹20 flat execution fee per trade
+    BASE_CURRENCY: str = "INR"
+
+    # M4.10 Optional Extras Feature Flags
+    FEATURE_PRACTICE_GOALS: bool = True
+    FEATURE_HINDSIGHT_STRESS: bool = True
+    FEATURE_TEACHER_EXPORT: bool = True
+
+    @model_validator(mode="after")
+    def resolve_sqlite_path(self) -> "Settings":
+        repo_root = Path(__file__).resolve().parent.parent.parent.parent
+        canonical_db = repo_root / "data" / "regintel.db"
+        if canonical_db.exists():
+            clean_path = str(canonical_db).replace("\\", "/")
+            if "sqlite" in self.DATABASE_URL and "./data/regintel.db" in self.DATABASE_URL:
+                self.DATABASE_URL = f"sqlite+aiosqlite:///{clean_path}"
+            if "sqlite" in self.DATABASE_SYNC_URL and "./data/regintel.db" in self.DATABASE_SYNC_URL:
+                self.DATABASE_SYNC_URL = f"sqlite:///{clean_path}"
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Returns cached application settings instance."""
+    return Settings()

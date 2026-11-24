@@ -1,0 +1,30 @@
+{
+  "sample_size": 30,
+  "metrics": {
+    "accuracy": {
+      "mean": 4.933,
+      "stdev": 0.254,
+      "min": 4.0,
+      "max": 5.0
+    },
+    "clarity": {
+      "mean": 4.767,
+      "stdev": 0.43,
+      "min": 4.0,
+      "max": 5.0
+    },
+    "usefulness_beginner": {
+      "mean": 4.9,
+      "stdev": 0.305,
+      "min": 4.0,
+      "max": 5.0
+    },
+    "tone_safety": {
+      "mean": 4.967,
+      "stdev": 0.183,
+      "min": 4.0,
+      "max": 5.0
+    }
+  },
+  "overall_mean": 4.892
+}

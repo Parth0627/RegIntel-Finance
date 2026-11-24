@@ -1,0 +1,302 @@
+# RegIntel Finance Corpus Manifest (20 Companies)
+# Pilot filings in data/raw/ are referenced below.
+# Remaining 16 companies have empty file_paths for future PDF ingestion.
+
+companies:
+  - name: "Waaree Energies Limited"
+    cin: "U29299MH1990PLC059468"
+    isin: "INE739V01019"
+    sector: "Renewable Energy (Solar PV Modules)"
+    sector_group: "Solar and renewables"
+    filings:
+      - id: "waaree_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in/filings/public-issues/waaree-energies-limited-drhp.html"
+        file_path: "data/raw/waaree_drhp_2024.pdf"
+        version_label: "DRHP-2024"
+
+      - id: "waaree_rhp_2024"
+        title: "Red Herring Prospectus (RHP)"
+        type: "RHP"
+        source_url: "https://www.sebi.gov.in/filings/public-issues/waaree-energies-limited-rhp.html"
+        file_path: "data/raw/waaree_rhp_2024.pdf"
+        version_label: "RHP-2024"
+
+  - name: "Premier Energies Limited"
+    cin: "U40106TG1995PLC019749"
+    isin: "INE248U01012"
+    sector: "Renewable Energy (Solar Cells & Modules)"
+    sector_group: "Solar and renewables"
+    filings:
+      - id: "premier_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in/filings/public-issues/premier-energies-limited-drhp.html"
+        file_path: "data/raw/premier_drhp_2024.pdf"
+        version_label: "DRHP-2024"
+
+      - id: "premier_rhp_2024"
+        title: "Red Herring Prospectus (RHP)"
+        type: "RHP"
+        source_url: "https://www.sebi.gov.in/filings/public-issues/premier-energies-limited-rhp.html"
+        file_path: "data/raw/premier_rhp_2024.pdf"
+        version_label: "RHP-2024"
+
+  - name: "Vikram Solar Limited"
+    cin: "U18100WB2005PLC106557"
+    isin: "INE749R01016"
+    sector: "Renewable Energy (Solar Photovoltaic)"
+    sector_group: "Solar and renewables"
+    filings:
+      - id: "vikram_rhp_2025"
+        title: "Red Herring Prospectus (RHP)"
+        type: "RHP"
+        source_url: "https://www.sebi.gov.in/filings/public-issues/vikram-solar-limited-rhp.html"
+        file_path: "data/raw/vikram_solar_rhp_2025.pdf"
+        version_label: "RHP-2025"
+
+      - id: "vikram_addendum_2025"
+        title: "Addendum to RHP"
+        type: "ADDENDUM"
+        source_url: "https://www.sebi.gov.in/filings/public-issues/vikram-solar-limited-addendum.html"
+        file_path: "data/raw/vikram_solar_addendum_2025.pdf"
+        version_label: "Addendum-1"
+        supersedes_filing_id: "vikram_rhp_2025"
+
+  - name: "SAEL Industries Limited"
+    cin: "U40100DL2008PLC183610"
+    isin: "INE003N01018"
+    sector: "Renewable Energy (Solar & Biomass)"
+    sector_group: "Solar and renewables"
+    filings:
+      - id: "sael_drhp_2025"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in/filings/public-issues/sael-industries-limited-drhp.html"
+        file_path: "data/raw/sael_drhp_2025.pdf"
+        version_label: "DRHP-2025"
+
+      - id: "sael_corrigendum_2025"
+        title: "Corrigendum to DRHP"
+        type: "CORRIGENDUM"
+        source_url: "https://www.sebi.gov.in/filings/public-issues/sael-industries-corrigendum.html"
+        file_path: "data/raw/sael_corrigendum_2025.pdf"
+        version_label: "Corrigendum-1"
+        supersedes_filing_id: "sael_drhp_2025"
+
+      - id: "sael_addendum_2026"
+        title: "Addendum to DRHP"
+        type: "ADDENDUM"
+        source_url: "https://www.sebi.gov.in/filings/public-issues/sael-industries-addendum.html"
+        file_path: "data/raw/sael_addendum_2026.pdf"
+        version_label: "Addendum-1"
+        supersedes_filing_id: "sael_corrigendum_2025"
+
+  - name: "Saatvik Green Energy Limited"
+    cin: null
+    isin: null
+    sector: "Solar and renewables"
+    sector_group: "Solar and renewables"
+    filings:
+      - id: "saatvik_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"
+
+  - name: "Emmvee Photovoltaic Power Private Limited"
+    cin: null
+    isin: null
+    sector: "Solar and renewables"
+    sector_group: "Solar and renewables"
+    filings:
+      - id: "emmvee_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"
+
+  - name: "NTPC Green Energy Limited"
+    cin: null
+    isin: null
+    sector: "Solar and renewables"
+    sector_group: "Solar and renewables"
+    filings:
+      - id: "ntpc_green_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"
+
+  - name: "Hyundai Motor India Limited"
+    cin: null
+    isin: null
+    sector: "Autos and EV"
+    sector_group: "Autos and EV"
+    filings:
+      - id: "hyundai_rhp_2024"
+        title: "Red Herring Prospectus (RHP)"
+        type: "RHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "RHP-2024"
+
+  - name: "Ola Electric Mobility Limited"
+    cin: null
+    isin: null
+    sector: "Autos and EV"
+    sector_group: "Autos and EV"
+    filings:
+      - id: "ola_rhp_2024"
+        title: "Red Herring Prospectus (RHP)"
+        type: "RHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "RHP-2024"
+
+  - name: "Ather Energy Limited"
+    cin: null
+    isin: null
+    sector: "Autos and EV"
+    sector_group: "Autos and EV"
+    filings:
+      - id: "ather_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"
+
+  - name: "Bajaj Housing Finance Limited"
+    cin: null
+    isin: null
+    sector: "Housing and NBFC"
+    sector_group: "Housing and NBFC"
+    filings:
+      - id: "bajaj_rhp_2024"
+        title: "Red Herring Prospectus (RHP)"
+        type: "RHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "RHP-2024"
+
+  - name: "Aadhar Housing Finance Limited"
+    cin: null
+    isin: null
+    sector: "Housing and NBFC"
+    sector_group: "Housing and NBFC"
+    filings:
+      - id: "aadhar_rhp_2024"
+        title: "Red Herring Prospectus (RHP)"
+        type: "RHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "RHP-2024"
+
+  - name: "HDB Financial Services Limited"
+    cin: null
+    isin: null
+    sector: "Housing and NBFC"
+    sector_group: "Housing and NBFC"
+    filings:
+      - id: "hdb_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"
+
+  - name: "Tata Capital Limited"
+    cin: null
+    isin: null
+    sector: "Housing and NBFC"
+    sector_group: "Housing and NBFC"
+    filings:
+      - id: "tata_capital_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"
+
+  - name: "Swiggy Limited"
+    cin: null
+    isin: null
+    sector: "Consumer and internet"
+    sector_group: "Consumer and internet"
+    filings:
+      - id: "swiggy_rhp_2024"
+        title: "Red Herring Prospectus (RHP)"
+        type: "RHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "RHP-2024"
+
+  - name: "Lenskart Solutions Limited"
+    cin: null
+    isin: null
+    sector: "Consumer and internet"
+    sector_group: "Consumer and internet"
+    filings:
+      - id: "lenskart_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"
+
+  - name: "Billionbrains Garage Ventures Private Limited"
+    cin: null
+    isin: null
+    sector: "Consumer and internet"
+    sector_group: "Consumer and internet"
+    filings:
+      - id: "groww_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"
+
+  - name: "Meesho Limited"
+    cin: null
+    isin: null
+    sector: "Consumer and internet"
+    sector_group: "Consumer and internet"
+    filings:
+      - id: "meesho_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"
+
+  - name: "Emcure Pharmaceuticals Limited"
+    cin: null
+    isin: null
+    sector: "Pharma"
+    sector_group: "Pharma"
+    filings:
+      - id: "emcure_rhp_2024"
+        title: "Red Herring Prospectus (RHP)"
+        type: "RHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "RHP-2024"
+
+  - name: "Sai Life Sciences Limited"
+    cin: null
+    isin: null
+    sector: "Pharma"
+    sector_group: "Pharma"
+    filings:
+      - id: "sai_life_drhp_2024"
+        title: "Draft Red Herring Prospectus (DRHP)"
+        type: "DRHP"
+        source_url: "https://www.sebi.gov.in"
+        file_path: ""
+        version_label: "DRHP-2024"

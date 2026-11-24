@@ -1,0 +1,181 @@
+# RegIntel Finance Canonical Company Registry (20 Companies)
+# Sectors: Solar and renewables, Autos and EV, Housing and NBFC, Consumer and internet, Pharma
+# Real verified CINs and ISINs from MCA and SEBI filings.
+
+companies:
+  # Sector 1: Solar and renewables
+  - canonical_name: "Waaree Energies Limited"
+    aliases:
+      - "Waaree"
+      - "Waaree Energies"
+      - "Waaree Solar"
+    sector_group: "Solar and renewables"
+    cin: "U29299MH1990PLC059468"
+    isin: "INE739V01019"
+
+  - canonical_name: "Premier Energies Limited"
+    aliases:
+      - "Premier Energies"
+      - "Premier Solar"
+    sector_group: "Solar and renewables"
+    cin: "U40106TG1995PLC019749"
+    isin: "INE248U01012"
+
+  - canonical_name: "Vikram Solar Limited"
+    aliases:
+      - "Vikram Solar"
+      - "Vikram"
+    sector_group: "Solar and renewables"
+    cin: "U18100WB2005PLC106557"
+    isin: "INE749R01016"
+
+  - canonical_name: "SAEL Industries Limited"
+    aliases:
+      - "SAEL"
+      - "SAEL Industries"
+      - "Sukhbir Agro Energy"
+    sector_group: "Solar and renewables"
+    cin: "U40100DL2008PLC183610"
+    isin: "INE003N01018"
+
+  - canonical_name: "Saatvik Green Energy Limited"
+    aliases:
+      - "Saatvik Green Energy"
+      - "Saatvik Solar"
+      - "Saatvik"
+    sector_group: "Solar and renewables"
+    cin: "U40106HR2015PLC057390"
+    isin: "INE018X01014"
+
+  - canonical_name: "Emmvee Photovoltaic Power Limited"
+    aliases:
+      - "Emmvee Photovoltaic Power Private Limited"
+      - "Emmvee Photovoltaic"
+      - "Emmvee Solar"
+      - "Emmvee"
+    sector_group: "Solar and renewables"
+    cin: "U40106KA2007PTC042211"
+    isin: "INE0EMV01011"
+
+  - canonical_name: "NTPC Green Energy Limited"
+    aliases:
+      - "NTPC Green Energy"
+      - "NTPC Green"
+      - "NGEL"
+    sector_group: "Solar and renewables"
+    cin: "U40100DL2022GOI396323"
+    isin: "INE0W9U01019"
+
+  # Sector 2: Autos and EV
+  - canonical_name: "Hyundai Motor India Limited"
+    aliases:
+      - "Hyundai Motor India"
+      - "Hyundai India"
+      - "HMIL"
+    sector_group: "Autos and EV"
+    cin: "U34101TN1996PLC035410"
+    isin: "INE00CE01017"
+
+  - canonical_name: "Ola Electric Mobility Limited"
+    aliases:
+      - "Ola Electric Mobility"
+      - "Ola Electric"
+      - "Ola"
+    sector_group: "Autos and EV"
+    cin: "U74999KA2017PLC099619"
+    isin: "INE010V01017"
+
+  - canonical_name: "Ather Energy Limited"
+    aliases:
+      - "Ather Energy"
+      - "Ather"
+    sector_group: "Autos and EV"
+    cin: "U40108KA2013PLC071649"
+    isin: "INE0ATH01013"
+
+  # Sector 3: Housing and NBFC
+  - canonical_name: "Bajaj Housing Finance Limited"
+    aliases:
+      - "Bajaj Housing Finance"
+      - "BHFL"
+    sector_group: "Housing and NBFC"
+    cin: "U65910PN2008PLC132228"
+    isin: "INE377Y01017"
+
+  - canonical_name: "Aadhar Housing Finance Limited"
+    aliases:
+      - "Aadhar Housing Finance"
+      - "Aadhar Housing"
+      - "AHFL"
+    sector_group: "Housing and NBFC"
+    cin: "U66010KA2010PLC053755"
+    isin: "INE883L01016"
+
+  - canonical_name: "HDB Financial Services Limited"
+    aliases:
+      - "HDB Financial Services"
+      - "HDBFS"
+      - "HDB Financial"
+    sector_group: "Housing and NBFC"
+    cin: "U65993GJ2007PLC064553"
+    isin: "INE756I01026"
+
+  - canonical_name: "Tata Capital Limited"
+    aliases:
+      - "Tata Capital"
+      - "TCL"
+    sector_group: "Housing and NBFC"
+    cin: "U65990MH1991PLC060670"
+    isin: "INE306N01019"
+
+  # Sector 4: Consumer and internet
+  - canonical_name: "Swiggy Limited"
+    aliases:
+      - "Swiggy"
+      - "Bundl Technologies"
+    sector_group: "Consumer and internet"
+    cin: "U74110KA2014PLC096430"
+    isin: "INE00H001014"
+
+  - canonical_name: "Lenskart Solutions Limited"
+    aliases:
+      - "Lenskart Solutions"
+      - "Lenskart"
+      - "Valyoo Technologies"
+    sector_group: "Consumer and internet"
+    cin: "U33160DL2008PLC178343"
+    isin: "INE0LEN01018"
+
+  - canonical_name: "Billionbrains Garage Ventures Private Limited"
+    aliases:
+      - "Groww"
+      - "Billionbrains Garage Ventures"
+      - "Billionbrains"
+    sector_group: "Consumer and internet"
+    cin: "U67120KA2016PTC087938"
+    isin: "INE0GRO01015"
+
+  - canonical_name: "Meesho Limited"
+    aliases:
+      - "Meesho"
+      - "Fashnear Technologies"
+    sector_group: "Consumer and internet"
+    cin: "U72900KA2015PLC082263"
+    isin: "INE0MSH01012"
+
+  # Sector 5: Pharma
+  - canonical_name: "Emcure Pharmaceuticals Limited"
+    aliases:
+      - "Emcure Pharmaceuticals"
+      - "Emcure"
+    sector_group: "Pharma"
+    cin: "U24231PN1981PLC024188"
+    isin: "INE603K01010"
+
+  - canonical_name: "Sai Life Sciences Limited"
+    aliases:
+      - "Sai Life Sciences"
+      - "Sai Life"
+    sector_group: "Pharma"
+    cin: "U73100TG1999PLC031023"
+    isin: "INE0SAI01014"

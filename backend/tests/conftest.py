@@ -1,0 +1,112 @@
+import tempfile
+from collections.abc import AsyncGenerator
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.pool import StaticPool
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+
+# Import models so metadata includes all tables
+import app.models.entities  # noqa: F401
+import app.models.extraction  # noqa: F401
+import app.models.filings  # noqa: F401
+import app.models.graph  # noqa: F401
+import app.models.indexing  # noqa: F401
+import app.models.instruments  # noqa: F401
+import app.models.market  # noqa: F401
+import app.models.metrics  # noqa: F401
+import app.models.parsing  # noqa: F401
+import app.models.portfolio  # noqa: F401
+import app.models.review  # noqa: F401
+import app.models.sanity  # noqa: F401
+import app.models.validation  # noqa: F401
+from app.core.config import Settings, get_settings
+from app.db.base import Base
+from app.db.session import get_db_session
+from app.main import app
+from app.services.m1_ingestion import storage
+from app.services.m1_ingestion.storage import LocalFileSystemStorage
+from app.workers.celery_app import celery_app
+
+
+@pytest.fixture(scope="session")
+def test_settings() -> Settings:
+    """Returns application test settings."""
+    return get_settings()
+
+
+@pytest.fixture
+async def test_session_factory() -> AsyncGenerator[async_sessionmaker[AsyncSession], None]:
+    """In-memory SQLite async session factory for tests."""
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+        echo=False,
+    )
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    factory = async_sessionmaker(
+        bind=engine,
+        class_=AsyncSession,
+        expire_on_commit=False,
+    )
+
+    yield factory
+
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+    await engine.dispose()
+
+
+@pytest.fixture
+async def test_db_session(
+    test_session_factory: async_sessionmaker[AsyncSession],
+) -> AsyncGenerator[AsyncSession, None]:
+    """In-memory SQLite async database session for unit/API isolation."""
+    async with test_session_factory() as session:
+        yield session
+
+
+@pytest.fixture
+def temp_storage(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Provides isolated temporary storage directory for tests."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        test_storage = LocalFileSystemStorage(base_path=tmp_dir)
+        monkeypatch.setattr(storage, "_storage_service", test_storage)
+        yield tmp_dir
+
+
+@pytest.fixture
+async def async_client(
+    test_db_session: AsyncSession,
+    temp_storage: str,
+) -> AsyncGenerator[AsyncClient, None]:
+    """Provides async HTTP client configured for testing FastAPI application
+    with DB and storage overrides.
+    """
+
+    async def override_get_db_session() -> AsyncGenerator[AsyncSession, None]:
+        yield test_db_session
+
+    app.dependency_overrides[get_db_session] = override_get_db_session
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+        yield client
+
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def configure_celery_eager() -> None:
+    """Configures Celery to run tasks synchronously in tests."""
+    celery_app.conf.update(
+        task_always_eager=True,
+        task_eager_propagates=True,
+    )

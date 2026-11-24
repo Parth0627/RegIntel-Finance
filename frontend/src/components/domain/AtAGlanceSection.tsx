@@ -1,0 +1,1131 @@
+import React, { useState, useMemo } from 'react';
+import {
+  ComparedInstrumentHeader,
+  ComparisonMetricRow,
+  ComparePricesResponseData,
+  CompareShareholdingResponseData,
+  ChatCitation,
+} from '../../api/client';
+import { useTheme } from '../../design/theme';
+import { lightTokens, darkTokens } from '../../design/tokens';
+import {
+  Table,
+  ExternalLink,
+  ShieldCheck,
+} from 'lucide-react';
+
+interface AtAGlanceSectionProps {
+  instruments: ComparedInstrumentHeader[];
+  metricRows: ComparisonMetricRow[];
+  pricesData: ComparePricesResponseData | null;
+  shareholdingData?: CompareShareholdingResponseData | null;
+  selectedRange: string;
+  onRangeChange: (range: string) => void;
+  onAskQuestion?: (termOrQuestion: string) => void;
+  onOpenEvidence?: (citation: ChatCitation) => void;
+}
+
+// Indian Number Formatter
+const formatIndianRupee = (val: number | null | undefined): string => {
+  if (val === null || val === undefined || isNaN(val)) return '—';
+  return Math.round(val).toLocaleString('en-IN');
+};
+
+const formatDecimal = (val: number | string | null | undefined, dec = 1): string => {
+  if (val === null || val === undefined) return '—';
+  const num = typeof val === 'number' ? val : parseFloat(String(val));
+  if (isNaN(num)) return '—';
+  return num.toFixed(dec);
+};
+
+export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
+  instruments,
+  metricRows,
+  pricesData,
+  shareholdingData: _shareholdingData,
+  selectedRange,
+  onRangeChange,
+  onAskQuestion,
+  onOpenEvidence: _onOpenEvidence,
+}) => {
+  const { resolvedTheme } = useTheme();
+  const currentTokens = resolvedTheme === 'dark' ? darkTokens : lightTokens;
+
+  // Track table view toggle state for each of the 8 cards
+  const [tableViews, setTableViews] = useState<Record<string, boolean>>({});
+
+  const toggleTableView = (cardKey: string) => {
+    setTableViews((prev) => ({ ...prev, [cardKey]: !prev[cardKey] }));
+  };
+
+  // Map each instrument to a stable, muted palette color
+  const stockWithColors = useMemo(() => {
+    const palette = currentTokens.chart.palette;
+    return instruments.map((inst, idx) => ({
+      ...inst,
+      color: palette[idx % palette.length],
+    }));
+  }, [instruments, currentTokens]);
+
+  const stockMap = useMemo(() => {
+    const map = new Map<string, typeof stockWithColors[0]>();
+    stockWithColors.forEach((s) => map.set(s.instrument_id, s));
+    return map;
+  }, [stockWithColors]);
+
+  // Helper to extract metric values from metricRows
+  const getMetricRow = (id: string) => metricRows.find((r) => r.metric_id === id);
+
+  const getMetricValues = (metricId: string) => {
+    const row = getMetricRow(metricId);
+    if (!row) return [];
+    return instruments.map((inst) => {
+      const valObj = row.values[inst.instrument_id];
+      const rawVal = valObj?.value;
+      const num = rawVal !== null && rawVal !== undefined ? parseFloat(String(rawVal)) : null;
+      return {
+        instrument_id: inst.instrument_id,
+        symbol: inst.symbol,
+        name: inst.name,
+        color: stockMap.get(inst.instrument_id)?.color || currentTokens.chart.palette[0],
+        value: num,
+        quality_flags: valObj?.quality_flags || [],
+        source_name: valObj?.source_name || 'Provider data',
+        provenance_class: valObj?.provenance_class || 'PROVIDER_REPORTED',
+        reason: valObj?.reason,
+      };
+    });
+  };
+
+  // Determine if lenders (banks, NBFCs)
+  const isLenderComparison = useMemo(() => {
+    return instruments.every((inst) => {
+      const sec = (inst.sector || '').toLowerCase();
+      const ind = ((inst as any).industry || '').toLowerCase();
+      return (
+        sec.includes('financial') ||
+        sec.includes('bank') ||
+        ind.includes('bank') ||
+        ind.includes('nbfc') ||
+        ind.includes('insurance')
+      );
+    });
+  }, [instruments]);
+
+  // ---------------------------------------------------------------------------
+  // Card 1: How big is it? (Market Cap)
+  // ---------------------------------------------------------------------------
+  const mcapData = useMemo(() => {
+    const values = getMetricValues('market_cap');
+    const valid = values.filter((v) => v.value !== null && v.value > 0);
+    const maxVal = valid.length > 0 ? Math.max(...valid.map((v) => v.value!)) : 1;
+
+    // Plain reading line without derived gap numbers
+    let readingLine = 'Comparison of total market capitalization across selected companies.';
+    if (valid.length >= 2) {
+      const sorted = [...valid].sort((a, b) => (b.value || 0) - (a.value || 0));
+      const top = sorted[0];
+      const bot = sorted[sorted.length - 1];
+      readingLine = `${top.name} is valued at ₹${formatIndianRupee(top.value)} crore versus ₹${formatIndianRupee(bot.value)} crore for ${bot.name}.`;
+    }
+
+    return { values, maxVal, readingLine };
+  }, [instruments, metricRows, stockMap]);
+
+  // ---------------------------------------------------------------------------
+  // Card 2: How has the price moved? (1Y Rebased Line Chart)
+  // ---------------------------------------------------------------------------
+  const priceMoveData = useMemo(() => {
+    if (!pricesData?.points || pricesData.points.length === 0) {
+      return { available: false, readingLine: 'Historical price movement data is loading or unavailable.' };
+    }
+    const points = pricesData.points;
+    const firstPt = points[0];
+    const lastPt = points[points.length - 1];
+
+    const returns = instruments.map((inst) => {
+      const rawFirst = firstPt.raw_close?.[inst.instrument_id] ?? firstPt.rebased_prices?.[inst.instrument_id];
+      const rawLast = lastPt.raw_close?.[inst.instrument_id] ?? lastPt.rebased_prices?.[inst.instrument_id];
+      const firstPrice = rawFirst !== undefined && rawFirst !== null ? Number(rawFirst) : null;
+      const lastPrice = rawLast !== undefined && rawLast !== null ? Number(rawLast) : null;
+      const pct = firstPrice && lastPrice ? ((lastPrice - firstPrice) / firstPrice) * 100 : null;
+      return {
+        instrument_id: inst.instrument_id,
+        symbol: inst.symbol,
+        name: inst.name,
+        color: stockMap.get(inst.instrument_id)?.color || currentTokens.chart.palette[0],
+        pct,
+        lastPrice,
+      };
+    });
+
+    const validReturns = returns.filter((r) => r.pct !== null);
+    let readingLine = 'Adjusted closing price performance over the selected duration.';
+    if (validReturns.length >= 2) {
+      const sorted = [...validReturns].sort((a, b) => (b.pct || 0) - (a.pct || 0));
+      const top = sorted[0];
+      const bot = sorted[sorted.length - 1];
+      const topStr = top.pct! >= 0 ? `+${top.pct!.toFixed(1)}%` : `${top.pct!.toFixed(1)}%`;
+      const botStr = bot.pct! >= 0 ? `+${bot.pct!.toFixed(1)}%` : `${bot.pct!.toFixed(1)}%`;
+      readingLine = `Over ${selectedRange}, ${top.name} moved ${topStr} versus ${botStr} for ${bot.name}.`;
+    }
+
+    return { available: true, points, returns, readingLine };
+  }, [pricesData, instruments, selectedRange, stockMap]);
+
+  // ---------------------------------------------------------------------------
+  // Card 3: What do you pay for each ₹1 of yearly profit? (P/E Dot Strip)
+  // ---------------------------------------------------------------------------
+  const peData = useMemo(() => {
+    const values = getMetricValues('pe_trailing');
+    const valid = values.filter((v) => v.value !== null && v.value > 0);
+    const lossMaking = values.filter((v) => v.value !== null && v.value <= 0);
+
+    const minVal = valid.length > 0 ? Math.min(...valid.map((v) => v.value!)) : 0;
+    const maxVal = valid.length > 0 ? Math.max(...valid.map((v) => v.value!)) : 50;
+    const range = maxVal - minVal > 0 ? maxVal - minVal : 1;
+
+    let readingLine = 'Shows how many rupees investors pay today for each rupee of annual earnings.';
+    if (valid.length >= 2) {
+      const sorted = [...valid].sort((a, b) => (b.value || 0) - (a.value || 0));
+      const top = sorted[0];
+      const bot = sorted[sorted.length - 1];
+      readingLine = `Investors pay ₹${formatDecimal(top.value, 1)} per rupee of profit for ${top.name}, versus ₹${formatDecimal(bot.value, 1)} for ${bot.name}.`;
+    } else if (lossMaking.length > 0) {
+      readingLine = `${lossMaking.map((l) => l.name).join(', ')} reported negative earnings (net loss), so P/E is not meaningful.`;
+    }
+
+    return { values, valid, lossMaking, minVal, maxVal, range, readingLine };
+  }, [instruments, metricRows, stockMap]);
+
+  // ---------------------------------------------------------------------------
+  // Card 4: How much profit does it keep from sales? (Net Margin)
+  // ---------------------------------------------------------------------------
+  const marginData = useMemo(() => {
+    const values = getMetricValues('net_profit_margin');
+    const valid = values.filter((v) => v.value !== null);
+    const maxVal = valid.length > 0 ? Math.max(25, ...valid.map((v) => v.value!)) : 25;
+
+    let readingLine = 'Reflects how much profit each company retains out of every ₹100 of revenue.';
+    if (valid.length >= 2) {
+      const sorted = [...valid].sort((a, b) => (b.value || 0) - (a.value || 0));
+      const top = sorted[0];
+      const bot = sorted[sorted.length - 1];
+      const topPaise = Math.round(top.value || 0);
+      const botPaise = Math.round(bot.value || 0);
+      readingLine = `${top.name} retains ₹${topPaise} of every ₹100 in revenue versus ₹${botPaise} for ${bot.name}.`;
+    }
+
+    return { values, maxVal, readingLine };
+  }, [instruments, metricRows, stockMap]);
+
+  // ---------------------------------------------------------------------------
+  // Card 5: How much debt? (Debt-to-Equity / Lender Exclusions)
+  // ---------------------------------------------------------------------------
+  const debtData = useMemo(() => {
+    if (isLenderComparison) {
+      return {
+        isLender: true,
+        readingLine: 'Banks and financial institutions rely on customer deposits as operating funding liabilities rather than corporate debt.',
+        values: [],
+        maxVal: 1,
+      };
+    }
+    const values = getMetricValues('debt_to_equity');
+    const valid = values.filter((v) => v.value !== null);
+    const maxVal = valid.length > 0 ? Math.max(1.5, ...valid.map((v) => v.value!)) : 1.5;
+
+    let readingLine = 'Compares total borrowed funds relative to shareholder net worth.';
+    if (valid.length >= 2) {
+      const sorted = [...valid].sort((a, b) => (b.value || 0) - (a.value || 0));
+      const top = sorted[0];
+      const bot = sorted[sorted.length - 1];
+      readingLine = `${top.name} carries a debt-to-equity ratio of ${formatDecimal(top.value, 2)}x versus ${formatDecimal(bot.value, 2)}x for ${bot.name}.`;
+    }
+
+    return { isLender: false, values, maxVal, readingLine };
+  }, [instruments, metricRows, isLenderComparison, stockMap]);
+
+  // ---------------------------------------------------------------------------
+  // Card 6: Who owns it? (Ownership Stacked Bar)
+  // ---------------------------------------------------------------------------
+  const ownershipData = useMemo(() => {
+    const promoterVals = getMetricValues('promoter_holding');
+    const fiiVals = getMetricValues('fii_holding');
+    const diiVals = getMetricValues('dii_holding');
+    const publicVals = getMetricValues('public_holding');
+
+    const items = instruments.map((inst) => {
+      const p = promoterVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? 0;
+      const f = fiiVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? 0;
+      const d = diiVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? 0;
+      const pub = publicVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? Math.max(0, 100 - (p + f + d));
+
+      return {
+        instrument_id: inst.instrument_id,
+        symbol: inst.symbol,
+        name: inst.name,
+        color: stockMap.get(inst.instrument_id)?.color || currentTokens.chart.palette[0],
+        promoter: p,
+        fii: f,
+        dii: d,
+        public: pub,
+        available: p > 0 || f > 0 || d > 0,
+      };
+    });
+
+    let readingLine = 'Ownership split among founders/promoters, foreign institutions, domestic funds, and retail public.';
+    const valid = items.filter((i) => i.available);
+    if (valid.length >= 2) {
+      const sorted = [...valid].sort((a, b) => b.promoter - a.promoter);
+      const top = sorted[0];
+      const bot = sorted[sorted.length - 1];
+      readingLine = `${top.name} has ${formatDecimal(top.promoter, 1)}% promoter ownership versus ${formatDecimal(bot.promoter, 1)}% for ${bot.name}.`;
+    }
+
+    return { items, readingLine };
+  }, [instruments, metricRows, stockMap]);
+
+  // ---------------------------------------------------------------------------
+  // Card 7: How bumpy has the price been? (Volatility + 52W Range)
+  // ---------------------------------------------------------------------------
+  const volatilityData = useMemo(() => {
+    const volVals = getMetricValues('volatility_1y');
+    const betaVals = getMetricValues('beta_nifty');
+    const rangeVals = getMetricValues('range_52w_position');
+
+    const items = instruments.map((inst) => {
+      const vol = volVals.find((v) => v.instrument_id === inst.instrument_id)?.value;
+      const beta = betaVals.find((v) => v.instrument_id === inst.instrument_id)?.value;
+      const pos = rangeVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? 50;
+
+      return {
+        instrument_id: inst.instrument_id,
+        symbol: inst.symbol,
+        name: inst.name,
+        color: stockMap.get(inst.instrument_id)?.color || currentTokens.chart.palette[0],
+        volatility: vol,
+        beta: beta,
+        rangePosition: Math.min(100, Math.max(0, pos)),
+      };
+    });
+
+    let readingLine = 'Annualized price volatility and 52-week price range position.';
+    const valid = items.filter((i) => i.volatility !== null && i.volatility !== undefined);
+    if (valid.length >= 2) {
+      const sorted = [...valid].sort((a, b) => (b.volatility || 0) - (a.volatility || 0));
+      const top = sorted[0];
+      const bot = sorted[sorted.length - 1];
+      readingLine = `Annual price swings for ${top.name} measured ${formatDecimal(top.volatility, 1)}% versus ${formatDecimal(bot.volatility, 1)}% for ${bot.name}.`;
+    }
+
+    return { items, readingLine };
+  }, [instruments, metricRows, stockMap]);
+
+  // ---------------------------------------------------------------------------
+  // Card 8: Does it pay dividends? (Dividend Yield)
+  // ---------------------------------------------------------------------------
+  const dividendData = useMemo(() => {
+    const values = getMetricValues('dividend_yield');
+    const valid = values.filter((v) => v.value !== null);
+    const maxVal = valid.length > 0 ? Math.max(3.0, ...valid.map((v) => v.value!)) : 3.0;
+
+    let readingLine = 'Annual dividend payout relative to current share price.';
+    if (valid.length >= 2) {
+      const sorted = [...valid].sort((a, b) => (b.value || 0) - (a.value || 0));
+      const top = sorted[0];
+      const bot = sorted[sorted.length - 1];
+      readingLine = `${top.name} offers a dividend yield of ${formatDecimal(top.value, 2)}% versus ${formatDecimal(bot.value, 2)}% for ${bot.name}.`;
+    }
+
+    return { values, maxVal, readingLine };
+  }, [instruments, metricRows, stockMap]);
+
+  return (
+    <section
+      data-testid="at-a-glance-section"
+      className="space-y-4 pt-2"
+      aria-label="At a glance visual comparison cards"
+    >
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-base font-bold text-text flex items-center space-x-2">
+            <span>At a Glance</span>
+            <span className="text-[11px] font-normal text-text-subtle px-2 py-0.5 rounded bg-surface border border-border">
+              Visual Quick Read
+            </span>
+          </h2>
+          <p className="text-xs text-text-muted mt-0.5">
+            Key beginner questions answered directly with visual bars and plain explanations. No complex arithmetic needed.
+          </p>
+        </div>
+      </div>
+
+      {/* Grid of 8 Visual Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* =================================================================== */}
+        {/* Card 1: How big is it? (Market Cap) */}
+        {/* =================================================================== */}
+        <div
+          data-testid="card-how-big"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-text">How big is it?</h3>
+              <p className="text-[11px] text-text-subtle">Total Market Capitalization (Crore)</p>
+            </div>
+            <div className="flex items-center space-x-1.5">
+              <button
+                onClick={() => toggleTableView('how-big')}
+                className="p-1 rounded text-text-muted hover:text-text hover:bg-surface-raised border border-border"
+                title="Toggle Table View"
+                aria-label="Toggle table view for market cap"
+              >
+                <Table className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Visual or Table */}
+          {tableViews['how-big'] ? (
+            <div className="overflow-x-auto text-xs font-mono py-1">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                    <th className="py-1">Company</th>
+                    <th className="py-1 text-right">Market Cap (₹ Cr)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mcapData.values.map((v) => (
+                    <tr key={v.instrument_id} className="border-b border-border/50">
+                      <td className="py-1 font-semibold text-text">{v.symbol}</td>
+                      <td className="py-1 text-right">₹{formatIndianRupee(v.value)} Cr</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="space-y-2.5 py-1">
+              {mcapData.values.map((item) => {
+                const widthPct = item.value && mcapData.maxVal > 0 ? (item.value / mcapData.maxVal) * 100 : 0;
+                const sizeLabel =
+                  item.value && item.value > 50000
+                    ? 'Large'
+                    : item.value && item.value > 15000
+                    ? 'Mid'
+                    : item.value && item.value > 5000
+                    ? 'Small'
+                    : 'Micro';
+
+                return (
+                  <div key={item.instrument_id} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center space-x-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                        <span className="font-semibold text-text">{item.symbol}</span>
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-surface-raised border border-border text-text-subtle font-mono">
+                          {sizeLabel}
+                        </span>
+                      </div>
+                      <span className="font-mono font-medium text-text">₹{formatIndianRupee(item.value)} Cr</span>
+                    </div>
+                    <div className="w-full h-2 rounded bg-surface-raised overflow-hidden">
+                      <div
+                        className="h-full rounded transition-all duration-500"
+                        style={{ width: `${Math.max(4, widthPct)}%`, backgroundColor: item.color }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Reading line & Action Footer */}
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+            <span className="leading-relaxed pr-2">{mcapData.readingLine}</span>
+            <button
+              onClick={() => onAskQuestion && onAskQuestion('What is market capitalization?')}
+              className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
+            >
+              <span>Explain</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* =================================================================== */}
+        {/* Card 2: How has the price moved? (1Y Rebased Line Chart) */}
+        {/* =================================================================== */}
+        <div
+          data-testid="card-price-move"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-text">How has the price moved?</h3>
+              <p className="text-[11px] text-text-subtle">
+                Adjusted closing price performance ({selectedRange})
+              </p>
+            </div>
+            <div className="flex items-center space-x-1">
+              {['1M', '6M', '1Y', '3Y'].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => onRangeChange(r)}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                    selectedRange === r ? 'bg-primary text-primary-contrast' : 'text-text-muted hover:text-text'
+                  }`}
+                >
+                  {r}
+                </button>
+              ))}
+              <button
+                onClick={() => toggleTableView('price-move')}
+                className="p-1 rounded text-text-muted hover:text-text hover:bg-surface-raised border border-border ml-1"
+                title="Toggle Table View"
+                aria-label="Toggle table view for price movement"
+              >
+                <Table className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Visual or Table */}
+          {tableViews['price-move'] ? (
+            <div className="overflow-x-auto text-xs font-mono py-1">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                    <th className="py-1">Company</th>
+                    <th className="py-1 text-right">{selectedRange} Move</th>
+                    <th className="py-1 text-right">Latest Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(priceMoveData.returns || []).map((r) => (
+                    <tr key={r.instrument_id} className="border-b border-border/50">
+                      <td className="py-1 font-semibold text-text">{r.symbol}</td>
+                      <td className="py-1 text-right font-mono">
+                        {r.pct !== null ? `${r.pct >= 0 ? '+' : ''}${r.pct.toFixed(1)}%` : '—'}
+                      </td>
+                      <td className="py-1 text-right font-mono">₹{formatDecimal(r.lastPrice, 2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="space-y-2 py-1">
+              <div className="grid grid-cols-2 gap-2">
+                {(priceMoveData.returns || []).map((r) => (
+                  <div
+                    key={r.instrument_id}
+                    className="p-2 rounded bg-surface-raised border border-border flex items-center justify-between"
+                  >
+                    <div className="flex items-center space-x-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: r.color }} />
+                      <span className="font-semibold text-xs text-text">{r.symbol}</span>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-text">
+                      {r.pct !== null ? `${r.pct >= 0 ? '+' : ''}${r.pct.toFixed(1)}%` : '—'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] text-text-subtle font-mono text-right">
+                * Prices adjusted for corporate actions &amp; splits
+              </p>
+            </div>
+          )}
+
+          {/* Reading line & Action Footer */}
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+            <span className="leading-relaxed pr-2">{priceMoveData.readingLine}</span>
+            <button
+              onClick={() => onAskQuestion && onAskQuestion('How are stock returns calculated?')}
+              className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
+            >
+              <span>Explain</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* =================================================================== */}
+        {/* Card 3: What do you pay for each ₹1 of yearly profit? (P/E Dot Strip) */}
+        {/* =================================================================== */}
+        <div
+          data-testid="card-pe-ratio"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-text">
+                What do you pay for each ₹1 of yearly profit?
+              </h3>
+              <p className="text-[11px] text-text-subtle">Price-to-Earnings Ratio (P/E)</p>
+            </div>
+            <button
+              onClick={() => toggleTableView('pe-ratio')}
+              className="p-1 rounded text-text-muted hover:text-text hover:bg-surface-raised border border-border"
+              title="Toggle Table View"
+              aria-label="Toggle table view for P/E ratio"
+            >
+              <Table className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Visual or Table */}
+          {tableViews['pe-ratio'] ? (
+            <div className="overflow-x-auto text-xs font-mono py-1">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                    <th className="py-1">Company</th>
+                    <th className="py-1 text-right">P/E Ratio</th>
+                    <th className="py-1 text-right">Cost per ₹1 Profit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {peData.values.map((v) => (
+                    <tr key={v.instrument_id} className="border-b border-border/50">
+                      <td className="py-1 font-semibold text-text">{v.symbol}</td>
+                      <td className="py-1 text-right font-mono">
+                        {v.value !== null && v.value > 0 ? `${formatDecimal(v.value, 1)}x` : 'Loss-making'}
+                      </td>
+                      <td className="py-1 text-right font-mono">
+                        {v.value !== null && v.value > 0 ? `₹${formatDecimal(v.value, 1)}` : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="space-y-3 py-2">
+              {/* 1D Dot Strip */}
+              <div className="space-y-1">
+                <div className="relative w-full h-8 bg-surface-raised rounded border border-border flex items-center px-4">
+                  <div className="absolute left-4 right-4 h-0.5 bg-border" />
+                  {peData.valid.map((item) => {
+                    const posPct = ((item.value! - peData.minVal) / peData.range) * 80 + 10;
+                    return (
+                      <div
+                        key={item.instrument_id}
+                        className="absolute transform -translate-x-1/2 flex flex-col items-center group"
+                        style={{ left: `${posPct}%` }}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border-2 border-surface shadow-xs transition-transform hover:scale-125"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span className="text-[10px] font-mono font-semibold text-text mt-0.5 whitespace-nowrap">
+                          {item.symbol} (₹{formatDecimal(item.value, 1)})
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex justify-between text-[10px] text-text-subtle px-1 font-mono">
+                  <span>Lower price per ₹1 profit ←</span>
+                  <span>→ Higher price per ₹1 profit</span>
+                </div>
+              </div>
+
+              {/* Loss-making note if any */}
+              {peData.lossMaking.length > 0 && (
+                <div className="p-2 rounded bg-surface-raised border border-border text-[11px] text-text-muted">
+                  <strong>Loss notice:</strong> {peData.lossMaking.map((l) => l.name).join(', ')} reported negative earnings (net loss), so P/E is not meaningful.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Reading line & Action Footer */}
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+            <span className="leading-relaxed pr-2">{peData.readingLine}</span>
+            <button
+              onClick={() => onAskQuestion && onAskQuestion('What does P/E mean?')}
+              className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
+            >
+              <span>Explain</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* =================================================================== */}
+        {/* Card 4: How much profit does it keep from sales? (Net Margin) */}
+        {/* =================================================================== */}
+        <div
+          data-testid="card-net-margin"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-text">
+                How much profit does it keep from sales?
+              </h3>
+              <p className="text-[11px] text-text-subtle">Net Profit Margin (₹ kept of every ₹100 revenue)</p>
+            </div>
+            <button
+              onClick={() => toggleTableView('net-margin')}
+              className="p-1 rounded text-text-muted hover:text-text hover:bg-surface-raised border border-border"
+              title="Toggle Table View"
+              aria-label="Toggle table view for net profit margin"
+            >
+              <Table className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Visual or Table */}
+          {tableViews['net-margin'] ? (
+            <div className="overflow-x-auto text-xs font-mono py-1">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                    <th className="py-1">Company</th>
+                    <th className="py-1 text-right">Net Margin (%)</th>
+                    <th className="py-1 text-right">Kept per ₹100 Sales</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {marginData.values.map((v) => (
+                    <tr key={v.instrument_id} className="border-b border-border/50">
+                      <td className="py-1 font-semibold text-text">{v.symbol}</td>
+                      <td className="py-1 text-right font-mono">{formatDecimal(v.value, 1)}%</td>
+                      <td className="py-1 text-right font-mono">₹{Math.round(v.value || 0)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="space-y-2.5 py-1">
+              {marginData.values.map((item) => {
+                const widthPct = item.value && marginData.maxVal > 0 ? (Math.max(0, item.value) / marginData.maxVal) * 100 : 0;
+                const paise = Math.round(item.value || 0);
+
+                return (
+                  <div key={item.instrument_id} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center space-x-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                        <span className="font-semibold text-text">{item.symbol}</span>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-text">
+                        ₹{paise} of every ₹100 ({formatDecimal(item.value, 1)}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded bg-surface-raised overflow-hidden">
+                      <div
+                        className="h-full rounded transition-all duration-500"
+                        style={{ width: `${Math.max(4, widthPct)}%`, backgroundColor: item.color }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Reading line & Action Footer */}
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+            <span className="leading-relaxed pr-2">{marginData.readingLine}</span>
+            <button
+              onClick={() => onAskQuestion && onAskQuestion('Why do profit margins matter?')}
+              className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
+            >
+              <span>Explain</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* =================================================================== */}
+        {/* Card 5: How much debt? (Debt-to-Equity / Lender Explainer) */}
+        {/* =================================================================== */}
+        <div
+          data-testid="card-debt"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-text">How much debt?</h3>
+              <p className="text-[11px] text-text-subtle">
+                {debtData.isLender ? 'Institutional Banking Measure' : 'Total Debt-to-Equity Ratio'}
+              </p>
+            </div>
+            {!debtData.isLender && (
+              <button
+                onClick={() => toggleTableView('debt')}
+                className="p-1 rounded text-text-muted hover:text-text hover:bg-surface-raised border border-border"
+                title="Toggle Table View"
+                aria-label="Toggle table view for debt"
+              >
+                <Table className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Visual or Lender Explainer */}
+          {debtData.isLender ? (
+            <div className="p-3.5 rounded bg-surface-raised border border-border space-y-2">
+              <div className="flex items-center space-x-2 text-xs font-semibold text-text">
+                <ShieldCheck className="w-4 h-4 text-primary" />
+                <span>Not applicable for banking &amp; lending institutions</span>
+              </div>
+              <p className="text-xs text-text-muted leading-relaxed">
+                Banks and NBFCs borrow money (via deposits and bonds) and lend it to earn an interest margin as their core business. Standard debt-to-equity ratios do not reflect commercial solvency for financial lenders.
+              </p>
+            </div>
+          ) : tableViews['debt'] ? (
+            <div className="overflow-x-auto text-xs font-mono py-1">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                    <th className="py-1">Company</th>
+                    <th className="py-1 text-right">Debt-to-Equity</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {debtData.values.map((v) => (
+                    <tr key={v.instrument_id} className="border-b border-border/50">
+                      <td className="py-1 font-semibold text-text">{v.symbol}</td>
+                      <td className="py-1 text-right font-mono">{formatDecimal(v.value, 2)}x</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="space-y-2.5 py-1">
+              {debtData.values.map((item) => {
+                const widthPct = item.value && debtData.maxVal > 0 ? (item.value / debtData.maxVal) * 100 : 0;
+                return (
+                  <div key={item.instrument_id} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center space-x-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                        <span className="font-semibold text-text">{item.symbol}</span>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-text">
+                        {formatDecimal(item.value, 2)}x
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded bg-surface-raised overflow-hidden">
+                      <div
+                        className="h-full rounded transition-all duration-500"
+                        style={{ width: `${Math.max(4, widthPct)}%`, backgroundColor: item.color }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Reading line & Action Footer */}
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+            <span className="leading-relaxed pr-2">{debtData.readingLine}</span>
+            <button
+              onClick={() => onAskQuestion && onAskQuestion('What is debt to equity ratio?')}
+              className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
+            >
+              <span>Explain</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* =================================================================== */}
+        {/* Card 6: Who owns it? (Ownership Stacked Bar) */}
+        {/* =================================================================== */}
+        <div
+          data-testid="card-ownership"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-text">Who owns it?</h3>
+              <p className="text-[11px] text-text-subtle">Shareholding Pattern (Latest Public Filing)</p>
+            </div>
+            <button
+              onClick={() => toggleTableView('ownership')}
+              className="p-1 rounded text-text-muted hover:text-text hover:bg-surface-raised border border-border"
+              title="Toggle Table View"
+              aria-label="Toggle table view for ownership"
+            >
+              <Table className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Visual or Table */}
+          {tableViews['ownership'] ? (
+            <div className="overflow-x-auto text-xs font-mono py-1">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                    <th className="py-1">Company</th>
+                    <th className="py-1 text-right">Promoter</th>
+                    <th className="py-1 text-right">FII</th>
+                    <th className="py-1 text-right">DII</th>
+                    <th className="py-1 text-right">Public</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ownershipData.items.map((i) => (
+                    <tr key={i.instrument_id} className="border-b border-border/50">
+                      <td className="py-1 font-semibold text-text">{i.symbol}</td>
+                      <td className="py-1 text-right font-mono">{formatDecimal(i.promoter, 1)}%</td>
+                      <td className="py-1 text-right font-mono">{formatDecimal(i.fii, 1)}%</td>
+                      <td className="py-1 text-right font-mono">{formatDecimal(i.dii, 1)}%</td>
+                      <td className="py-1 text-right font-mono">{formatDecimal(i.public, 1)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="space-y-2.5 py-1">
+              {ownershipData.items.map((item) => (
+                <div key={item.instrument_id} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center space-x-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                      <span className="font-semibold text-text">{item.symbol}</span>
+                    </div>
+                    <span className="text-[11px] text-text-muted font-mono">
+                      Promoter: {formatDecimal(item.promoter, 1)}% | FII: {formatDecimal(item.fii, 1)}%
+                    </span>
+                  </div>
+                  {/* Multi-segment stacked bar */}
+                  <div className="w-full h-2 rounded bg-surface-raised overflow-hidden flex">
+                    <div style={{ width: `${item.promoter}%` }} className="h-full bg-primary" title={`Promoter: ${item.promoter}%`} />
+                    <div style={{ width: `${item.fii}%` }} className="h-full bg-warning" title={`FII: ${item.fii}%`} />
+                    <div style={{ width: `${item.dii}%` }} className="h-full bg-success" title={`DII: ${item.dii}%`} />
+                    <div style={{ width: `${item.public}%` }} className="h-full bg-text-subtle/40" title={`Public: ${item.public}%`} />
+                  </div>
+                </div>
+              ))}
+              <div className="flex items-center justify-between text-[10px] text-text-subtle pt-1 font-mono">
+                <span className="flex items-center space-x-1">
+                  <span className="w-2 h-2 rounded-xs bg-primary inline-block" />
+                  <span>Promoter</span>
+                </span>
+                <span className="flex items-center space-x-1">
+                  <span className="w-2 h-2 rounded-xs bg-warning inline-block" />
+                  <span>Foreign (FII)</span>
+                </span>
+                <span className="flex items-center space-x-1">
+                  <span className="w-2 h-2 rounded-xs bg-success inline-block" />
+                  <span>Domestic (DII)</span>
+                </span>
+                <span className="flex items-center space-x-1">
+                  <span className="w-2 h-2 rounded-xs bg-text-subtle/40 inline-block" />
+                  <span>Public</span>
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Reading line & Action Footer */}
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+            <span className="leading-relaxed pr-2">{ownershipData.readingLine}</span>
+            <button
+              onClick={() => onAskQuestion && onAskQuestion('Who are promoters and FIIs?')}
+              className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
+            >
+              <span>Explain</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* =================================================================== */}
+        {/* Card 7: How bumpy has the price been? (Volatility + 52W Range) */}
+        {/* =================================================================== */}
+        <div
+          data-testid="card-volatility"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-text">How bumpy has the price been?</h3>
+              <p className="text-[11px] text-text-subtle">Annualized Volatility &amp; 52-Week Range Position</p>
+            </div>
+            <button
+              onClick={() => toggleTableView('volatility')}
+              className="p-1 rounded text-text-muted hover:text-text hover:bg-surface-raised border border-border"
+              title="Toggle Table View"
+              aria-label="Toggle table view for volatility"
+            >
+              <Table className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Visual or Table */}
+          {tableViews['volatility'] ? (
+            <div className="overflow-x-auto text-xs font-mono py-1">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                    <th className="py-1">Company</th>
+                    <th className="py-1 text-right">Volatility (1Y)</th>
+                    <th className="py-1 text-right">Beta to Nifty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {volatilityData.items.map((i) => (
+                    <tr key={i.instrument_id} className="border-b border-border/50">
+                      <td className="py-1 font-semibold text-text">{i.symbol}</td>
+                      <td className="py-1 text-right font-mono">
+                        {i.volatility !== null && i.volatility !== undefined ? `${formatDecimal(i.volatility, 1)}%` : '—'}
+                      </td>
+                      <td className="py-1 text-right font-mono">
+                        {i.beta !== null && i.beta !== undefined ? formatDecimal(i.beta, 2) : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="space-y-2.5 py-1">
+              {volatilityData.items.map((item) => (
+                <div key={item.instrument_id} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center space-x-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                      <span className="font-semibold text-text">{item.symbol}</span>
+                    </div>
+                    <span className="font-mono text-xs font-medium text-text">
+                      {item.volatility !== null && item.volatility !== undefined ? `${formatDecimal(item.volatility, 1)}% annual move` : '—'}
+                    </span>
+                  </div>
+                  {/* 52-week position indicator bar */}
+                  <div className="relative w-full h-2 rounded bg-surface-raised border border-border">
+                    <div
+                      className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full shadow-xs"
+                      style={{
+                        left: `${item.rangePosition}%`,
+                        backgroundColor: item.color,
+                        transform: 'translate(-50%, -50%)',
+                      }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[9px] text-text-subtle font-mono">
+                    <span>52W Low</span>
+                    <span>52W High</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Reading line & Action Footer */}
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+            <span className="leading-relaxed pr-2">{volatilityData.readingLine}</span>
+            <button
+              onClick={() => onAskQuestion && onAskQuestion('What is stock volatility and beta?')}
+              className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
+            >
+              <span>Explain</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* =================================================================== */}
+        {/* Card 8: Does it pay dividends? (Dividend Yield) */}
+        {/* =================================================================== */}
+        <div
+          data-testid="card-dividends"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-text">Does it pay dividends?</h3>
+              <p className="text-[11px] text-text-subtle">Annual Dividend Yield (%)</p>
+            </div>
+            <button
+              onClick={() => toggleTableView('dividends')}
+              className="p-1 rounded text-text-muted hover:text-text hover:bg-surface-raised border border-border"
+              title="Toggle Table View"
+              aria-label="Toggle table view for dividend yield"
+            >
+              <Table className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Visual or Table */}
+          {tableViews['dividends'] ? (
+            <div className="overflow-x-auto text-xs font-mono py-1">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                    <th className="py-1">Company</th>
+                    <th className="py-1 text-right">Dividend Yield</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dividendData.values.map((v) => (
+                    <tr key={v.instrument_id} className="border-b border-border/50">
+                      <td className="py-1 font-semibold text-text">{v.symbol}</td>
+                      <td className="py-1 text-right font-mono">
+                        {v.value !== null && v.value > 0 ? `${formatDecimal(v.value, 2)}%` : 'No dividend'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="space-y-2.5 py-1">
+              {dividendData.values.map((item) => {
+                const widthPct = item.value && dividendData.maxVal > 0 ? (item.value / dividendData.maxVal) * 100 : 0;
+                const paysDividend = item.value !== null && item.value > 0;
+
+                return (
+                  <div key={item.instrument_id} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center space-x-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                        <span className="font-semibold text-text">{item.symbol}</span>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-text">
+                        {paysDividend ? `${formatDecimal(item.value, 2)}% yield` : 'Zero dividend paid'}
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded bg-surface-raised overflow-hidden">
+                      <div
+                        className="h-full rounded transition-all duration-500"
+                        style={{ width: `${Math.max(paysDividend ? 4 : 0, widthPct)}%`, backgroundColor: item.color }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Reading line & Action Footer */}
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+            <span className="leading-relaxed pr-2">{dividendData.readingLine}</span>
+            <button
+              onClick={() => onAskQuestion && onAskQuestion('What is dividend yield?')}
+              className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
+            >
+              <span>Explain</span>
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

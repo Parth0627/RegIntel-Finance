@@ -1,0 +1,128 @@
+{
+  "instruments": [
+    {
+      "id": "inst_7_a",
+      "canonical_name": "Financial Corp 7",
+      "symbol": "SYM7A",
+      "isin": null,
+      "sector": "Financial Services",
+      "size_bucket": "LARGE"
+    },
+    {
+      "id": "inst_7_b",
+      "canonical_name": "Peer Financial 7",
+      "symbol": "SYM7B",
+      "isin": null,
+      "sector": "Financial Services",
+      "size_bucket": "LARGE"
+    }
+  ],
+  "values": [
+    {
+      "id": "v1",
+      "metric_id": "pe_trailing",
+      "instrument_id": "inst_7_a",
+      "value": 18.4,
+      "display_value": "18.4x",
+      "unit": "x",
+      "period": "FY24",
+      "provenance": "PROVIDER_REPORTED",
+      "quality_flags": []
+    },
+    {
+      "id": "v2",
+      "metric_id": "pe_trailing",
+      "instrument_id": "inst_7_b",
+      "value": 21.159999999999997,
+      "display_value": "21.2x",
+      "unit": "x",
+      "period": "FY24",
+      "provenance": "PROVIDER_REPORTED",
+      "quality_flags": []
+    },
+    {
+      "id": "v3",
+      "metric_id": "debt_to_equity",
+      "instrument_id": "inst_7_a",
+      "value": 6.5,
+      "display_value": "6.50x",
+      "unit": "x",
+      "period": "FY24",
+      "provenance": "PROVIDER_REPORTED",
+      "quality_flags": []
+    },
+    {
+      "id": "v4",
+      "metric_id": "net_profit_margin",
+      "instrument_id": "inst_7_a",
+      "value": -5.0,
+      "display_value": "-5.0%",
+      "unit": "%",
+      "period": "FY24",
+      "provenance": "PROVIDER_REPORTED",
+      "quality_flags": []
+    }
+  ],
+  "value_lookup": {
+    "v1": {
+      "id": "v1",
+      "metric_id": "pe_trailing",
+      "instrument_id": "inst_7_a",
+      "value": 18.4,
+      "display_value": "18.4x",
+      "unit": "x",
+      "period": "FY24",
+      "provenance": "PROVIDER_REPORTED",
+      "quality_flags": []
+    },
+    "v2": {
+      "id": "v2",
+      "metric_id": "pe_trailing",
+      "instrument_id": "inst_7_b",
+      "value": 21.159999999999997,
+      "display_value": "21.2x",
+      "unit": "x",
+      "period": "FY24",
+      "provenance": "PROVIDER_REPORTED",
+      "quality_flags": []
+    },
+    "v3": {
+      "id": "v3",
+      "metric_id": "debt_to_equity",
+      "instrument_id": "inst_7_a",
+      "value": 6.5,
+      "display_value": "6.50x",
+      "unit": "x",
+      "period": "FY24",
+      "provenance": "PROVIDER_REPORTED",
+      "quality_flags": []
+    },
+    "v4": {
+      "id": "v4",
+      "metric_id": "net_profit_margin",
+      "instrument_id": "inst_7_a",
+      "value": -5.0,
+      "display_value": "-5.0%",
+      "unit": "%",
+      "period": "FY24",
+      "provenance": "PROVIDER_REPORTED",
+      "quality_flags": []
+    }
+  },
+  "leaders": [
+    {
+      "metric_id": "pe_trailing",
+      "metric_name": "P/E Trailing",
+      "leader_instrument_id": "inst_7_a",
+      "status": "LEADER",
+      "label": "Lowest",
+      "note": "Cheaper relative to earnings"
+    }
+  ],
+  "comparability_warnings": [
+    "FINANCIAL_SECTOR_MIX"
+  ],
+  "data_gaps": [],
+  "tier": "BEGINNER",
+  "as_of": "2026-11-04T00:00:00Z"
+}
