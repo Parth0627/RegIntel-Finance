@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FreshnessBar } from '../components/domain/FreshnessBar';
 import { InstrumentPicker } from '../components/domain/InstrumentPicker';
 import { ComparisonTable } from '../components/domain/ComparisonTable';
@@ -17,6 +17,31 @@ import {
   ChatCitation,
 } from '../api/client';
 import { AlertTriangle, Share2, Layers, Check, ChevronDown, ChevronUp } from 'lucide-react';
+
+const COMPARE_STATE_KEY = 'regintel_compare_selection';
+
+interface SavedCompare {
+  symbols: string[];
+  range?: string;
+}
+
+function loadSavedCompare(): SavedCompare | null {
+  try {
+    const raw = localStorage.getItem(COMPARE_STATE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && Array.isArray(parsed.symbols) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCompare(state: SavedCompare) {
+  try {
+    localStorage.setItem(COMPARE_STATE_KEY, JSON.stringify(state));
+  } catch {
+    /* storage unavailable: the page still works, it just will not remember */
+  }
+}
 
 export const ComparePage: React.FC = () => {
   // Segmented Tier (persisted per user)
@@ -52,7 +77,9 @@ export const ComparePage: React.FC = () => {
   const [pricesData, setPricesData] = useState<ComparePricesResponseData | null>(null);
   const [shareholdingData, setShareholdingData] = useState<CompareShareholdingResponseData | null>(null);
 
-  const [selectedRange, setSelectedRange] = useState<string>('1Y');
+  const [selectedRange, setSelectedRange] = useState<string>(() => loadSavedCompare()?.range || '1Y');
+  // Becomes true once the starting selection is restored, so the empty first render is never saved
+  const restoredRef = useRef(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSummaryLoading, setIsSummaryLoading] = useState<boolean>(false);
   const [isLimitReached, setIsLimitReached] = useState<boolean>(false);
@@ -90,18 +117,38 @@ export const ComparePage: React.FC = () => {
             return;
           }
         }
-        // No default stocks: let the user choose freely
+        // No ids in the URL (for example, coming back from another page): restore the last selection
+        const saved = loadSavedCompare();
+        if (saved?.symbols.length) {
+          const restored = (
+            await Promise.all(saved.symbols.map((sym) => apiClient.getInstrument(sym).catch(() => null)))
+          )
+            .map((r) => r?.data)
+            .filter((d): d is InstrumentItem => Boolean(d) && d!.has_filing_data !== false);
+          setSelectedInstruments(restored);
+          return;
+        }
+        // Nothing saved: let the user choose freely
         setSelectedInstruments([]);
       } catch (err) {
         console.error('Error initializing comparison instruments:', err);
+      } finally {
+        restoredRef.current = true;
       }
     };
 
     initializeInstruments();
   }, []);
 
+  // Remember the selection and price range until the user removes the stocks
+  useEffect(() => {
+    if (!restoredRef.current) return;
+    saveCompare({ symbols: selectedInstruments.map((i) => i.symbol), range: selectedRange });
+  }, [selectedInstruments, selectedRange]);
+
   // Sync selected instruments with URL
   useEffect(() => {
+    if (!restoredRef.current) return;
     const currentUrl = new URL(window.location.href);
     if (selectedInstruments.length > 0) {
       const symbols = selectedInstruments.map((i) => i.symbol).join(',');
