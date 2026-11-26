@@ -1048,3 +1048,10 @@
 
 
 
+### [2026-11-26] Fix batch 1, Fix 1: Graph counts and hop toggle
+- **Status**: Built & Verified
+- **What changed** (`frontend/src/pages/Company.tsx`):
+  - The graph counter now counts exactly the nodes and edges drawn for the current view (Standard or Expert, after "+N more" collapsing, and for the explored node). When collapsing hides part of the view it reads "Showing X of Y"; the tooltip keeps the full-network total.
+  - Removed the "1 Hop / 2 Hops" toggle. The UI always loads 1 hop. Clicking a company or person loads that node's own 1-hop network, with a breadcrumb, a Back button and the existing Reset. The backend `hops` parameter and its tests are unchanged.
+  - View tooltips: Standard = "Owners, promoters and subsidiaries"; Expert = "Adds investors, lenders and the statutory auditor". The legend reflects the visible nodes.
+- **Tests**: new `frontend/e2e/graph-counts.spec.ts` (Aadhar-like fixture 5/4 vs 11/10, "Showing X of Y", tooltips, no hop control). `frontend/e2e/graph-presentation.spec.ts` now loads `/intelligence` (the graph's route) and checks the new counter.

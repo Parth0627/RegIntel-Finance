@@ -64,13 +64,15 @@ export const CompanyPage: React.FC = () => {
   // Data State
   const [facts, setFacts] = useState<FactItemResponse[]>([])
   const [graphData, setGraphData] = useState<GraphSubgraphResponse | null>(null)
-  const [hops, setHops] = useState<number>(1)
   const [isLoadingData, setIsLoadingData] = useState(false)
   const [dataError, setDataError] = useState<string | null>(null)
 
   // Graph Interaction & Hierarchy State
   const [expandedRelations, setExpandedRelations] = useState<Set<string>>(new Set())
-  const [breadcrumbNode, setBreadcrumbNode] = useState<GraphNodePayload | null>(null)
+  // Click-to-explore path: each entry is a node whose own 1-hop network is shown (empty = company root)
+  const [focusStack, setFocusStack] = useState<GraphNodePayload[]>([])
+  const [focusGraph, setFocusGraph] = useState<GraphSubgraphResponse | null>(null)
+  const [isLoadingFocus, setIsLoadingFocus] = useState(false)
   const [tooltip, setTooltip] = useState<{
     x: number
     y: number
@@ -154,7 +156,7 @@ export const CompanyPage: React.FC = () => {
     return () => clearTimeout(timer)
   }, [searchQuery, handleSearch])
 
-  // Load facts & graph when selected company or hops change
+  // Load facts & graph when the selected company changes (UI always shows 1 hop; the API default)
   useEffect(() => {
     if (!selectedCompany || isFixtureMode.current) return
 
@@ -174,7 +176,7 @@ export const CompanyPage: React.FC = () => {
       try {
         const [factsRes, graphRes] = await Promise.all([
           apiClient.getCompanyFacts(selectedCompany.company_id),
-          apiClient.getCompanyGraph(selectedCompany.company_id, { hops }),
+          apiClient.getCompanyGraph(selectedCompany.company_id),
         ])
 
         if (cancelled) return
@@ -200,7 +202,45 @@ export const CompanyPage: React.FC = () => {
     return () => {
       cancelled = true
     }
-  }, [selectedCompany, hops])
+  }, [selectedCompany])
+
+  // Load the focused node's own 1-hop network whenever the explore path changes
+  const focusedNode = focusStack.length > 0 ? focusStack[focusStack.length - 1] : null
+  useEffect(() => {
+    if (!focusedNode) {
+      setFocusGraph(null)
+      setIsLoadingFocus(false)
+      return
+    }
+    let cancelled = false
+    setIsLoadingFocus(true)
+    apiClient
+      .getCompanyGraph(focusedNode.id)
+      .then((res) => {
+        if (!cancelled && res.data) setFocusGraph(res.data)
+      })
+      .catch((err: any) => {
+        if (!cancelled) setDataError(err.message || 'Failed to load connections for this node.')
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingFocus(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [focusedNode?.id])
+
+  // Explore-path handlers (Back pops one level, breadcrumb jumps to a level, Reset clears)
+  const pushFocus = useCallback((node: GraphNodePayload) => {
+    setExpandedRelations(new Set())
+    setFocusGraph(null)
+    setFocusStack((prev) => [...prev, node])
+  }, [])
+  const truncateFocus = useCallback((length: number) => {
+    setExpandedRelations(new Set())
+    setFocusGraph(null)
+    setFocusStack((prev) => prev.slice(0, length))
+  }, [])
 
   // Selection handlers
   const handleSelectCompany = (c: CompanySearchItem) => {
@@ -208,7 +248,13 @@ export const CompanyPage: React.FC = () => {
     setSearchQuery('')
     setSearchResults([])
     setHasSearched(false)
-    setBreadcrumbNode(null)
+    setFocusStack([])
+    setExpandedRelations(new Set())
+  }
+
+  const handleSelectGraphMode = (mode: 'standard' | 'expert') => {
+    setGraphMode(mode)
+    setFocusStack([])
     setExpandedRelations(new Set())
   }
 
@@ -243,9 +289,9 @@ export const CompanyPage: React.FC = () => {
     }
   }, [])
 
-  // Reset View Handler (Caps zoom to <= 1.0, centers root, clears focus)
+  // Reset View Handler (returns to the company's own network, caps zoom to <= 1.0, centers root)
   const handleResetView = useCallback(() => {
-    setBreadcrumbNode(null)
+    if (focusStack.length > 0) truncateFocus(0)
     setTooltip(null)
     if (!cyInstanceRef.current) return
     const cy = cyInstanceRef.current
@@ -255,23 +301,32 @@ export const CompanyPage: React.FC = () => {
       cy.zoom(1.0)
       cy.center()
     }
-  }, [])
+  }, [focusStack.length, truncateFocus])
 
-  // Initialize & Update Cytoscape Graph with Deterministic Layered Layout
-  useEffect(() => {
-    if (!cyContainerRef.current || !graphData || !selectedCompany) return
+  // The graph currently on screen: the company's network, or the focused node's network
+  const displayGraph = focusedNode ? focusGraph : graphData
 
-    // Resolve graph root node: match by entity_id, CIN, or canonical name
-    const rootNode = graphData.nodes.find(
-      (n) =>
-        n.data.id === selectedCompany.company_id ||
-        (selectedCompany.cin && n.data.cin === selectedCompany.cin) ||
-        n.data.label.toLowerCase() === selectedCompany.canonical_name.toLowerCase()
-    )
-    const rootId = rootNode ? rootNode.data.id : selectedCompany.company_id
+  // Visible elements for the active view (Standard/Expert), after "+N more" collapsing.
+  // Both the Cytoscape canvas and the node/edge counter read from this single source.
+  const visibleGraph = useMemo(() => {
+    if (!displayGraph || !selectedCompany) return null
+
+    // Resolve graph root node: the focused node, else match the company by entity_id, CIN, or canonical name
+    let rootId: string
+    if (focusedNode) {
+      rootId = focusedNode.id
+    } else {
+      const rootNode = displayGraph.nodes.find(
+        (n) =>
+          n.data.id === selectedCompany.company_id ||
+          (selectedCompany.cin && n.data.cin === selectedCompany.cin) ||
+          n.data.label.toLowerCase() === selectedCompany.canonical_name.toLowerCase()
+      )
+      rootId = rootNode ? rootNode.data.id : selectedCompany.company_id
+    }
 
     // Raw nodes & edges extraction
-    const rawNodes: GraphNodePayload[] = graphData.nodes.map((n) => ({
+    const rawNodes: GraphNodePayload[] = displayGraph.nodes.map((n) => ({
       id: n.data.id,
       label: n.data.label,
       type: n.data.entity_type,
@@ -280,7 +335,7 @@ export const CompanyPage: React.FC = () => {
       isRoot: n.data.id === rootId,
     }))
 
-    const rawEdges: GraphEdgePayload[] = graphData.edges.map((e) => ({
+    const rawEdges: GraphEdgePayload[] = displayGraph.edges.map((e) => ({
       id: e.data.id,
       source: e.data.source,
       target: e.data.target,
@@ -312,6 +367,30 @@ export const CompanyPage: React.FC = () => {
       8,
       expandedRelations
     )
+
+    const realNodes = clusteredNodes.filter((n) => !n.isExpander)
+    const realEdges = clusteredEdges.filter(
+      (e) => !clusteredNodes.some((n) => n.isExpander && (n.id === e.source || n.id === e.target))
+    )
+
+    return {
+      rootId,
+      nodes: clusteredNodes,
+      edges: clusteredEdges,
+      shownNodeCount: realNodes.length,
+      shownEdgeCount: realEdges.length,
+      viewNodeCount: activeNodes.length,
+      viewEdgeCount: activeEdges.length,
+      fullNodeCount: displayGraph.node_count,
+      fullEdgeCount: displayGraph.edge_count,
+      nodeTypes: new Set(realNodes.map((n) => n.type)),
+    }
+  }, [displayGraph, selectedCompany, focusedNode, graphMode, expandedRelations])
+
+  // Initialize & Update Cytoscape Graph with Deterministic Layered Layout
+  useEffect(() => {
+    if (!cyContainerRef.current || !visibleGraph) return
+    const { rootId, nodes: clusteredNodes, edges: clusteredEdges } = visibleGraph
 
     // Compute deterministic layered layout
     const positions = computeDeterministicPositions(clusteredNodes, clusteredEdges, rootId)
@@ -374,6 +453,10 @@ export const CompanyPage: React.FC = () => {
     })
 
     cyInstanceRef.current = cy
+    // Expose the instance to automated fixture tests only (never in normal use)
+    if (isFixtureMode.current) {
+      ;(window as any).__cy = cy
+    }
 
     // Initial deterministic viewport fit
     cy.fit(undefined, 50)
@@ -421,12 +504,17 @@ export const CompanyPage: React.FC = () => {
         return
       }
 
-      setBreadcrumbNode({
-        id: data.id,
-        label: data.label,
-        type: data.type,
-        cin: data.cin,
-      })
+      // Explore: load the clicked node's own connections (live data only; fixtures just highlight)
+      if (!isFixtureMode.current && data.id !== rootId) {
+        setTooltip(null)
+        pushFocus({
+          id: data.id,
+          label: data.label,
+          type: data.type,
+          cin: data.cin,
+        })
+        return
+      }
 
       cy.elements().removeClass('selected')
       node.addClass('selected')
@@ -454,7 +542,7 @@ export const CompanyPage: React.FC = () => {
         cyInstanceRef.current = null
       }
     }
-  }, [graphData, selectedCompany, expandedRelations, handleOpenEvidence, resolvedTheme, graphMode])
+  }, [visibleGraph, handleOpenEvidence, resolvedTheme, pushFocus])
 
   // Dynamically update Cytoscape styles when theme changes without rebuilding positions
   useEffect(() => {
@@ -513,16 +601,29 @@ export const CompanyPage: React.FC = () => {
 
   // Dynamic Legend Entity Types Check
   const presentTypes = useMemo(() => {
-    if (!graphData) return { hasPrimary: false, hasCompany: false, hasPerson: false, hasOrg: false, hasExpander: false }
-    const types = new Set(graphData.nodes.map((n) => n.data.entity_type))
+    if (!visibleGraph) return { hasPrimary: false, hasCompany: false, hasPerson: false, hasOrg: false, hasExpander: false }
+    const types = visibleGraph.nodeTypes
     return {
       hasPrimary: true,
       hasCompany: types.has('COMPANY'),
       hasPerson: types.has('PERSON'),
-      hasOrg: types.has('ORGANIZATION') || types.has('OTHER'),
-      hasExpander: expandedRelations.size > 0 || graphData.nodes.some((n) => (n.data as any).isExpander),
+      hasOrg: types.has('ORG') || types.has('ORGANIZATION') || types.has('OTHER'),
+      hasExpander: visibleGraph.nodes.some((n) => n.isExpander),
     }
-  }, [graphData, expandedRelations])
+  }, [visibleGraph])
+
+  // Counter text: exactly what is drawn; "Showing X of Y" when "+N more" hides part of the view
+  const graphCountLabel = useMemo(() => {
+    if (!visibleGraph) return null
+    const { shownNodeCount, shownEdgeCount, viewNodeCount, viewEdgeCount, fullNodeCount, fullEdgeCount } =
+      visibleGraph
+    const isPartial = shownNodeCount < viewNodeCount || shownEdgeCount < viewEdgeCount
+    const text = isPartial
+      ? `Showing ${shownNodeCount} of ${viewNodeCount} nodes, ${shownEdgeCount} of ${viewEdgeCount} edges`
+      : `(${shownNodeCount} nodes, ${shownEdgeCount} edges)`
+    const title = `${fullNodeCount} nodes, ${fullEdgeCount} edges in the full network`
+    return { text, title }
+  }, [visibleGraph])
 
   return (
     <div className="flex flex-col h-[calc(100vh-53px)] bg-bg">
@@ -715,36 +816,6 @@ export const CompanyPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Graph Depth Toggle */}
-          {selectedCompany.coverage_state !== 'NOT_INGESTED' && (
-            <div className="flex items-center space-x-2">
-              <span className="text-xs text-text-muted">Graph Depth:</span>
-              <div className="inline-flex rounded border border-border bg-surface p-0.5">
-                <button
-                  onClick={() => {
-                    setHops(1)
-                    setBreadcrumbNode(null)
-                  }}
-                  className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                    hops === 1 ? 'bg-surface-raised text-primary shadow-xs' : 'text-text-muted hover:text-text'
-                  }`}
-                >
-                  1 Hop
-                </button>
-                <button
-                  onClick={() => {
-                    setHops(2)
-                    setBreadcrumbNode(null)
-                  }}
-                  className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                    hops === 2 ? 'bg-surface-raised text-primary shadow-xs' : 'text-text-muted hover:text-text'
-                  }`}
-                >
-                  2 Hops
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -825,10 +896,17 @@ export const CompanyPage: React.FC = () => {
               <div className="flex items-center space-x-2 text-text font-medium">
                 <Share2 className="w-3.5 h-3.5 text-primary" />
                 <span>Corporate Knowledge Graph</span>
-                {graphData && (
-                  <span className="text-[11px] font-mono text-text-muted">
-                    ({graphData.node_count} nodes, {graphData.edge_count} edges)
+                {graphCountLabel && (
+                  <span
+                    data-testid="graph-count"
+                    className="text-[11px] font-mono text-text-muted"
+                    title={graphCountLabel.title}
+                  >
+                    {graphCountLabel.text}
                   </span>
+                )}
+                {isLoadingFocus && (
+                  <span className="text-[11px] text-text-muted">Loading connections…</span>
                 )}
               </div>
 
@@ -837,25 +915,25 @@ export const CompanyPage: React.FC = () => {
                 <div className="flex items-center space-x-1 bg-surface-raised p-0.5 rounded border border-border">
                   <button
                     type="button"
-                    onClick={() => setGraphMode('standard')}
+                    onClick={() => handleSelectGraphMode('standard')}
                     className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
                       graphMode === 'standard'
                         ? 'bg-primary text-primary-contrast font-semibold shadow-2xs'
                         : 'text-text-muted hover:text-text'
                     }`}
-                    title="Standard View: Core ownership & operating subsidiaries (retail / beginner view)"
+                    title="Owners, promoters and subsidiaries"
                   >
                     Standard View
                   </button>
                   <button
                     type="button"
-                    onClick={() => setGraphMode('expert')}
+                    onClick={() => handleSelectGraphMode('expert')}
                     className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
                       graphMode === 'expert'
                         ? 'bg-primary text-primary-contrast font-semibold shadow-2xs'
                         : 'text-text-muted hover:text-text'
                     }`}
-                    title="Expert View: Full ecosystem including institutional owners, auditors, and lending consortium"
+                    title="Adds investors, lenders and the statutory auditor"
                   >
                     Expert View
                   </button>
@@ -902,25 +980,42 @@ export const CompanyPage: React.FC = () => {
           </div>
 
             {/* Interactive Breadcrumb Focus Bar */}
-            {breadcrumbNode && (
-              <div className="bg-surface-raised border-b border-border px-4 py-1.5 flex items-center space-x-2 text-xs shadow-2xs z-10">
-                <span className="text-text-muted font-medium">Focused:</span>
+            {focusStack.length > 0 && (
+              <div
+                data-testid="graph-breadcrumb"
+                className="bg-surface-raised border-b border-border px-4 py-1.5 flex items-center space-x-2 text-xs shadow-2xs z-10"
+              >
                 <button
-                  onClick={handleResetView}
-                  className="text-primary hover:underline font-medium truncate max-w-[180px]"
+                  type="button"
+                  onClick={() => truncateFocus(focusStack.length - 1)}
+                  className="text-[10px] text-text-muted hover:text-text px-2 py-0.5 rounded border border-border bg-surface"
+                >
+                  ← Back
+                </button>
+                <span className="text-text-muted font-medium">Exploring:</span>
+                <button
+                  type="button"
+                  onClick={() => truncateFocus(0)}
+                  className="text-primary hover:underline font-medium truncate max-w-[160px]"
                 >
                   {selectedCompany?.canonical_name}
                 </button>
-                <span className="text-text-muted">/</span>
-                <span className="font-semibold text-text truncate max-w-[220px]">
-                  {breadcrumbNode.label}
-                </span>
-                <button
-                  onClick={handleResetView}
-                  className="ml-auto text-[10px] text-text-muted hover:text-text px-2 py-0.5 rounded border border-border bg-surface"
-                >
-                  Clear Focus
-                </button>
+                {focusStack.map((node, idx) => (
+                  <React.Fragment key={`${node.id}-${idx}`}>
+                    <span className="text-text-muted">/</span>
+                    {idx === focusStack.length - 1 ? (
+                      <span className="font-semibold text-text truncate max-w-[200px]">{node.label}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => truncateFocus(idx + 1)}
+                        className="text-primary hover:underline font-medium truncate max-w-[160px]"
+                      >
+                        {node.label}
+                      </button>
+                    )}
+                  </React.Fragment>
+                ))}
               </div>
             )}
 
@@ -979,7 +1074,7 @@ export const CompanyPage: React.FC = () => {
                   </span>
                 )}
                 <span className="text-primary font-medium pl-1">
-                  💡 Click node to focus | Click edge for evidence
+                  💡 Click a company or person to explore its connections · Click a line for evidence
                 </span>
               </div>
             </div>

@@ -88,7 +88,7 @@ test.describe('Graph Layout Determinism & Layering Verification', () => {
 // =============================================================================
 test.describe('Graph Visual Presentation & Screenshot Verification', () => {
   test('3_nodes fixture renders centered with capped zoom and correct rank layout', async ({ page }, testInfo) => {
-    await page.goto('/?fixture=3_nodes');
+    await page.goto('/intelligence?fixture=3_nodes');
     await page.waitForSelector('canvas', { timeout: 10000 });
     // Allow Cytoscape render and preset layout stabilization
     await page.waitForTimeout(1000);
@@ -100,51 +100,52 @@ test.describe('Graph Visual Presentation & Screenshot Verification', () => {
     // Verify dynamic legend shows ONLY present types: Primary Entity, Related Company, Key Person
     const legend = page.locator('text=Primary Entity');
     await expect(legend).toBeVisible();
-    await expect(page.locator('text=Key Person / Officer')).toBeVisible();
+    await expect(page.getByText('Key Person', { exact: true })).toBeVisible();
     await expect(page.locator('text=Related Company')).toBeVisible();
     // Verify absent types are NOT rendered in legend
     await expect(page.locator('text=Auditor / Lender')).not.toBeVisible();
     await expect(page.locator('text=Cluster (+N more)')).not.toBeVisible();
 
     // Capture screenshot
-    const shotPath = `../C:/Users/artha/.gemini/antigravity/brain/6abc9f49-0237-4c91-9cb7-1883270b3edb/test_3_nodes_${testInfo.project.name}.png`;
     await page.screenshot({ path: `test_output/3_nodes_${testInfo.project.name}.png`, fullPage: false });
   });
 
   test('10_nodes fixture renders layered hierarchy without edge label collision', async ({ page }, testInfo) => {
-    await page.goto('/?fixture=10_nodes');
+    await page.goto('/intelligence?fixture=10_nodes');
     await page.waitForSelector('canvas', { timeout: 10000 });
     await page.waitForTimeout(1000);
 
-    // Verify graph node count indicator
-    await expect(page.locator('text=(10 nodes, 9 edges)')).toBeVisible();
+    // Counter follows the visible view: Expert shows the full 10-node network
+    await page.getByRole('button', { name: 'Expert View' }).click();
+    await expect(page.getByTestId('graph-count')).toHaveText('(10 nodes, 9 edges)');
     await expect(page.locator('text=Auditor / Lender')).toBeVisible();
 
     await page.screenshot({ path: `test_output/10_nodes_${testInfo.project.name}.png`, fullPage: false });
   });
 
   test('40_nodes fixture collapses large neighbor set and expands on click', async ({ page }, testInfo) => {
-    await page.goto('/?fixture=40_nodes');
+    await page.goto('/intelligence?fixture=40_nodes');
     await page.waitForSelector('canvas', { timeout: 10000 });
     await page.waitForTimeout(1000);
 
-    // Verify cluster expander indicator in legend
-    await expect(page.locator('text=Cluster (+N more)')).toBeVisible();
+    // Collapsed view: the counter reports a partial view ("Showing X of Y")
+    await expect(page.getByTestId('graph-count')).toContainText('Showing');
 
     await page.screenshot({ path: `test_output/40_nodes_collapsed_${testInfo.project.name}.png`, fullPage: false });
   });
 
-  test('2_hops fixture renders multi-hop traversal with clear hierarchy', async ({ page }, testInfo) => {
-    await page.goto('/?fixture=2_hops');
+  test('multi-level fixture (2_hops data) renders with clear hierarchy', async ({ page }, testInfo) => {
+    await page.goto('/intelligence?fixture=2_hops');
     await page.waitForSelector('canvas', { timeout: 10000 });
     await page.waitForTimeout(1000);
 
-    await expect(page.locator('text=(5 nodes, 4 edges)')).toBeVisible();
+    await page.getByRole('button', { name: 'Expert View' }).click();
+    await expect(page.getByTestId('graph-count')).toHaveText('(5 nodes, 4 edges)');
     await page.screenshot({ path: `test_output/2_hops_${testInfo.project.name}.png`, fullPage: false });
   });
 
   test('live Premier Energies page renders layered knowledge graph and allows edge click', async ({ page }, testInfo) => {
-    await page.goto('/');
+    await page.goto('/intelligence');
     await page.waitForSelector('canvas', { timeout: 10000 });
     await page.waitForTimeout(1200);
 
@@ -153,21 +154,21 @@ test.describe('Graph Visual Presentation & Screenshot Verification', () => {
     await premierBtn.click();
     await page.waitForTimeout(1500);
 
-    // Verify Premier Energies graph: 3 nodes, 2 edges
-    await expect(page.locator('text=(3 nodes, 2 edges)')).toBeVisible();
+    // Counter shows the visible Standard-view network (exact numbers depend on seeded data)
+    await expect(page.getByTestId('graph-count')).toHaveText(/^\(\d+ nodes, \d+ edges\)$/);
 
     // Verify "Accepted facts only"
     await expect(page.locator('text=Accepted facts only')).toBeVisible();
 
     // Capture official screenshot for completion report
     await page.screenshot({
-      path: `C:/Users/artha/.gemini/antigravity/brain/6abc9f49-0237-4c91-9cb7-1883270b3edb/premier_energies_${testInfo.project.name}.png`,
+      path: `test_output/premier_energies_${testInfo.project.name}.png`,
       fullPage: false,
     });
   });
 
   test('live Waaree Energies page renders layered knowledge graph', async ({ page }, testInfo) => {
-    await page.goto('/');
+    await page.goto('/intelligence');
     await page.waitForSelector('canvas', { timeout: 10000 });
     await page.waitForTimeout(1200);
 
@@ -178,19 +179,19 @@ test.describe('Graph Visual Presentation & Screenshot Verification', () => {
 
     // Capture official screenshot for completion report
     await page.screenshot({
-      path: `C:/Users/artha/.gemini/antigravity/brain/6abc9f49-0237-4c91-9cb7-1883270b3edb/waaree_energies_${testInfo.project.name}.png`,
+      path: `test_output/waaree_energies_${testInfo.project.name}.png`,
       fullPage: false,
     });
   });
 
   test('multi-neighbor company (fixture 10_nodes / 40_nodes) captures desktop and tablet screenshots', async ({ page }, testInfo) => {
-    await page.goto('/?fixture=10_nodes');
+    await page.goto('/intelligence?fixture=10_nodes');
     await page.waitForSelector('canvas', { timeout: 10000 });
     await page.waitForTimeout(1500);
 
     // Capture official screenshot for completion report
     await page.screenshot({
-      path: `C:/Users/artha/.gemini/antigravity/brain/6abc9f49-0237-4c91-9cb7-1883270b3edb/multi_neighbor_${testInfo.project.name}.png`,
+      path: `test_output/multi_neighbor_${testInfo.project.name}.png`,
       fullPage: false,
     });
   });

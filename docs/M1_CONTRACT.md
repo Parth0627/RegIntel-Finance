@@ -141,7 +141,7 @@ These endpoints provide read access to companies, accepted facts, graph topology
 ### 3.3 Company Knowledge Graph
 - **Method & Path**: `GET /v1/companies/{company_id}/graph`
 - **Query Parameters**:
-  - `hops` (integer, default: 1, allowed: `1` or `2`): Graph neighborhood depth.
+  - `hops` (integer, default: 1, allowed: `1` or `2`): Graph neighborhood depth. The UI always requests 1 hop (no depth toggle since fix batch 1); users explore further by clicking a node, which loads that node's own 1-hop network. `hops=2` remains available to API clients.
   - `relations` (comma-separated string, optional): Closed relation whitelist.
   - `period` (string, optional): Filter edges by fiscal period.
   - `limit` (integer, default: 50, max: 150): Maximum nodes/edges returned.

@@ -1,6 +1,6 @@
 /**
  * Test fixtures for automated Playwright screenshot and determinism tests.
- * Provides deterministic 3-node, 10-node, 40-node, and 2-hop graph data.
+ * Provides deterministic 3-node, 10-node, 40-node, multi-level (2_hops) and Aadhar-like graph data.
  */
 
 import { CompanySearchItem, FactItemResponse, GraphSubgraphResponse } from '../api/client';
@@ -261,6 +261,51 @@ export const MOCK_FIXTURES: Record<string, GraphFixture> = {
       truncated: false,
       node_count: 5,
       edge_count: 4,
+      is_stale: false,
+    },
+    facts: [],
+  },
+
+  // 5. Aadhar-like 1-hop network (mirrors the live Aadhar Housing Finance graph:
+  //    Standard = 5 nodes / 4 edges, Expert = 11 nodes / 10 edges)
+  aadhar_like: {
+    company: {
+      company_id: 'comp_aadhar_hf',
+      canonical_name: 'Aadhar Housing Finance Limited',
+      cin: 'U66010KA1990PLC011409',
+      sector: 'Housing Finance',
+      aliases: ['Aadhar Housing Finance'],
+      covered_filings: [],
+    },
+    graph: {
+      nodes: [
+        { data: { id: 'comp_aadhar_hf', label: 'Aadhar Housing Finance Limited', entity_type: 'COMPANY' } },
+        { data: { id: 'ent_bcp_topco', label: 'BCP Topco VII Pte. Ltd.', entity_type: 'COMPANY' } },
+        { data: { id: 'ent_bcp_topco_bx', label: 'BCP Topco VII Pte. Ltd. (Blackstone)', entity_type: 'ORG' } },
+        { data: { id: 'ent_home_services', label: 'Aadhar Home Services Private Limited', entity_type: 'COMPANY' } },
+        { data: { id: 'ent_sales_dist', label: 'Aadhar Sales & Distribution Private Limited', entity_type: 'COMPANY' } },
+        { data: { id: 'ent_blackstone', label: 'Blackstone Group Inc.', entity_type: 'ORG' } },
+        { data: { id: 'ent_morgan_stanley', label: 'Morgan Stanley Asia (Singapore) Pte.', entity_type: 'ORG' } },
+        { data: { id: 'ent_lic', label: 'Life Insurance Corporation of India', entity_type: 'ORG' } },
+        { data: { id: 'ent_walker', label: 'Walker Chandiok & Co LLP', entity_type: 'ORG' } },
+        { data: { id: 'ent_sbi', label: 'State Bank of India', entity_type: 'ORG' } },
+        { data: { id: 'ent_hdfc', label: 'HDFC Bank Limited', entity_type: 'COMPANY' } },
+      ],
+      edges: [
+        { data: { id: 'ea_1', source: 'ent_bcp_topco', target: 'comp_aadhar_hf', relation_type: 'PROMOTER_OF', label: 'Promoter of', evidence_ids: [] } },
+        { data: { id: 'ea_2', source: 'ent_bcp_topco_bx', target: 'comp_aadhar_hf', relation_type: 'PROMOTER_OF', label: 'Promoter of', evidence_ids: [] } },
+        { data: { id: 'ea_3', source: 'ent_home_services', target: 'comp_aadhar_hf', relation_type: 'SUBSIDIARY_OF', label: 'Subsidiary of', evidence_ids: [] } },
+        { data: { id: 'ea_4', source: 'ent_sales_dist', target: 'comp_aadhar_hf', relation_type: 'SUBSIDIARY_OF', label: 'Subsidiary of', evidence_ids: [] } },
+        { data: { id: 'ea_5', source: 'ent_blackstone', target: 'comp_aadhar_hf', relation_type: 'OWNS', label: 'Owns', evidence_ids: [] } },
+        { data: { id: 'ea_6', source: 'ent_morgan_stanley', target: 'comp_aadhar_hf', relation_type: 'OWNS', label: 'Owns', evidence_ids: [] } },
+        { data: { id: 'ea_7', source: 'ent_lic', target: 'comp_aadhar_hf', relation_type: 'OWNS', label: 'Owns', evidence_ids: [] } },
+        { data: { id: 'ea_8', source: 'ent_walker', target: 'comp_aadhar_hf', relation_type: 'AUDITS', label: 'Audits', evidence_ids: [] } },
+        { data: { id: 'ea_9', source: 'ent_sbi', target: 'comp_aadhar_hf', relation_type: 'LENDS_TO', label: 'Lends to', evidence_ids: [] } },
+        { data: { id: 'ea_10', source: 'ent_hdfc', target: 'comp_aadhar_hf', relation_type: 'LENDS_TO', label: 'Lends to', evidence_ids: [] } },
+      ],
+      truncated: false,
+      node_count: 11,
+      edge_count: 10,
       is_stale: false,
     },
     facts: [],
