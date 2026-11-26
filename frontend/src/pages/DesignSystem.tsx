@@ -351,6 +351,11 @@ export const DesignSystemPage: React.FC = () => {
           </div>
         </div>
         <p className="text-xs text-text-muted">Depth comes from 1 px borders and surface contrast. Only popovers, drawers and dialogs have a soft shadow.</p>
+        <p className="text-xs text-text-muted" data-testid="ds-spacing">
+          Spacing: 8 px grid. Card padding 24 px (<code className="font-mono">p-card</code>), gaps between cards 16 to 24 px
+          (<code className="font-mono">gap-card-gap</code>, <code className="font-mono">gap-card-gap-lg</code>), content max width 1440 px
+          (<code className="font-mono">max-w-content</code>), side padding 32 px, 24 px on tablet (<code className="font-mono">px-gutter</code>).
+        </p>
       </section>
 
       {/* 3. Component Showcase */}

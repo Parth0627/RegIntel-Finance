@@ -63,6 +63,17 @@ const config: Config = {
           contrast: 'var(--on-primary)',
         },
       },
+      // Spacing tokens (8 px grid). Tailwind's default 4 px scale stays available;
+      // these names express the layout rules: p-card, gap-card, max-w-content, px-gutter.
+      spacing: {
+        card: 'var(--space-card-padding)',
+        'card-gap': 'var(--space-card-gap)',
+        'card-gap-lg': 'var(--space-card-gap-lg)',
+        gutter: 'var(--page-gutter)',
+      },
+      maxWidth: {
+        content: 'var(--content-max-width)',
+      },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },

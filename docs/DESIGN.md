@@ -91,6 +91,12 @@ Light series 1 and dark series 3 were adjusted from the spec to reach 3:1 agains
 - Controls 12 px (`rounded`)
 - Pills and badges full
 
+**Spacing:** 8 px grid. CSS variables in `index.css`, Tailwind names in brackets:
+- Card padding 24 px (`p-card`)
+- Gaps between cards 16 px and 24 px (`gap-card-gap`, `gap-card-gap-lg`)
+- Content max width 1440 px (`max-w-content`)
+- Side padding 32 px, 24 px at 1024 px and below (`px-gutter`)
+
 **Shadows:**
 - `shadow-xs`, `shadow-sm`, `shadow` and `shadow-md` render nothing, so cards are flat.
 - `shadow-lg` and above give one soft shadow, for popovers, drawers and dialogs only.

@@ -83,6 +83,20 @@
     --radius-panel: 16px;
     --radius-control: 12px;
     --radius-pill: 9999px;
+
+    /* Spacing (docs/UI_THEME_SPEC.md 2.4): 8 px grid */
+    --space-unit: 8px;
+    --space-card-padding: 24px;
+    --space-card-gap: 16px;
+    --space-card-gap-lg: 24px;
+    --content-max-width: 1440px;
+    --page-gutter: 32px;
+  }
+
+  @media (max-width: 1024px) {
+    :root {
+      --page-gutter: 24px;
+    }
   }
 
   body {
