@@ -536,8 +536,10 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] text-text-subtle font-mono text-right">
-                * Prices adjusted for corporate actions &amp; splits
+              <p className="text-[10px] text-text-subtle font-mono text-right" data-testid="price-adjustment-note">
+                {pricesData?.adjusted === false
+                  ? '* Some prices are from Angel One and not adjusted for splits or bonus issues'
+                  : '* Prices adjusted for corporate actions & splits'}
               </p>
             </div>
           )}

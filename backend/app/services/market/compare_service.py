@@ -538,21 +538,50 @@ class CompareService:
                 PriceBar.low,
                 PriceBar.close,
                 PriceBar.source,
+                PriceBar.adjusted,
             )
             .where(
                 PriceBar.instrument_id.in_(inst_ids),
                 PriceBar.source != DEMO_SOURCE,
-                PriceBar.adjusted.is_(True),
                 PriceBar.trade_date >= requested_start,
                 PriceBar.trade_date <= latest,
             )
             .order_by(PriceBar.trade_date)
         ).all()
 
+        # Each stock is charted from the kind of bar it mostly has in the window.
+        # Mostly split-adjusted (Yahoo history): adjusted bars, plus unadjusted broker bars
+        # only after the last adjusted day (recent raw closes equal adjusted ones unless a
+        # split or bonus happens later). Mostly unadjusted (Angel One only): unadjusted
+        # bars, with an adjusted bar used only on a day that has no unadjusted one.
+        adj_count: dict[str, int] = {iid: 0 for iid in inst_ids}
+        raw_count: dict[str, int] = {iid: 0 for iid in inst_ids}
+        last_adjusted: dict[str, date] = {}
+        raw_dates: dict[str, set] = {iid: set() for iid in inst_ids}
+        for iid, tdate, *_rest, is_adj in rows:
+            if is_adj:
+                adj_count[iid] += 1
+                if iid not in last_adjusted or tdate > last_adjusted[iid]:
+                    last_adjusted[iid] = tdate
+            else:
+                raw_count[iid] += 1
+                raw_dates[iid].add(tdate)
+        mostly_adjusted = {iid for iid in inst_ids if adj_count[iid] and adj_count[iid] >= raw_count[iid]}
+
+        def use_bar(iid: str, tdate: date, is_adj: bool) -> bool:
+            if iid in mostly_adjusted:
+                return is_adj or tdate > last_adjusted[iid]
+            return (not is_adj) or tdate not in raw_dates[iid]
+
         closes: dict[str, dict] = {iid: {} for iid in inst_ids}
         ohlc_bars: dict[str, dict] = {iid: {} for iid in inst_ids}
         sources: set[str] = set()
-        for iid, tdate, b_open, b_high, b_low, b_close, src in rows:
+        unadjusted_days: dict[str, int] = {iid: 0 for iid in inst_ids}
+        for iid, tdate, b_open, b_high, b_low, b_close, src, is_adj in rows:
+            if not use_bar(iid, tdate, is_adj):
+                continue
+            if not is_adj:
+                unadjusted_days[iid] += 1
             c_dec = Decimal(str(b_close))
             closes[iid][tdate] = c_dec
             ohlc_bars[iid][tdate] = {
@@ -564,6 +593,25 @@ class CompareService:
             sources.add(src)
 
         notes: list[str] = []
+        fully_unadjusted = [
+            i.symbol
+            for i in instruments
+            if unadjusted_days[i.instrument_id] and i.instrument_id not in mostly_adjusted
+        ]
+        recent_unadjusted = [
+            i.symbol
+            for i in instruments
+            if unadjusted_days[i.instrument_id] and i.instrument_id in mostly_adjusted
+        ]
+        if fully_unadjusted:
+            notes.append(
+                f"{', '.join(fully_unadjusted)}: prices from Angel One, not adjusted for splits or bonus issues."
+            )
+        if recent_unadjusted:
+            notes.append(
+                f"{', '.join(recent_unadjusted)}: the latest days come from Angel One (not adjusted); "
+                f"earlier days are split-adjusted."
+            )
         # Instruments with no history in the window (e.g. unlisted/pre-IPO companies)
         empty = [i.symbol for i in instruments if not closes[i.instrument_id]]
         if empty:
@@ -672,7 +720,7 @@ class CompareService:
             source=", ".join(sorted(sources)),
             notes=notes,
             points=points,
-            adjusted=True,
+            adjusted=not any(unadjusted_days[iid] for iid in inst_ids),
         )
 
     def get_compare_shareholding(self, instrument_ids: list[str]) -> CompareShareholdingResponseData:
