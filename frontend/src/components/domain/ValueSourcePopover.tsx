@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FileText, X } from 'lucide-react';
 import { apiClient, ChatCitation, SummaryValueRef } from '../../api/client';
 
@@ -97,6 +98,38 @@ export const ValueMarker: React.FC<ValueMarkerProps> = ({ valueId, valueRef, onH
     };
   }, [open]);
 
+  // The popover is drawn in a top-level layer (so no card clips it), next to its marker and
+  // kept inside the viewport: shifted left near the right edge, opened upward when needed.
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    const place = () => {
+      const btn = buttonRef.current;
+      const dlg = dialogRef.current;
+      if (!btn) return;
+      const r = btn.getBoundingClientRect();
+      const w = dlg?.offsetWidth ?? 288;
+      const h = dlg?.offsetHeight ?? 220;
+      const margin = 12;
+      const left = Math.min(Math.max(margin, r.left), window.innerWidth - w - margin);
+      const below = r.bottom + 6;
+      const top = below + h > window.innerHeight - margin ? Math.max(margin, r.top - h - 6) : below;
+      setPos({ left, top });
+    };
+    place();
+    const raf = requestAnimationFrame(place);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, evidence]);
+
   const hoverTarget = valueRef?.metric_id ?? null;
 
   if (!valueRef) {
@@ -134,7 +167,7 @@ export const ValueMarker: React.FC<ValueMarkerProps> = ({ valueId, valueRef, onH
       >
         [{valueId}]
       </button>
-      {open && (
+      {open && createPortal(
         <div
           ref={dialogRef}
           id={dialogId}
@@ -142,7 +175,8 @@ export const ValueMarker: React.FC<ValueMarkerProps> = ({ valueId, valueRef, onH
           aria-label={`${valueRef.metric_name} for ${valueRef.company}`}
           data-testid="value-popover"
           data-value-id={valueId}
-          className="absolute z-50 left-0 top-full mt-1 w-72 rounded border border-border bg-surface shadow-md p-3 text-[13px] text-text space-y-1.5 text-left normal-case font-sans"
+          style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999 }}
+          className="fixed z-[60] w-72 max-w-[calc(100vw-24px)] rounded-panel border border-border bg-surface-raised shadow-lg p-4 text-[13px] text-text space-y-1.5 text-left normal-case font-sans"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="font-semibold text-text" data-testid="popover-metric">
@@ -201,7 +235,8 @@ export const ValueMarker: React.FC<ValueMarkerProps> = ({ valueId, valueRef, onH
               <span>Open in filing</span>
             </button>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </span>
   );

@@ -26,6 +26,8 @@ MIN_SECONDS_BETWEEN_CALLS = 1.0
 # NSE symbols whose Yahoo ticker differs from "<SYMBOL>.NS"
 TICKER_OVERRIDES: dict[str, str] = {
     "NIFTY 50": "^NSEI",
+    "NIFTY SMLCAP 250": "NIFTYSMLCAP250.NS",
+    "SENSEX": "^BSESN",
     "KVB": "KARURVYSYA.NS",
     "TATAMOTORS": "TMCV.NS",
     "CENTURYTEX": "ABREL.NS",
