@@ -567,7 +567,7 @@ export interface ValueObject {
   basis: string | null;
   as_of: string | null;
   source_name: string;
-  provenance_class: 'FILING_VERIFIED' | 'PROVIDER_REPORTED' | 'DERIVED' | 'CSV_IMPORTED';
+  provenance_class: 'FILING_VERIFIED' | 'PROVIDER_REPORTED' | 'DERIVED' | 'CSV_IMPORTED' | 'SYNTHETIC';
   evidence_ids: string[];
   input_value_ids: string[];
   quality_flags: string[];
@@ -716,6 +716,27 @@ export interface SummaryResponseData {
   ai_notice: string;
   data_origin?: 'DEMO' | 'REAL';
   as_of: string;
+  value_refs?: Record<string, SummaryValueRef>;
+}
+
+/** Stored details behind a summary marker such as [v11] (no URLs: shown in-app only). */
+export interface SummaryValueRef {
+  value_id: string;
+  metric_id: string;
+  metric_name: string;
+  expert_label?: string | null;
+  instrument_id: string;
+  company: string;
+  value: number | string | null;
+  display_value: string;
+  unit: string | null;
+  period: string | null;
+  as_of: string | null;
+  source_name: string | null;
+  provenance_class: string;
+  evidence_ids: string[];
+  quality_flags: string[];
+  reason: string | null;
 }
 
 export interface ChatCitation {

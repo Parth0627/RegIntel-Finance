@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, ExternalLink, FileText, CheckCircle2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, FileText, CheckCircle2 } from 'lucide-react';
 import { ChatCitation } from '../../api/client';
 
 interface EvidenceModalProps {
@@ -8,11 +8,32 @@ interface EvidenceModalProps {
   citation: ChatCitation | null;
 }
 
+/** The app's own filing PDF route (relative, so it works behind the Vite proxy or nginx). */
+const filingPdfPath = (citation: ChatCitation | null): string | null =>
+  citation?.version_id ? `/v1/filings/${encodeURIComponent(citation.version_id)}/pdf` : null;
+
 export const EvidenceModal: React.FC<EvidenceModalProps> = ({
   isOpen,
   onClose,
   citation,
 }) => {
+  // Offer the source PDF only when the app actually has it (no dead links)
+  const [pdfAvailable, setPdfAvailable] = useState(false);
+  const pdfPath = filingPdfPath(citation);
+  useEffect(() => {
+    setPdfAvailable(false);
+    if (!isOpen || !pdfPath) return;
+    let cancelled = false;
+    fetch(pdfPath, { method: 'HEAD' })
+      .then((res) => {
+        if (!cancelled) setPdfAvailable(res.ok);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, pdfPath]);
+
   if (!isOpen || !citation) return null;
 
   return (
@@ -77,7 +98,7 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
               </div>
               <div className="p-2 max-h-64 overflow-y-auto flex justify-center bg-black/5 dark:bg-black/20">
                 <img
-                  src={`http://127.0.0.1:8000/v1/evidence/${encodeURIComponent(citation.evidence_id)}/page-image`}
+                  src={`/v1/evidence/${encodeURIComponent(citation.evidence_id)}/page-image`}
                   alt={`Filing page ${citation.page_number} scan`}
                   className="rounded border border-border shadow-xs max-w-full object-contain"
                   onError={(e) => {
@@ -107,24 +128,19 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
             Close
           </button>
           {(() => {
-            const targetUrl =
-              citation.url ||
-              (citation.version_id
-                ? `http://127.0.0.1:8000/v1/filings/${encodeURIComponent(citation.version_id)}/pdf#page=${citation.page_number || 1}`
-                : null);
-
-            return targetUrl ? (
+            return pdfAvailable && pdfPath ? (
               <a
-                href={targetUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`${pdfPath}#page=${citation.page_number || 1}`}
+                data-testid="evidence-open-pdf"
                 className="px-3.5 py-1.5 rounded bg-primary text-primary-contrast text-xs font-medium hover:bg-primary-hover transition-colors flex items-center space-x-1.5 shadow-xs"
               >
-                <span>Open Original SEBI Document (Page {citation.page_number})</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <FileText className="w-3.5 h-3.5" />
+                <span>Open filing PDF (page {citation.page_number})</span>
               </a>
             ) : (
-              <span className="text-[11px] text-text-subtle">Digital filing page {citation.page_number}</span>
+              <span className="text-[11px] text-text-subtle" data-testid="evidence-pdf-unavailable">
+                Filing page {citation.page_number} (source file not available)
+              </span>
             );
           })()}
         </div>

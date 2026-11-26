@@ -66,6 +66,8 @@ def build_fact_pack(
 
     values: list[FactPackValue] = []
     value_lookup: dict[str, FactPackValue] = {}
+    value_refs: dict[str, dict[str, Any]] = {}
+    inst_names = {i.id: i.canonical_name for i in instruments}
     val_id_map: dict[tuple[str, str], str] = {}
     val_counter = 1
 
@@ -107,6 +109,25 @@ def build_fact_pack(
             )
             values.append(pv)
             value_lookup[v_id] = pv
+            as_of = getattr(val_obj, "as_of", None)
+            value_refs[v_id] = {
+                "value_id": v_id,
+                "metric_id": row.metric_id,
+                "metric_name": getattr(row, "plain_label", None) or row.metric_id,
+                "expert_label": getattr(row, "expert_label", None),
+                "instrument_id": inst_id,
+                "company": inst_names.get(inst_id, inst_id),
+                "value": pv.value,
+                "display_value": disp,
+                "unit": val_obj.unit,
+                "period": val_obj.period,
+                "as_of": as_of.isoformat() if hasattr(as_of, "isoformat") else as_of,
+                "source_name": src_name or None,
+                "provenance_class": pv.provenance,
+                "evidence_ids": list(getattr(val_obj, "evidence_ids", None) or []),
+                "quality_flags": q_flags,
+                "reason": getattr(val_obj, "reason", None),
+            }
 
     # 1. Generate Deterministic Insights from InsightEngine
     engine = InsightEngine(compare_result, value_id_map=val_id_map)
@@ -209,6 +230,7 @@ def build_fact_pack(
         education_notes=education_notes,
         simple_summary=simple_summary_payload,
         data_origin=data_origin,
+        value_refs=value_refs,
     )
 
     # Budget check

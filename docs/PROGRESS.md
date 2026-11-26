@@ -1066,3 +1066,13 @@
   - The Markets dashboard and the compare price metrics now come from real bars. Indices without data show "Not available". Fundamentals with no real source are labelled "Illustrative (not real data)" (`QualityFlag.ILLUSTRATIVE`).
 - **Live result**: 126 bars added (Angel One 114, Yahoo 12) in 265 s; prices as of 2026-11-25. 2026-11-24 has no data from either source (probably an NSE holiday; to be confirmed in the holiday file).
 - **Tests**: `backend/tests/unit/test_fix2_market_refresh.py` (30, offline, recorded responses) and `frontend/e2e/market-status-bar.spec.ts`.
+
+### [2026-11-26] Fix batch 1, Fix 3: Source markers and data sources in the comparison summary
+- **Status**: Built & Verified (offline and mocked-UI tests)
+- **What changed**:
+  - Summary responses carry `value_refs` (marker id -> value, unit, period, as-of, source name, provenance, evidence ids), built in `fact_pack.py`. They are excluded from the LLM prompt and the cache key.
+  - Markers such as [v11] open an in-app popover (`ValueSourcePopover.tsx`): keyboard accessible, Esc closes it, with a provenance badge and a plain note for provider data. "Open in filing" appears only for filing-verified values whose evidence record loads, and opens the in-app evidence viewer. Hovering a marker highlights the matching table cell.
+  - Removed every generated or external link: Google Finance "Provider feed" and "Provider Data" links, made-up "public filings" and "page 84" fallbacks, and the hardcoded `127.0.0.1:8000` hosts. "Data sources" is plain text. The evidence viewer offers the source PDF only if it actually loads.
+  - Removed the hardcoded "SEBI DRHP Filing" values whose evidence ids did not exist. A value is marked filing-verified only if all its evidence ids exist.
+  - The summary validator rejects URLs, "www." hosts, markdown links and bare "http".
+- **Tests**: `backend/tests/unit/test_fix3_summary_sources.py` (16, including a guard that fails if an external link, new-tab link, window.open or external-link icon is added to these components) and `frontend/e2e/summary-sources.spec.ts` (Simple and Detailed; AI-written, template and demo; provider vs filing-verified).

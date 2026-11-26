@@ -10,7 +10,7 @@ import { useTheme } from '../../design/theme';
 import { lightTokens, darkTokens } from '../../design/tokens';
 import {
   Table,
-  ExternalLink,
+  MessageCircle,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -90,8 +90,8 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         color: stockMap.get(inst.instrument_id)?.color || currentTokens.chart.palette[0],
         value: num,
         quality_flags: valObj?.quality_flags || [],
-        source_name: valObj?.source_name || 'Provider data',
-        provenance_class: valObj?.provenance_class || 'PROVIDER_REPORTED',
+        source_name: valObj?.source_name || 'Not recorded',
+        provenance_class: valObj?.provenance_class ?? null,
         reason: valObj?.reason,
       };
     });
@@ -452,7 +452,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
             >
               <span>Explain</span>
-              <ExternalLink className="w-3 h-3" />
+              <MessageCircle className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -550,7 +550,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
             >
               <span>Explain</span>
-              <ExternalLink className="w-3 h-3" />
+              <MessageCircle className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -653,7 +653,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
             >
               <span>Explain</span>
-              <ExternalLink className="w-3 h-3" />
+              <MessageCircle className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -741,7 +741,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
             >
               <span>Explain</span>
-              <ExternalLink className="w-3 h-3" />
+              <MessageCircle className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -837,7 +837,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
             >
               <span>Explain</span>
-              <ExternalLink className="w-3 h-3" />
+              <MessageCircle className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -941,7 +941,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
             >
               <span>Explain</span>
-              <ExternalLink className="w-3 h-3" />
+              <MessageCircle className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -1035,7 +1035,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
             >
               <span>Explain</span>
-              <ExternalLink className="w-3 h-3" />
+              <MessageCircle className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -1121,7 +1121,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
             >
               <span>Explain</span>
-              <ExternalLink className="w-3 h-3" />
+              <MessageCircle className="w-3 h-3" />
             </button>
           </div>
         </div>

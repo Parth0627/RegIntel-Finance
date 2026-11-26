@@ -138,10 +138,13 @@ class SummaryService:
             if now - cached_at < ttl:
                 cached_res = entry.model_copy()
                 cached_res.cached = True
+                cached_res.value_refs = pack.value_refs
                 return cached_res
 
         # 2. Execute pipeline directly
-        return await self._execute_summary_pipeline(pack, cache_key, tier, user_id)
+        result = await self._execute_summary_pipeline(pack, cache_key, tier, user_id)
+        result.value_refs = pack.value_refs
+        return result
 
     async def _execute_summary_pipeline(
         self,

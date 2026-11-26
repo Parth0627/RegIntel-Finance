@@ -6,21 +6,19 @@ import {
   Info,
   ShieldAlert,
   Database,
-  ExternalLink,
   FileText,
   HelpCircle,
   MessageSquare,
 } from 'lucide-react';
 import {
-  apiClient,
   SummaryResponseData,
   SummaryBullet,
   ComparedInstrumentHeader,
   ComparisonMetricRow,
   ChatCitation,
-  ValueObject,
   SimpleTakeaway,
 } from '../../api/client';
+import { ValueMarker } from './ValueSourcePopover';
 
 interface CompareSummaryPanelProps {
   summaryData: SummaryResponseData | null;
@@ -66,6 +64,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
   }, [tier]);
 
   const [activeExplainId, setActiveExplainId] = useState<string | null>(null);
+  const valueRefs = summaryData?.value_refs ?? {};
 
   const handleToggle = (newMode: 'simple' | 'detailed') => {
     setViewMode(newMode);
@@ -92,75 +91,6 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
       !gap.toLowerCase().includes('not applicable for lenders')
   );
 
-  const handleCitationClick = async (vid: string) => {
-    if (!onOpenEvidence) return;
-
-    // Search for matching value across metricRows
-    let foundRow: ComparisonMetricRow | null = null;
-    let foundInst: ComparedInstrumentHeader | null = null;
-    let foundVo: ValueObject | null = null;
-
-    if (metricRows && instruments) {
-      for (const row of metricRows) {
-        if (row.metric_id === vid) {
-          foundRow = row;
-          for (const inst of instruments) {
-            const vo = row.values[inst.instrument_id];
-            if (vo && vo.value !== null) {
-              foundInst = inst;
-              foundVo = vo;
-              break;
-            }
-          }
-          break;
-        }
-      }
-    }
-
-    if (foundVo && foundVo.evidence_ids && foundVo.evidence_ids.length > 0) {
-      try {
-        const evRes = await apiClient.getEvidence(foundVo.evidence_ids[0]);
-        if (evRes.data) {
-          onOpenEvidence({
-            evidence_id: evRes.data.evidence_id,
-            document_id: evRes.data.doc_id,
-            version_id: evRes.data.version_id,
-            page_number: evRes.data.page,
-            quote: evRes.data.quote,
-            section_title: evRes.data.section_path || evRes.data.document_title || 'Financial Statements',
-            url: `http://127.0.0.1:8000/v1/filings/${encodeURIComponent(evRes.data.version_id)}/pdf#page=${evRes.data.page}`,
-          });
-          return;
-        }
-      } catch {
-        // Fallback
-      }
-    }
-
-    if (foundInst) {
-      onOpenEvidence({
-        evidence_id: vid,
-        document_id: null,
-        version_id: null,
-        page_number: 1,
-        quote: `${foundRow?.name || vid} parameter sourced from exchange market feed for ${foundInst.name} (${foundInst.symbol}).`,
-        section_title: 'Provider market data',
-        url: `https://www.google.com/finance/quote/${encodeURIComponent(foundInst.symbol)}:NSE`,
-      });
-      return;
-    }
-
-    onOpenEvidence({
-      evidence_id: vid,
-      document_id: null,
-      version_id: null,
-      page_number: 1,
-      quote: `Parameter [${vid}] sourced from provider data and public filings.`,
-      section_title: 'Data source details',
-      url: null,
-    });
-  };
-
   const renderBullet = (bullet: SummaryBullet, idx: number) => (
     <li key={idx} className="flex items-start space-x-2 text-xs text-text leading-relaxed">
       <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0 mt-1.5" />
@@ -169,18 +99,13 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
         {bullet.value_ids && bullet.value_ids.length > 0 && (
           <span className="inline-flex flex-wrap gap-1 ml-1.5 align-middle">
             {bullet.value_ids.map((vid) => (
-              <button
-                type="button"
+              <ValueMarker
                 key={vid}
-                onClick={() => handleCitationClick(vid)}
-                onMouseEnter={() => onHoverValueId?.(vid)}
-                onMouseLeave={() => onHoverValueId?.(null)}
-                className="px-1.5 py-0.2 rounded bg-surface-raised border border-border text-[9px] font-mono text-primary font-semibold hover:border-primary hover:bg-primary-soft cursor-pointer transition-colors inline-flex items-center space-x-0.5"
-                title={`Click to open source for parameter: ${vid}`}
-              >
-                <span>[{vid}]</span>
-                <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-              </button>
+                valueId={vid}
+                valueRef={valueRefs[vid]}
+                onHoverValueId={onHoverValueId}
+                onOpenEvidence={onOpenEvidence}
+              />
             ))}
           </span>
         )}
@@ -343,17 +268,12 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                             <span>{takeaway.text}</span>
                           </div>
                           {vid && (
-                            <button
-                              type="button"
-                              onClick={() => handleCitationClick(vid)}
-                              onMouseEnter={() => onHoverValueId?.(vid)}
-                              onMouseLeave={() => onHoverValueId?.(null)}
-                              className="px-1.5 py-0.5 rounded bg-surface-raised border border-border text-[9px] font-mono text-primary font-semibold hover:border-primary hover:bg-primary-soft cursor-pointer transition-colors inline-flex items-center space-x-0.5 flex-shrink-0"
-                              title={`Source marker for: ${vid}`}
-                            >
-                              <span>[{vid}]</span>
-                              <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                            </button>
+                            <ValueMarker
+                              valueId={vid}
+                              valueRef={valueRefs[vid]}
+                              onHoverValueId={onHoverValueId}
+                              onOpenEvidence={onOpenEvidence}
+                            />
                           )}
                         </div>
 
@@ -469,72 +389,30 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                   <FileText className="w-3.5 h-3.5 text-text-muted" />
                   <span>Data sources:</span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]" data-testid="data-sources">
                   {instruments.map((inst) => {
-                    const symbol = inst.symbol;
-                    // Check if instrument has any filing verified value in metricRows
-                    let firstEvId: string | null = null;
-                    if (metricRows) {
-                      for (const r of metricRows) {
-                        const vo = r.values[inst.instrument_id];
-                        if (vo && vo.evidence_ids && vo.evidence_ids.length > 0) {
-                          firstEvId = vo.evidence_ids[0];
-                          break;
-                        }
-                      }
+                    const sources = new Set<string>();
+                    let latestAsOf: string | null = null;
+                    for (const r of metricRows || []) {
+                      const vo = r.values[inst.instrument_id];
+                      if (!vo || vo.value === null) continue;
+                      if (vo.source_name) sources.add(vo.source_name);
+                      const d = vo.as_of ? String(vo.as_of).slice(0, 10) : null;
+                      if (d && (!latestAsOf || d > latestAsOf)) latestAsOf = d;
                     }
-
                     return (
                       <div
                         key={inst.instrument_id}
-                        className="p-2.5 rounded bg-surface-raised border border-border flex items-center justify-between"
+                        data-testid={`data-source-${inst.symbol}`}
+                        className="p-2.5 rounded bg-surface-raised border border-border"
                       >
-                        <div className="min-w-0 pr-2">
-                          <div className="font-semibold text-text truncate">{inst.name}</div>
-                          <div className="text-[10px] font-mono text-text-subtle truncate">
-                            {inst.symbol} · Provider data
-                          </div>
+                        <div className="font-semibold text-text truncate">
+                          {inst.name} <span className="font-mono text-text-subtle">({inst.symbol})</span>
                         </div>
-                        <div className="flex items-center space-x-1.5 flex-shrink-0">
-                          {firstEvId && (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                try {
-                                  const evRes = await apiClient.getEvidence(firstEvId!);
-                                  if (evRes.data && onOpenEvidence) {
-                                    onOpenEvidence({
-                                      evidence_id: evRes.data.evidence_id,
-                                      document_id: evRes.data.doc_id,
-                                      version_id: evRes.data.version_id,
-                                      page_number: evRes.data.page,
-                                      quote: evRes.data.quote,
-                                      section_title: evRes.data.section_path || evRes.data.document_title || 'Financial Statements',
-                                      url: `http://127.0.0.1:8000/v1/filings/${encodeURIComponent(evRes.data.version_id)}/pdf#page=${evRes.data.page}`,
-                                    });
-                                  }
-                                } catch {
-                                  // Fallback
-                                }
-                              }}
-                              className="px-2 py-1 rounded bg-success-soft text-success border border-success/30 font-mono text-[10px] font-medium hover:bg-success/20 transition-colors flex items-center space-x-1"
-                              title="Open verified regulatory filing"
-                            >
-                              <FileText className="w-3 h-3" />
-                              <span>Filing Page</span>
-                            </button>
-                          )}
-                          <a
-                            href={`https://www.google.com/finance/quote/${encodeURIComponent(symbol)}:NSE`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-2 py-1 rounded bg-surface border border-border text-text hover:text-primary text-[10px] font-mono transition-colors flex items-center space-x-1"
-                            title="View provider market quotes on NSE"
-                          >
-                            <span>Provider feed</span>
-                            <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                          </a>
+                        <div className="text-[10px] text-text-muted">
+                          {sources.size > 0 ? Array.from(sources).join(' · ') : 'No source recorded'}
                         </div>
+                        <div className="text-[10px] text-text-subtle">As of {latestAsOf ?? 'not recorded'}</div>
                       </div>
                     );
                   })}

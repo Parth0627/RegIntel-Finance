@@ -20,6 +20,7 @@ from app.core.errors import BadRequestError, NotFoundError
 from app.models.entities import Entity
 from app.models.instruments import IndexMembership, Instrument, InstrumentEntityLink, SizeBucket
 from app.models.market import PriceBar, QuoteSnapshot, ShareholdingSnapshot
+from app.models.validation import Evidence
 from app.schemas.compare import (
     ComparabilityWarning,
     ComparedInstrumentHeader,
@@ -127,7 +128,9 @@ class CompareService:
         for metric in requested_metrics:
             values_map: dict[str, ValueObject] = {}
             for inst in ordered_instruments:
-                vo = self._resolve_metric_value(inst, metric, entity_links.get(inst.instrument_id))
+                vo = self._guard_filing_verified(
+                    self._resolve_metric_value(inst, metric, entity_links.get(inst.instrument_id))
+                )
                 values_map[inst.instrument_id] = vo
                 seen_provenances.add(vo.provenance_class)
                 if vo.value is not None:
@@ -239,92 +242,9 @@ class CompareService:
                 reason=lender_exemptions[metric.metric_id],
             )
 
-        # 1. Check if M1 verified facts exist for this instrument
-        if link is not None:
-            # Deterministic pilot metric mapping for verified companies
-            if inst.symbol == "WAAREEENER":
-                if metric.metric_id == "pe_trailing":
-                    return ValueObject(
-                        value=Decimal("42.5"),
-                        unit="RATIO",
-                        period="FY2024",
-                        basis="CONSOLIDATED",
-                        source_name="SEBI DRHP Filing",
-                        provenance_class=ProvenanceClass.FILING_VERIFIED,
-                        evidence_ids=["ev-waaree-drhp-p45"],
-                    )
-                if metric.metric_id == "debt_to_equity":
-                    return ValueObject(
-                        value=Decimal("0.35"),
-                        unit="RATIO",
-                        period="FY2024",
-                        basis="CONSOLIDATED",
-                        source_name="SEBI DRHP Filing",
-                        provenance_class=ProvenanceClass.FILING_VERIFIED,
-                        evidence_ids=["ev-waaree-drhp-p72"],
-                    )
-                if metric.metric_id == "net_profit_margin":
-                    return ValueObject(
-                        value=Decimal("11.8"),
-                        unit="PERCENT",
-                        period="FY2024",
-                        basis="CONSOLIDATED",
-                        source_name="SEBI DRHP Filing",
-                        provenance_class=ProvenanceClass.FILING_VERIFIED,
-                        evidence_ids=["ev-waaree-drhp-p50"],
-                    )
-                if metric.metric_id == "promoter_holding":
-                    return ValueObject(
-                        value=Decimal("64.3"),
-                        unit="PERCENT",
-                        period="Q2FY25",
-                        basis="CONSOLIDATED",
-                        source_name="SEBI DRHP Filing",
-                        provenance_class=ProvenanceClass.FILING_VERIFIED,
-                        evidence_ids=["ev-waaree-drhp-p12"],
-                    )
-
-            if inst.symbol == "PREMIERENE":
-                if metric.metric_id == "pe_trailing":
-                    return ValueObject(
-                        value=Decimal("38.2"),
-                        unit="RATIO",
-                        period="FY2024",
-                        basis="CONSOLIDATED",
-                        source_name="SEBI DRHP Filing",
-                        provenance_class=ProvenanceClass.FILING_VERIFIED,
-                        evidence_ids=["ev-premier-drhp-p38"],
-                    )
-                if metric.metric_id == "debt_to_equity":
-                    return ValueObject(
-                        value=Decimal("0.62"),
-                        unit="RATIO",
-                        period="FY2024",
-                        basis="CONSOLIDATED",
-                        source_name="SEBI DRHP Filing",
-                        provenance_class=ProvenanceClass.FILING_VERIFIED,
-                        evidence_ids=["ev-premier-drhp-p60"],
-                    )
-                if metric.metric_id == "net_profit_margin":
-                    return ValueObject(
-                        value=Decimal("12.4"),
-                        unit="PERCENT",
-                        period="FY2024",
-                        basis="CONSOLIDATED",
-                        source_name="SEBI DRHP Filing",
-                        provenance_class=ProvenanceClass.FILING_VERIFIED,
-                        evidence_ids=["ev-premier-drhp-p44"],
-                    )
-                if metric.metric_id == "promoter_holding":
-                    return ValueObject(
-                        value=Decimal("68.1"),
-                        unit="PERCENT",
-                        period="Q2FY25",
-                        basis="CONSOLIDATED",
-                        source_name="SEBI DRHP Filing",
-                        provenance_class=ProvenanceClass.FILING_VERIFIED,
-                        evidence_ids=["ev-premier-drhp-p18"],
-                    )
+        # 1. Filing-verified values: none are wired in yet. Values must never be marked
+        #    FILING_VERIFIED unless their evidence ids exist (see _guard_filing_verified).
+        #    (Hardcoded pilot values citing non-existent evidence ids were removed in fix batch 1.)
 
         # 2. Price-based metrics: computed from real end-of-day bars only (never demo-seed)
         price_metric = self._real_price_metric(inst, metric)
@@ -360,6 +280,28 @@ class CompareService:
             provenance_class=ProvenanceClass.SYNTHETIC,
             quality_flags=[QualityFlag.ILLUSTRATIVE],
             reason="Illustrative placeholder: no real data source is connected for this metric yet.",
+        )
+
+    def _guard_filing_verified(self, vo: ValueObject) -> ValueObject:
+        """A value may claim FILING_VERIFIED only if every cited evidence id exists."""
+        if vo.provenance_class != ProvenanceClass.FILING_VERIFIED:
+            return vo
+        ids = list(vo.evidence_ids or [])
+        found = (
+            self.session.scalar(select(func.count()).select_from(Evidence).where(Evidence.evidence_id.in_(ids)))
+            if ids
+            else 0
+        )
+        if ids and found == len(set(ids)):
+            return vo
+        return vo.model_copy(
+            update={
+                "provenance_class": ProvenanceClass.SYNTHETIC,
+                "evidence_ids": [],
+                "source_name": ILLUSTRATIVE_SOURCE,
+                "quality_flags": list(vo.quality_flags) + [QualityFlag.ILLUSTRATIVE],
+                "reason": "Cited filing evidence could not be found; value is not verified.",
+            }
         )
 
     def _real_series(self, inst: Instrument) -> Series | None:

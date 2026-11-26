@@ -7,7 +7,7 @@ import {
   AlertCircle,
   FileText,
   Info,
-  ExternalLink,
+  MessageCircle,
 } from 'lucide-react';
 import {
   apiClient,
@@ -16,6 +16,7 @@ import {
   ValueObject,
   ChatCitation,
 } from '../../api/client';
+import { provenanceInfo } from './ValueSourcePopover';
 
 interface ComparisonTableProps {
   instruments: ComparedInstrumentHeader[];
@@ -24,6 +25,57 @@ interface ComparisonTableProps {
   highlightedMetricId?: string | null;
   onOpenEvidence?: (citation: ChatCitation) => void;
 }
+
+const FilingEvidenceBadge: React.FC<{
+  evidenceId: string;
+  title: string;
+  onOpenEvidence?: (citation: ChatCitation) => void;
+}> = ({ evidenceId, title, onOpenEvidence }) => {
+  const [unavailable, setUnavailable] = useState(false);
+  if (unavailable) {
+    return (
+      <span
+        data-testid="provenance-badge"
+        title="The cited filing evidence could not be loaded, so this value is not shown as verified."
+        className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-raised border border-border text-text-muted text-[10px] font-mono"
+      >
+        Evidence unavailable
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      data-testid="provenance-badge"
+      title={`${title} Opens the cited filing passage in the app.`}
+      onClick={async () => {
+        try {
+          const evRes = await apiClient.getEvidence(evidenceId);
+          if (evRes.data && onOpenEvidence) {
+            onOpenEvidence({
+              evidence_id: evRes.data.evidence_id,
+              document_id: evRes.data.doc_id,
+              version_id: evRes.data.version_id,
+              page_number: evRes.data.page,
+              quote: evRes.data.quote,
+              section_title: evRes.data.section_path || evRes.data.document_title || 'Filing',
+              url: null,
+            });
+            return;
+          }
+        } catch {
+          // fall through
+        }
+        setUnavailable(true);
+      }}
+      className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded bg-success-soft text-success text-[10px] font-mono hover:bg-success/20 transition-colors cursor-pointer"
+    >
+      <ShieldCheck className="w-3 h-3" />
+      <span>Verified from filing</span>
+      <FileText className="w-2.5 h-2.5 opacity-80" />
+    </button>
+  );
+};
 
 export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   instruments,
@@ -75,96 +127,22 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   };
 
   const getProvenanceBadge = (vo: ValueObject, metricName: string, inst?: ComparedInstrumentHeader) => {
-    switch (vo.provenance_class) {
-      case 'FILING_VERIFIED':
-        return (
-          <button
-            type="button"
-            onClick={async () => {
-              if (!onOpenEvidence) return;
-              const evId = vo.evidence_ids?.[0];
-              if (evId) {
-                try {
-                  const evRes = await apiClient.getEvidence(evId);
-                  if (evRes.data) {
-                    onOpenEvidence({
-                      evidence_id: evRes.data.evidence_id,
-                      document_id: evRes.data.doc_id,
-                      version_id: evRes.data.version_id,
-                      page_number: evRes.data.page,
-                      quote: evRes.data.quote,
-                      section_title: evRes.data.section_path || evRes.data.document_title || 'Financial Statements',
-                      url: `http://127.0.0.1:8000/v1/filings/${encodeURIComponent(evRes.data.version_id)}/pdf#page=${evRes.data.page}`,
-                    });
-                    return;
-                  }
-                } catch {
-                  // Fallback to local citation if network error
-                }
-              }
-              onOpenEvidence({
-                evidence_id: evId || 'ev_verified',
-                document_id: null,
-                version_id: null,
-                page_number: 84,
-                quote: `${metricName}: ${formatValue(vo.value, vo.unit || '')} reported for ${vo.period || 'FY2024'} (${vo.basis || 'consolidated'}).`,
-                section_title: 'Financial Statements / Offer Document Disclosures',
-                url: null,
-              });
-            }}
-            title="Verified from SEBI offer document. Click to open verified evidence and source PDF."
-            className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded bg-success-soft text-success text-[10px] font-mono hover:bg-success/20 transition-colors cursor-pointer"
-          >
-            <ShieldCheck className="w-3 h-3" />
-            <span>Filing Verified</span>
-            <FileText className="w-2.5 h-2.5 opacity-80" />
-          </button>
-        );
-      case 'PROVIDER_REPORTED': {
-        const symbol = inst?.symbol;
-        const nseUrl = symbol ? `https://www.google.com/finance/quote/${encodeURIComponent(symbol)}:NSE` : null;
-
-        return nseUrl ? (
-          <a
-            href={nseUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={`Source: ${vo.source_name || 'Market Data Feed'}. Click to view live quote.`}
-            className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded bg-surface-raised border border-border text-text-muted hover:text-text hover:border-primary/40 text-[10px] font-mono transition-colors"
-          >
-            <span>Provider Data</span>
-            <ExternalLink className="w-2.5 h-2.5 opacity-70" />
-          </a>
-        ) : (
-          <span
-            title={`Source: ${vo.source_name || 'Market Data Feed'}`}
-            className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-raised border border-border text-text-muted text-[10px] font-mono"
-          >
-            Provider Data
-          </span>
-        );
-      }
-      case 'DERIVED':
-        return (
-          <span
-            title="Computed mathematically from verified or reported inputs."
-            className="inline-flex items-center px-1.5 py-0.5 rounded bg-primary-soft text-primary text-[10px] font-mono"
-          >
-            Derived
-          </span>
-        );
-      case 'CSV_IMPORTED':
-        return (
-          <span
-            title="Imported from official exchange constituent reports."
-            className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface border border-border text-text-subtle text-[10px] font-mono"
-          >
-            Imported
-          </span>
-        );
-      default:
-        return null;
+    const info = provenanceInfo(vo.provenance_class, vo.quality_flags);
+    const title = `${metricName}${inst ? ` (${inst.symbol})` : ''}. Source: ${vo.source_name || 'not recorded'}.${
+      info.note ? ` ${info.note}` : ''
+    }`;
+    if (vo.provenance_class === 'FILING_VERIFIED' && vo.evidence_ids && vo.evidence_ids.length > 0) {
+      return <FilingEvidenceBadge evidenceId={vo.evidence_ids[0]} title={title} onOpenEvidence={onOpenEvidence} />;
     }
+    return (
+      <span
+        data-testid="provenance-badge"
+        title={title}
+        className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-raised border border-border text-text-muted text-[10px] font-mono"
+      >
+        {info.label}
+      </span>
+    );
   };
 
   return (
@@ -391,8 +369,8 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                       className="inline-flex items-center space-x-1 text-[11px] font-semibold text-primary hover:underline font-mono"
                                       title="Open interactive explanation and worked example in chat"
                                     >
+                                      <MessageCircle className="w-3 h-3" />
                                       <span>Explain in Chat &rarr;</span>
-                                      <ExternalLink className="w-3 h-3" />
                                     </a>
                                   </div>
                                 </div>
