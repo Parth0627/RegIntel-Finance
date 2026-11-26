@@ -38,6 +38,7 @@ from app.schemas.compare import (
 )
 from app.schemas.values import ProvenanceClass, QualityFlag, ValueObject
 from app.services.m2_comparison.insights import check_data_plausibility
+from app.services.market.coverage import build_coverage
 from app.services.market.real_prices import (
     Series,
     cagr,
@@ -192,6 +193,7 @@ class CompareService:
         # 4. Compute Coverage Percentages and Build Headers
         total_metrics = max(1, len(requested_metrics))
         headers: list[ComparedInstrumentHeader] = []
+        coverage = build_coverage(self.session, list(ordered_instruments))
         for inst in ordered_instruments:
             valid_count = inst_metric_counts[inst.instrument_id]
             cov_pct = (Decimal(valid_count) / Decimal(total_metrics) * Decimal("100")).quantize(Decimal("0.1"))
@@ -200,7 +202,7 @@ class CompareService:
                     instrument_id=inst.instrument_id,
                     symbol=inst.symbol,
                     name=inst.name,
-                    sector=inst.sector,
+                    sector=coverage[inst.instrument_id].sector_group,
                     industry=inst.industry,
                     size_bucket=inst.size_bucket,
                     has_filing_evidence=inst.instrument_id in entity_links,
@@ -427,8 +429,9 @@ class CompareService:
         """Audits comparison inputs for structural, accounting, and sector variances."""
         warnings: list[ComparabilityWarning] = []
 
-        # 1. Different Sectors
-        sectors = {i.sector for i in instruments if i.sector}
+        # 1. Different Sectors (shared sector groups, so e.g. two solar makers count as one sector)
+        group_by_id = build_coverage(self.session, list(instruments))
+        sectors = {group_by_id[i.instrument_id].sector_group for i in instruments}
         if len(sectors) > 1:
             warnings.append(
                 ComparabilityWarning(
@@ -644,12 +647,13 @@ class CompareService:
                 )
             )
 
+        chart_groups = build_coverage(self.session, list(instruments))
         headers = [
             ComparedInstrumentHeader(
                 instrument_id=i.instrument_id,
                 symbol=i.symbol,
                 name=i.name,
-                sector=i.sector,
+                sector=chart_groups[i.instrument_id].sector_group,
                 industry=i.industry,
                 size_bucket=i.size_bucket,
                 has_filing_evidence=False,

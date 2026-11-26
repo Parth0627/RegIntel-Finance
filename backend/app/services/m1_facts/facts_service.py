@@ -21,6 +21,7 @@ from app.schemas.facts import (
     FactItemResponse,
     SourceSummaryItem,
 )
+from app.services.sector_groups import group_for_registry
 
 
 class FactsService:
@@ -67,7 +68,7 @@ class FactsService:
             cin=company.cin,
             isin=company.isin,
             sector=company.sector,
-            sector_group=company.sector_group or company.sector,
+            sector_group=group_for_registry(company.sector_group, company.sector, company.canonical_name),
             coverage_state=cov["coverage_state"],
             filing_count=cov["filing_count"],
             accepted_fact_count=cov["accepted_fact_count"],

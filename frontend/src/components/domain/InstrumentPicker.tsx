@@ -192,8 +192,8 @@ export const InstrumentPicker: React.FC<InstrumentPickerProps> = ({
                         </span>
                       </div>
                       <div className="flex items-center space-x-3 text-[11px] text-text-subtle">
-                        <span>ISIN: {inst.isin}</span>
-                        {inst.sector && <span>• {inst.sector}</span>}
+                        {inst.isin && <span>ISIN: {inst.isin}</span>}
+                        {(inst.sector_group || inst.sector) && <span>• {inst.sector_group || inst.sector}</span>}
                         {hasFilings && (
                           <span className="flex items-center space-x-1 text-success font-medium">
                             <ShieldCheck className="w-3 h-3" />

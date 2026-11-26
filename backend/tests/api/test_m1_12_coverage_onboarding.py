@@ -14,8 +14,11 @@ from app.models.entities import Entity, EntityType, EntityStatus
 from app.models.validation import Fact, FactStatus
 from app.scripts.load_company_registry import load_company_registry
 from app.services.m1_ingestion.pipeline_service import IngestionPipelineService
+from app.services.sector_groups import SECTOR_GROUPS as SHARED_SECTOR_GROUPS
 
 
+# Group names stored in data/registry/companies.yaml. The API maps them onto the
+# shared groups in app.services.sector_groups.
 SECTOR_GROUPS = {
     "Solar and renewables",
     "Autos and EV",
@@ -99,7 +102,7 @@ async def test_search_companies_returns_coverage_and_sector(
 
     for comp in data["companies"]:
         assert "sector_group" in comp
-        assert comp["sector_group"] in SECTOR_GROUPS
+        assert comp["sector_group"] in SHARED_SECTOR_GROUPS
         assert "coverage_state" in comp
         assert comp["coverage_state"] in [s.value for s in CoverageState]
 

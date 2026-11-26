@@ -13,6 +13,7 @@ from app.schemas.compare import CompareRequest, ParameterTier
 from app.schemas.llm import SummaryResponseData
 from app.services.llm.summary_service import SummaryService
 from app.services.market.compare_service import CompareService
+from app.services.market.coverage import build_coverage
 
 router = APIRouter(prefix="/instruments", tags=["instruments"])
 summary_service = SummaryService()
@@ -42,6 +43,7 @@ def list_instruments(
 
     stmt = stmt.limit(limit)
     rows = db.execute(stmt).scalars().all()
+    coverage = build_coverage(db, list(rows))
     data = [
         {
             "instrument_id": r.instrument_id,
@@ -51,6 +53,7 @@ def list_instruments(
             "sector": r.sector,
             "industry": r.industry,
             "size_bucket": r.size_bucket.value if hasattr(r.size_bucket, "value") else str(r.size_bucket),
+            **coverage[r.instrument_id].as_dict(),
         }
         for r in rows
     ]
@@ -72,6 +75,7 @@ def get_instrument(
     if not inst:
         raise NotFoundError("Instrument", instrument_id)
 
+    cov = build_coverage(db, [inst])[inst.instrument_id]
     data = {
         "instrument_id": inst.instrument_id,
         "symbol": inst.symbol,
@@ -81,11 +85,12 @@ def get_instrument(
         "industry": inst.industry,
         "size_bucket": inst.size_bucket.value if hasattr(inst.size_bucket, "value") else str(inst.size_bucket),
         "is_active": inst.is_active,
-        "has_filing_evidence": (inst.entity_link is not None),
+        **cov.as_dict(),
+        "has_filing_evidence": cov.has_filing_data,
         "coverage": {
             "has_prices": True,
             "has_fundamentals": True,
-            "has_filing_evidence": (inst.entity_link is not None),
+            "has_filing_evidence": cov.has_filing_data,
             "freshness": "Daily EOD",
         },
     }

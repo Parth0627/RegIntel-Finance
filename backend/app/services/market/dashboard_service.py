@@ -22,6 +22,7 @@ from app.schemas.market_dashboard import (
     StockMover,
 )
 from app.services.market.calendar import TradingCalendar
+from app.services.market.coverage import build_coverage
 from app.services.market.price_refresh import latest_real_bar_date
 from app.services.market.real_prices import Series, avg_traded_value_cr, load_series, window_return
 
@@ -170,9 +171,10 @@ class MarketDashboardService:
         """Computes constituent counts and exact median return grouped by sector."""
         instruments = self._get_instruments_for_universe(universe)
         sector_map: dict[str, list[Decimal]] = {}
+        coverage = build_coverage(self.session, instruments)
 
         for inst, ret, _ in self._returns_for(instruments, window):
-            sec = inst.sector or "Unclassified"
+            sec = coverage[inst.instrument_id].sector_group
             sector_map.setdefault(sec, []).append(ret)
 
         performances: list[SectorPerformance] = []
@@ -216,6 +218,7 @@ class MarketDashboardService:
         instruments = self._get_instruments_for_universe(universe)
         total_count = len(instruments)
 
+        coverage = build_coverage(self.session, instruments)
         items: list[tuple[Instrument, Decimal, Decimal, Decimal]] = []
         for inst, ret, s in self._returns_for(instruments, window):
             traded_val = avg_traded_value_cr(s) or Decimal("0.00")
@@ -246,12 +249,12 @@ class MarketDashboardService:
                 instrument_id=inst.instrument_id,
                 symbol=inst.symbol,
                 name=inst.name,
-                sector=inst.sector,
+                sector=coverage[inst.instrument_id].sector_group,
                 size_bucket=inst.size_bucket,
                 return_pct=ret,
                 avg_traded_value_cr=tv,
                 last_price=price,
-                is_covered=(inst.entity_link is not None),
+                is_covered=coverage[inst.instrument_id].has_filing_data,
             )
 
         gainers = [to_mover(*item) for item in liquid_items[:limit]]

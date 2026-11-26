@@ -552,6 +552,17 @@ export interface InstrumentItem {
   size_bucket: string;
   is_active: boolean;
   has_filing_evidence?: boolean;
+  /** Shared sector group, the same one used on every screen. */
+  sector_group?: string;
+  /** Registry company this stock is linked to, if any. */
+  registry_company?: string | null;
+  /** True when verified facts exist from the company's own filings. */
+  has_filing_data?: boolean;
+  /** Filing types those facts come from, e.g. ["RHP"] or ["ANNUAL_REPORT"]. */
+  filing_types?: string[];
+  /** Readable labels for filing_types, e.g. ["Annual report"]. */
+  filing_labels?: string[];
+  verified_fact_count?: number;
   coverage?: {
     has_prices: boolean;
     has_fundamentals: boolean;

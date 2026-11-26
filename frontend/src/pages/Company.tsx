@@ -37,14 +37,8 @@ import {
 import { lightTokens, darkTokens } from '../design/tokens'
 import { useTheme } from '../design/theme'
 import { MOCK_FIXTURES } from './fixtures'
+import { OTHER_SECTOR_GROUP, presentSectorGroups } from '../config/sectorGroups'
 
-const SECTOR_GROUPS = [
-  'Solar and renewables',
-  'Autos and EV',
-  'Housing and NBFC',
-  'Consumer and internet',
-  'Pharma',
-]
 
 export const CompanyPage: React.FC = () => {
   const { resolvedTheme } = useTheme()
@@ -588,16 +582,19 @@ export const CompanyPage: React.FC = () => {
   // Companies grouped by sector
   const companiesBySector = useMemo(() => {
     const groups: Record<string, CompanySearchItem[]> = {}
-    SECTOR_GROUPS.forEach((s) => {
-      groups[s] = []
-    })
     allRegistryCompanies.forEach((c) => {
-      const s = c.sector_group || 'Solar and renewables'
+      const s = c.sector_group || OTHER_SECTOR_GROUP
       if (!groups[s]) groups[s] = []
       groups[s].push(c)
     })
     return groups
   }, [allRegistryCompanies])
+
+  // Sector pills come from the registry data, in the shared display order
+  const sectorGroups = useMemo(
+    () => presentSectorGroups(allRegistryCompanies, (c) => c.sector_group).map((g) => g.group),
+    [allRegistryCompanies],
+  )
 
   // Dynamic Legend Entity Types Check
   const presentTypes = useMemo(() => {
@@ -636,7 +633,7 @@ export const CompanyPage: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search 20 registry companies by name, alias, CIN, or sector..."
+              placeholder={`Search ${allRegistryCompanies.length ? `${allRegistryCompanies.length} ` : ''}registry companies by name, alias, CIN, or sector...`}
               className="w-full pl-9 pr-8 py-1.5 text-xs rounded border border-border bg-surface-raised text-text placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
             />
             {searchQuery && (
@@ -679,16 +676,20 @@ export const CompanyPage: React.FC = () => {
           {isSearching && <span className="text-[11px] text-text-muted animate-pulse">Searching...</span>}
 
           <div className="text-[11px] text-text-muted flex items-center space-x-2 ml-auto">
-            <span>Registry: <strong>20 Companies</strong></span>
+            <span data-testid="registry-company-count">
+              Registry: <strong>{allRegistryCompanies.length} Companies</strong>
+            </span>
             <span>•</span>
-            <span className="text-primary font-medium">5 Sectors</span>
+            <span className="text-primary font-medium" data-testid="registry-sector-count">
+              {sectorGroups.length} Sectors
+            </span>
           </div>
         </div>
 
         {/* Sector-Grouped Registry Pills */}
         <div className="flex items-center space-x-2 overflow-x-auto pb-1 text-xs">
           <span className="text-[11px] text-text-muted font-semibold whitespace-nowrap">Registry Sectors:</span>
-          {SECTOR_GROUPS.map((sec) => {
+          {sectorGroups.map((sec) => {
             const isFilterActive = selectedSectorFilter === sec
             return (
               <button
@@ -760,7 +761,7 @@ export const CompanyPage: React.FC = () => {
               Browse RegIntel Registered Sectors
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {SECTOR_GROUPS.map((s) => (
+              {sectorGroups.map((s) => (
                 <button
                   key={s}
                   onClick={() => {
