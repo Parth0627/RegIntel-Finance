@@ -140,7 +140,7 @@ class TemplateSummarizer:
         for gap in pack.data_gaps:
             limit_bullets.append(
                 SummaryBullet(
-                    text=f"Parameter variance: {gap}.",
+                    text=gap if gap.endswith(".") else f"{gap}.",
                     value_ids=[],
                     instrument_ids=[],
                 )
@@ -148,7 +148,7 @@ class TemplateSummarizer:
         for warn in pack.comparability_warnings:
             limit_bullets.append(
                 SummaryBullet(
-                    text=f"Comparability Notice: {warn}.",
+                    text=f"Comparability notice: {warn.rstrip('.')}.",
                     value_ids=[],
                     instrument_ids=[],
                 )

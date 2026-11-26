@@ -83,13 +83,12 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
   const isAiWritten =
     summaryData?.source_path === 'groq' || summaryData?.source_path === 'gemini';
 
-  // Filter out bank Debt-to-Equity from data gaps since it is an institutional exemption, not a data failure
-  const visibleDataGaps = (summaryData?.summary?.data_gaps || []).filter(
-    (gap) =>
-      !gap.toLowerCase().includes('debt-to-equity') &&
-      !gap.toLowerCase().includes('debt to equity') &&
-      !gap.toLowerCase().includes('not applicable for lenders')
+  // Data gaps arrive as a few grouped sentences. Show them here only when the summary itself
+  // has no "Not Available or Not Applicable" section, so the same notes never appear twice.
+  const summaryHasGapSection = (summaryData?.summary?.sections || []).some(
+    (s) => s.key === 'not_available_or_applicable' && s.bullets.length > 0
   );
+  const visibleDataGaps = summaryHasGapSection ? [] : summaryData?.summary?.data_gaps || [];
 
   const renderBullet = (bullet: SummaryBullet, idx: number) => (
     <li key={idx} className="flex items-start space-x-2 text-xs text-text leading-relaxed">
@@ -369,10 +368,10 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
 
             {/* Data Gaps (filtered of banking exemptions) */}
             {visibleDataGaps.length > 0 && (
-              <div className="p-3 rounded bg-surface-raised border border-border text-xs text-text-subtle space-y-1">
+              <div data-testid="data-gaps-box" className="p-3 rounded bg-surface-raised border border-border text-xs text-text-subtle space-y-1">
                 <div className="font-semibold text-text text-[11px] flex items-center space-x-1">
                   <Info className="w-3 h-3 text-text-muted" />
-                  <span>Disclosed Parameter Variances:</span>
+                  <span>Not available or not applicable</span>
                 </div>
                 <ul className="list-disc list-inside space-y-0.5 text-[11px]">
                   {visibleDataGaps.map((gap, idx) => (

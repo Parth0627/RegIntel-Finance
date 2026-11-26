@@ -80,6 +80,64 @@ def _without_illustrative(compare_result: Any) -> tuple[Any, set[tuple[str, str]
     return compare_result.model_copy(update={field: new_rows}), blanked
 
 
+MAX_NAMED_METRICS = 5
+
+
+def _name_list(labels: list[str]) -> str:
+    """'A, B and C' or 'A, B, C, D, E and others' (no digits, so summary number checks stay clean)."""
+    if len(labels) > MAX_NAMED_METRICS:
+        return ", ".join(labels[:MAX_NAMED_METRICS]) + " and others"
+    if len(labels) > 1:
+        return ", ".join(labels[:-1]) + " and " + labels[-1]
+    return labels[0] if labels else ""
+
+
+def _grouped_data_gaps(
+    compare_result: Any,
+    rows: list[Any],
+    placeholder_cells: set[tuple[str, str]],
+    tier: str,
+) -> list[str]:
+    """Groups gaps by reason so a comparison yields at most a handful of short sentences:
+    not applicable for lenders, no real data source yet, and genuinely missing per company."""
+    insts = list(compare_result.instruments)
+    name_of = {i.instrument_id: (getattr(i, "canonical_name", None) or getattr(i, "name", i.symbol)) for i in insts}
+    all_ids = [i.instrument_id for i in insts]
+
+    lender_na: dict[tuple[str, ...], list[str]] = {}
+    no_source: dict[tuple[str, ...], list[str]] = {}
+    missing: dict[str, list[str]] = {}
+
+    for row in rows:
+        label = (getattr(row, "expert_label", None) if tier == "EXPERT" else getattr(row, "plain_label", None)) or row.metric_id
+        na_ids, ns_ids = [], []
+        for iid in all_ids:
+            vo = row.values.get(iid)
+            flags = [str(getattr(q, "value", q)) for q in (getattr(vo, "quality_flags", None) or [])]
+            if (row.metric_id, iid) in placeholder_cells:
+                ns_ids.append(iid)
+            elif "NOT_COMPARABLE_FINANCIAL_SECTOR" in flags:
+                na_ids.append(iid)
+            elif vo is None or getattr(vo, "value", None) is None:
+                missing.setdefault(iid, []).append(label)
+        if na_ids:
+            lender_na.setdefault(tuple(na_ids), []).append(label)
+        if ns_ids:
+            no_source.setdefault(tuple(ns_ids), []).append(label)
+
+    def scope(ids: tuple[str, ...]) -> str:
+        return "" if list(ids) == all_ids else f" (for {_name_list([name_of[i] for i in ids])})"
+
+    gaps: list[str] = []
+    for ids, labels in lender_na.items():
+        gaps.append(f"Not applicable for banks and lenders: {_name_list(labels)}{scope(ids)}.")
+    for ids, labels in no_source.items():
+        gaps.append(f"Not shown yet because no real data source is connected: {_name_list(labels)}{scope(ids)}.")
+    for iid, labels in missing.items():
+        gaps.append(f"Not enough data for {name_of[iid]}: {_name_list(labels)}.")
+    return gaps
+
+
 def build_fact_pack(
     compare_result: Any,
     tier: str = "BEGINNER",
@@ -230,35 +288,8 @@ def build_fact_pack(
         elif hasattr(w, "message"):
             warnings_list.append(w.message)
 
-    # 5. Data gaps collection (sector aware)
-    data_gaps: list[str] = []
-    financial_keywords = ("bank", "finan", "nbfc", "lending", "insurance")
-    all_financial = all(
-        any(k in (getattr(inst, "sector", "") or "").lower() for k in financial_keywords)
-        for inst in compare_result.instruments
-    )
-
-    for row in rows:
-        if row.metric_id == "debt_to_equity" and all_financial:
-            continue
-
-        label = getattr(row, "expert_label", None) if tier == "EXPERT" else getattr(row, "plain_label", row.metric_id)
-        no_source_insts: list[str] = []
-        missing_insts: list[str] = []
-        for inst in compare_result.instruments:
-            name = getattr(inst, "canonical_name", None) or getattr(inst, "name", inst.symbol)
-            if (row.metric_id, inst.instrument_id) in placeholder_cells:
-                no_source_insts.append(name)
-            elif (
-                inst.instrument_id not in row.values
-                or row.values[inst.instrument_id] is None
-                or getattr(row.values[inst.instrument_id], "value", None) is None
-            ):
-                missing_insts.append(name)
-        if no_source_insts:
-            data_gaps.append(f"{label} not available yet (no real data source) for: {', '.join(no_source_insts)}")
-        if missing_insts:
-            data_gaps.append(f"{label} missing for: {', '.join(missing_insts)}")
+    # 5. Data gaps: a few grouped, plain sentences (not one line per metric)
+    data_gaps = _grouped_data_gaps(compare_result, rows, placeholder_cells, tier)
 
     pack = FactPack(
         instruments=instruments,

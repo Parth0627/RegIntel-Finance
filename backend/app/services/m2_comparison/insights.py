@@ -81,6 +81,13 @@ def format_metric_value(val: Decimal, unit: str) -> str:
     return f"{val} {unit}".strip()
 
 
+def _tidy_sentence_end(text: str) -> str:
+    """Collapses a doubled final full stop (e.g. '... for Axis Bank Ltd..') into one."""
+    while text.endswith(".."):
+        text = text[:-1]
+    return text
+
+
 def calculate_median(values: list[Decimal]) -> Decimal:
     """Computes median of a sorted list of Decimals."""
     if not values:
@@ -797,6 +804,12 @@ class InsightEngine:
         if not questions:
             questions = ["What does P/E mean?", "Why do profit margins matter?"]
         questions = questions[:3]
+
+        # Names like "Axis Bank Ltd." at the end of a sentence would otherwise produce ".."
+        for t in takeaways:
+            if isinstance(t, dict) and isinstance(t.get("text"), str):
+                t["text"] = _tidy_sentence_end(t["text"])
+        lead = _tidy_sentence_end(lead)
 
         return {
             "lead_sentence": lead,

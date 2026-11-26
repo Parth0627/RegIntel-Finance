@@ -79,7 +79,7 @@ const summary = (source_path: string, data_origin: string) => ({
 
 const envelope = (data: unknown) => JSON.stringify({ schema_version: '1.0', status: 'ok', data, warnings: [], evidence_ids: [] });
 
-async function setup(page: Page, source_path: string, data_origin: string, evidenceStatus = 200) {
+async function setup(page: Page, source_path: string, data_origin: string, evidenceStatus = 200, patch: (s: any) => any = (s) => s) {
   await page.addInitScript(() => {
     (window as any).__openCalls = 0;
     window.open = (() => {
@@ -93,7 +93,7 @@ async function setup(page: Page, source_path: string, data_origin: string, evide
     return r.fulfill({ status: found ? 200 : 404, contentType: 'application/json', body: envelope(found ?? null) });
   });
   await page.route('**/v1/compare', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: envelope(COMPARE) }));
-  await page.route('**/v1/compare/summary', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: envelope(summary(source_path, data_origin)) }));
+  await page.route('**/v1/compare/summary', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: envelope(patch(summary(source_path, data_origin))) }));
   await page.route('**/v1/compare/prices**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: envelope({ range: '1Y', series: [], source: 'End-of-day price history' }) }));
   await page.route('**/v1/compare/shareholding**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: envelope({ items: [] }) }));
   await page.route('**/v1/market/status', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: envelope({ market_open: false, market_status_text: 'Indian Markets Closed', prices_as_of: '2026-11-25', last_completed_trading_day: '2026-11-25', trading_days_behind: 0, is_stale: false, holiday_calendar_loaded: false, scheduler_enabled: false, now_ist: AS_OF, providers: [] }) }));
@@ -194,4 +194,34 @@ test('illustrative and provider values never claim verification; data sources ar
   await expect(sources).toContainText('Angel One market data');
   await expect(sources.locator('a, button')).toHaveCount(0);
   await expect(page.getByText('Provider feed')).toHaveCount(0);
+});
+
+const GAPS = [
+  'Not applicable for banks and lenders: Enterprise Value to EBITDA, EBIT / Finance Costs and Debt-to-Equity.',
+  'Not shown yet because no real data source is connected: Market Capitalization, Trailing P/E Ratio, Dividend Yield, Net Profit Margin, Revenue Growth and others.',
+];
+
+test('data gaps appear once: in the summary section, not repeated in a second box', async ({ page }) => {
+  await setup(page, 'template', 'REAL', 200, (s) => {
+    s.summary.data_gaps = GAPS;
+    s.summary.sections.push({ key: 'not_available_or_applicable', title: 'Not Available or Not Applicable',
+      bullets: GAPS.map((text) => ({ text, value_ids: [], instrument_ids: [] })) });
+    return s;
+  });
+  await page.getByRole('button', { name: 'Detailed', exact: true }).click();
+  const panel = page.getByTestId('ai-summary-panel');
+  await expect(panel.getByText(GAPS[0], { exact: true })).toHaveCount(1);
+  await expect(panel.getByText(GAPS[1], { exact: true })).toHaveCount(1);
+  await expect(page.getByTestId('data-gaps-box')).toHaveCount(0);
+  await expect(panel).not.toContainText('Parameter variance');
+});
+
+test('data gaps box is shown when the summary has no gap section', async ({ page }) => {
+  await setup(page, 'groq', 'REAL', 200, (s) => {
+    s.summary.data_gaps = GAPS;
+    return s;
+  });
+  await page.getByRole('button', { name: 'Detailed', exact: true }).click();
+  await expect(page.getByTestId('data-gaps-box')).toBeVisible();
+  await expect(page.getByTestId('ai-summary-panel').getByText(GAPS[0], { exact: true })).toHaveCount(1);
 });

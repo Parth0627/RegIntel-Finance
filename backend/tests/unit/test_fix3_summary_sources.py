@@ -100,7 +100,7 @@ class TestValueRefs:
         assert all("ILLUSTRATIVE" not in r["quality_flags"] for r in pack.value_refs.values())
         assert all(r["provenance_class"] != "SYNTHETIC" for r in pack.value_refs.values())
         # Reported honestly as a gap instead
-        assert any("not available yet (no real data source)" in g and "Alpha Ltd" in g for g in pack.data_gaps)
+        assert any("no real data source is connected" in g and "(for Alpha Ltd)" in g for g in pack.data_gaps)
         # Template text never quotes the placeholder number
         payload = TemplateSummarizer().generate(pack)
         assert not any("8.0 percent" in t or "8.0%" in t for t in collect_all_texts(payload) if "not available" not in t)
@@ -132,6 +132,68 @@ class TestValueRefs:
         cited |= {v for t in payload.simple_takeaways for v in t.value_ids}
         assert cited, "template should cite at least one value"
         assert cited <= set(pack.value_refs)
+
+
+# ----------------------------------------------------------------------------- grouped data gaps
+def _bank_compare() -> CompareResponseData:
+    insts = [
+        ComparedInstrumentHeader(instrument_id=i, symbol=s, name=n, sector="Financial Services", industry="Banks",
+                                 size_bucket="LARGE", has_filing_evidence=False, metric_coverage_pct=Decimal("50"))
+        for i, s, n in (("b1", "SBIN", "State Bank of India"), ("b2", "AXISBANK", "Axis Bank Ltd."))
+    ]
+
+    def row(metric_id, label, values):
+        return ComparisonMetricRow(
+            metric_id=metric_id, category=MetricCategory.VALUATION, tier=ParameterTier.EXPERT, plain_label=label,
+            expert_label=label, direction=ParameterDirection.NEUTRAL, unit="PERCENT", row_status=RowStatus.OK,
+            explanation=label, values=values,
+        )
+
+    lender = lambda: ValueObject(value=None, source_name="Not applicable for lenders",  # noqa: E731
+                                 provenance_class=ProvenanceClass.PROVIDER_REPORTED,
+                                 quality_flags=[QualityFlag.NOT_COMPARABLE_FINANCIAL_SECTOR])
+    illus = lambda v: ValueObject(value=Decimal(v), unit="PERCENT", source_name=ILLUSTRATIVE_SOURCE,  # noqa: E731
+                                  provenance_class=ProvenanceClass.SYNTHETIC, quality_flags=[QualityFlag.ILLUSTRATIVE])
+    real = lambda v: ValueObject(value=Decimal(v), unit="PERCENT", as_of=AS_OF, source_name="End-of-day price history",  # noqa: E731
+                                 provenance_class=ProvenanceClass.DERIVED)
+    placeholders = ["Market Capitalization", "Trailing P/E Ratio", "Dividend Yield", "Net Profit Margin",
+                    "Revenue Growth", "Promoter Stake", "Price-to-Book"]
+    rows = [row("return_1y", "1-Year Return", {"b1": real("12.0"), "b2": real("8.0")}),
+            row("ev_to_ebitda", "Enterprise Value to EBITDA", {"b1": lender(), "b2": lender()}),
+            row("interest_coverage", "EBIT / Finance Costs", {"b1": lender(), "b2": lender()}),
+            row("debt_to_equity", "Debt-to-Equity", {"b1": lender(), "b2": lender()}),
+            row("cagr_3y", "3-Year CAGR", {"b1": real("10.0"), "b2": ValueObject(
+                value=None, source_name="End-of-day price history", provenance_class=ProvenanceClass.DERIVED,
+                quality_flags=[QualityFlag.LOW_HISTORY])})]
+    rows += [row(f"m{i}", lbl, {"b1": illus("5"), "b2": illus("6")}) for i, lbl in enumerate(placeholders)]
+    return CompareResponseData(instruments=insts, metric_rows=rows, warnings=[])
+
+
+class TestGroupedDataGaps:
+    def test_banks_get_a_few_grouped_sentences(self):
+        gaps = build_fact_pack(_bank_compare(), tier="EXPERT").data_gaps
+        assert len(gaps) == 3, gaps
+        lender = [g for g in gaps if g.startswith("Not applicable for banks and lenders")]
+        assert len(lender) == 1
+        assert "Enterprise Value to EBITDA" in lender[0] and "EBIT / Finance Costs" in lender[0]
+        assert not any("missing" in g.lower() and "EBITDA" in g for g in gaps)
+        no_src = [g for g in gaps if "no real data source is connected" in g]
+        assert len(no_src) == 1 and no_src[0].endswith("and others.") and "(for" not in no_src[0]
+        assert "Not enough data for Axis Bank Ltd.: 3-Year CAGR." in gaps
+
+    def test_no_double_full_stop_after_ltd(self):
+        simple = build_fact_pack(_bank_compare(), tier="BEGINNER").simple_summary
+        texts = [simple.get("lead_sentence", "")] + [t["text"] for t in simple.get("takeaways", [])]
+        assert any("Axis Bank Ltd." in t for t in texts)
+        assert not any(t.endswith("..") for t in texts), texts
+
+    def test_template_gap_section_is_clean(self):
+        pack = build_fact_pack(_bank_compare(), tier="EXPERT")
+        payload = TemplateSummarizer().generate(pack)
+        sec = next(s for s in payload.sections if s.key == "not_available_or_applicable")
+        texts = [b.text for b in sec.bullets]
+        assert texts == pack.data_gaps
+        assert not any("Parameter variance" in t or t.endswith("..") for t in texts)
 
 
 # ----------------------------------------------------------------------------- validator
