@@ -23,6 +23,9 @@ Usage (from backend/, so storage paths match the API):
     PYTHONPATH=. python -m app.scripts.import_annual_report_figures ../data/imports/annual_report_figures_fy26.csv
     ... --dry-run     # verify rows only, write nothing
     PYTHONPATH=. python -m app.scripts.import_annual_report_figures --relationships ../data/imports/annual_report_relationships_fy26.csv
+
+After importing relationships, restart the API: the Company Intelligence graph is an in-memory
+projection that is rebuilt from the database at startup.
 """
 
 from __future__ import annotations
