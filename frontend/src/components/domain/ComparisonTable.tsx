@@ -77,6 +77,17 @@ const FilingEvidenceBadge: React.FC<{
   );
 };
 
+const NOT_YET_GROUP = 'Not available yet';
+
+/** True when no selected stock has a value and the reason is that no source is connected. */
+const isNotYetSourced = (r: ComparisonMetricRow) => {
+  const vals = Object.values(r.values || {});
+  return (
+    vals.length > 0 &&
+    vals.every((v) => (v?.value === null || v?.value === undefined) && (v?.quality_flags || []).includes('NOT_YET_SOURCED'))
+  );
+};
+
 export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   instruments,
   metricRows,
@@ -84,13 +95,20 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
   highlightedMetricId,
   onOpenEvidence,
 }) => {
-  // Collapsed categories state
-  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+  // Collapsed categories state (the "Not available yet" group starts collapsed)
+  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({
+    [NOT_YET_GROUP]: true,
+  });
   // Expanded row explanation
   const [activeExplanation, setActiveExplanation] = useState<string | null>(null);
 
-  // Group metric rows by category
-  const categories = Array.from(new Set(metricRows.map((r) => r.category)));
+  // Group metric rows by category. Rows with no verified source for any stock go into
+  // one collapsed "Not available yet" group at the bottom, so the table leads with real data.
+  const groupOf = (r: ComparisonMetricRow) => (isNotYetSourced(r) ? NOT_YET_GROUP : r.category);
+  const categories = [
+    ...Array.from(new Set(metricRows.filter((r) => !isNotYetSourced(r)).map((r) => r.category))),
+    ...(metricRows.some(isNotYetSourced) ? [NOT_YET_GROUP] : []),
+  ];
 
   const toggleCategory = (cat: string) => {
     setCollapsedCategories((prev) => ({ ...prev, [cat]: !prev[cat] }));
@@ -198,7 +216,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
           {/* Table Body Grouped by Category */}
           <tbody className="divide-y divide-border/60">
             {categories.map((category) => {
-              const rowsInCategory = metricRows.filter((r) => r.category === category);
+              const rowsInCategory = metricRows.filter((r) => groupOf(r) === category);
               const isCollapsed = collapsedCategories[category];
 
               return (
@@ -206,6 +224,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                   {/* Category Section Header Row */}
                   <tr
                     onClick={() => toggleCategory(category)}
+                    data-testid={category === NOT_YET_GROUP ? 'not-yet-group' : undefined}
                     className="bg-surface border-y border-border cursor-pointer hover:bg-surface-raised transition-colors"
                   >
                     <td
@@ -224,6 +243,11 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                         <span className="text-[10px] font-mono text-text-subtle">
                           ({rowsInCategory.length} metrics)
                         </span>
+                        {category === NOT_YET_GROUP && (
+                          <span className="text-[10px] font-normal text-text-subtle normal-case">
+                            No verified source yet. These will come from the companies&apos; annual reports.
+                          </span>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -233,6 +257,8 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                     rowsInCategory.map((row) => {
                       const isHighlighted = highlightedMetricId === row.metric_id;
                       const isExplanationOpen = activeExplanation === row.metric_id;
+                      const rowName =
+                        (tier === 'EXPERT' ? row.expert_label : row.plain_label) || row.name || row.metric_id;
 
                       return (
                         <React.Fragment key={row.metric_id}>
@@ -248,7 +274,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                             <td className="sticky left-0 z-10 bg-surface px-4 py-3 border-r border-border min-w-[240px] max-w-[280px]">
                               <div className="flex items-start justify-between space-x-2">
                                 <div>
-                                  <div className="font-medium text-text">{row.name}</div>
+                                  <div className="font-medium text-text">{rowName}</div>
                                   <div className="text-[10px] text-text-subtle font-mono">{row.unit}</div>
                                 </div>
                                 <button
@@ -256,7 +282,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                   onClick={() => setActiveExplanation(isExplanationOpen ? null : row.metric_id)}
                                   className="text-text-subtle hover:text-primary transition-colors p-0.5"
                                   title="Learn about this parameter"
-                                  aria-label={`Explain ${row.name}`}
+                                  aria-label={`Explain ${rowName}`}
                                 >
                                   <HelpCircle className="w-3.5 h-3.5" />
                                 </button>
@@ -296,7 +322,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                         <AlertCircle className="w-3 h-3" />
                                         <span>Check data</span>
                                       </span>
-                                      <div className="mt-0.5">{getProvenanceBadge(vo, row.name, inst)}</div>
+                                      <div className="mt-0.5">{getProvenanceBadge(vo, rowName, inst)}</div>
                                     </div>
                                   ) : (
                                     <div className="flex flex-col items-end space-y-1">
@@ -324,7 +350,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                       )}
 
                                       {/* Provenance Badge */}
-                                      <div className="mt-0.5">{getProvenanceBadge(vo, row.name, inst)}</div>
+                                      <div className="mt-0.5">{getProvenanceBadge(vo, rowName, inst)}</div>
 
                                       {/* Quality Flags with tooltips */}
                                       {vo.quality_flags && vo.quality_flags.length > 0 && (
@@ -355,7 +381,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                 <div className="text-xs text-text-muted leading-relaxed space-y-1 max-w-3xl">
                                   <div className="flex items-center space-x-1.5 font-semibold text-text text-xs">
                                     <Info className="w-3.5 h-3.5 text-primary" />
-                                    <span>Explanation: {row.name}</span>
+                                    <span>Explanation: {rowName}</span>
                                   </div>
                                   <p>{row.explanation}</p>
                                   {tier === 'EXPERT' && row.expert_note && (
@@ -365,7 +391,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                   )}
                                   <div className="pt-1.5 flex items-center space-x-3">
                                     <a
-                                      href={`/terms?term=${encodeURIComponent(row.name)}&metric_id=${encodeURIComponent(row.metric_id)}${instruments.length > 0 ? `&ticker=${encodeURIComponent(instruments[0].symbol)}` : ''}`}
+                                      href={`/terms?term=${encodeURIComponent(rowName)}&metric_id=${encodeURIComponent(row.metric_id)}${instruments.length > 0 ? `&ticker=${encodeURIComponent(instruments[0].symbol)}` : ''}`}
                                       className="inline-flex items-center space-x-1 text-[11px] font-semibold text-primary hover:underline font-mono"
                                       title="Open interactive explanation and worked example in chat"
                                     >

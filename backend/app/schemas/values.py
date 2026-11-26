@@ -38,6 +38,7 @@ class QualityFlag(str, Enum):
     ESTIMATED_NONE = "ESTIMATED_NONE"
     DATA_SUSPECT = "DATA_SUSPECT"
     ILLUSTRATIVE = "ILLUSTRATIVE"  # placeholder figure, not real data
+    NOT_YET_SOURCED = "NOT_YET_SOURCED"  # no verified source is connected for this metric yet
 
 
 PROVENANCE_STRENGTH_ORDER: list[ProvenanceClass] = [

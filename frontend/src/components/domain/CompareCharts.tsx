@@ -308,10 +308,15 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
     // Format A: { items: [ShareholdingItem] }
     if (Array.isArray(shareholdingData.items)) {
       shareholdingData.items.forEach((item) => {
-        const prom = toNum(item.promoter_pct?.value ?? item.promoter, 50);
-        const fii = toNum(item.fii_pct?.value ?? item.fii, 15);
-        const dii = toNum(item.dii_pct?.value ?? item.dii, 15);
-        const pub = toNum(item.public_pct?.value ?? item.public_holding, 20);
+        // Only real figures: a company with any missing part is left out, never filled with defaults
+        const raw = [
+          item.promoter_pct?.value ?? item.promoter,
+          item.fii_pct?.value ?? item.fii,
+          item.dii_pct?.value ?? item.dii,
+          item.public_pct?.value ?? item.public_holding,
+        ];
+        if (raw.some((v) => v === null || v === undefined || isNaN(toNum(v, NaN)))) return;
+        const [prom, fii, dii, pub] = raw.map((v) => toNum(v));
         const parsed = { promoter: prom, fii, dii, public: pub };
         map.set(item.instrument_id, parsed);
         map.set(item.symbol, parsed);
@@ -322,12 +327,10 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
     // Format B: { instruments: { SYMBOL: ShareholdingItem } }
     if (shareholdingData.instruments && typeof shareholdingData.instruments === 'object') {
       Object.entries(shareholdingData.instruments).forEach(([sym, sh]) => {
-        const parsed = {
-          promoter: toNum(sh.promoter, 50),
-          fii: toNum(sh.fii, 15),
-          dii: toNum(sh.dii, 15),
-          public: toNum(sh.public_holding, 20),
-        };
+        const raw = [sh.promoter, sh.fii, sh.dii, sh.public_holding];
+        if (raw.some((v) => v === null || v === undefined || isNaN(toNum(v, NaN)))) return;
+        const [promoter, fii, dii, pub] = raw.map((v) => toNum(v));
+        const parsed = { promoter, fii, dii, public: pub };
         map.set(sym, parsed);
       });
       return map;
@@ -782,7 +785,18 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
       )}
 
       {/* Main Chart or Table View */}
-      {showTableView ? (
+      {activeTab === 'shareholding' && shareholdingMap.size === 0 ? (
+        <div
+          data-testid="shareholding-not-available"
+          className="p-4 rounded border border-dashed border-border bg-surface-raised text-xs text-text-muted space-y-1"
+        >
+          <div className="font-semibold text-text">Shareholding: not available yet</div>
+          <p className="leading-relaxed">
+            {shareholdingData?.notice ||
+              "No verified shareholding source is connected yet. It will come from each company's annual report."}
+          </p>
+        </div>
+      ) : showTableView ? (
         <div className="overflow-x-auto text-xs py-2">
           {activeTab === 'prices' && (
             <table className="w-full border-collapse border border-border text-left">

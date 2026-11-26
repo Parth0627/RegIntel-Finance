@@ -114,7 +114,7 @@ def _grouped_data_gaps(
         for iid in all_ids:
             vo = row.values.get(iid)
             flags = [str(getattr(q, "value", q)) for q in (getattr(vo, "quality_flags", None) or [])]
-            if (row.metric_id, iid) in placeholder_cells:
+            if (row.metric_id, iid) in placeholder_cells or "NOT_YET_SOURCED" in flags:
                 ns_ids.append(iid)
             elif "NOT_COMPARABLE_FINANCIAL_SECTOR" in flags:
                 na_ids.append(iid)

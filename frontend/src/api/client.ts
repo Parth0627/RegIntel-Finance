@@ -593,7 +593,10 @@ export interface MetricLeader {
 
 export interface ComparisonMetricRow {
   metric_id: string;
-  name: string;
+  /** Older field; the API sends plain_label and expert_label. */
+  name?: string;
+  plain_label?: string;
+  expert_label?: string;
   category: string;
   unit: string;
   direction: 'HIGHER_FAVOURABLE' | 'LOWER_FAVOURABLE' | 'NEUTRAL';
@@ -684,6 +687,8 @@ export interface CompareShareholdingResponseData {
   items?: ShareholdingItem[];
   instruments?: Record<string, ShareholdingItem>;
   as_of?: string;
+  /** Explains why shareholding is not shown (no verified source connected yet). */
+  notice?: string | null;
 }
 
 export interface SummaryBullet {

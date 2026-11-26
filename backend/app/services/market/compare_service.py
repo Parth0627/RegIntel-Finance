@@ -20,7 +20,8 @@ from app.core.errors import BadRequestError, NotFoundError
 from app.models.entities import Entity
 from app.models.instruments import IndexMembership, Instrument, InstrumentEntityLink, SizeBucket
 from app.models.market import PriceBar, QuoteSnapshot, ShareholdingSnapshot
-from app.models.validation import Evidence
+from app.models.filings import Company, Document, DocumentVersion
+from app.models.validation import Evidence, Fact, FactEvidence
 from app.schemas.compare import (
     ComparabilityWarning,
     ComparedInstrumentHeader,
@@ -41,8 +42,10 @@ from app.services.m2_comparison.insights import check_data_plausibility
 from app.services.market.coverage import build_coverage
 from app.services.market.real_prices import (
     Series,
+    beta_vs,
     cagr,
     load_series,
+    max_drawdown,
     range_52w_position,
     volatility_1y,
     window_return,
@@ -75,6 +78,14 @@ DEMO_SOURCE = "demo-seed"
 
 # Label for metrics with no connected real data source (fundamentals, shareholding).
 ILLUSTRATIVE_SOURCE = "Illustrative (not real data)"
+NOT_AVAILABLE_SOURCE = "Not available yet"
+FILING_METRICS = {"revenue_fy", "net_profit_fy", "net_profit_margin"}
+SHAREHOLDING_NOTICE = (
+    "Shareholding is not connected yet. It will come from each company's shareholding "
+    "pattern in its annual report (as at 31 March 2026)."
+)
+INDEX_SYMBOL = "NIFTY 50"
+FILING_LABELS = {"ANNUAL_REPORT": "Annual report", "RHP": "RHP", "DRHP": "DRHP", "PROSPECTUS": "Prospectus"}
 
 
 class CompareService:
@@ -244,44 +255,148 @@ class CompareService:
                 reason=lender_exemptions[metric.metric_id],
             )
 
-        # 1. Filing-verified values: none are wired in yet. Values must never be marked
-        #    FILING_VERIFIED unless their evidence ids exist (see _guard_filing_verified).
-        #    (Hardcoded pilot values citing non-existent evidence ids were removed in fix batch 1.)
+        # 1. Figures from the company's own filing (verified facts with evidence quotes)
+        if metric.metric_id in FILING_METRICS:
+            return self._filing_metric(inst, metric, link)
 
         # 2. Price-based metrics: computed from real end-of-day bars only (never demo-seed)
         price_metric = self._real_price_metric(inst, metric)
         if price_metric is not None:
             return price_metric
 
-        # 3. Everything else has no real data source yet. Values below are placeholders,
-        #    labelled as illustrative so they are never presented as provider data.
-        sym_code = sum(ord(c) for c in inst.symbol)
-        illustrative = {
-            "market_cap": (
-                Decimal(str(100000 + (sym_code * 50)))
-                if inst.size_bucket == SizeBucket.LARGE.value
-                else Decimal(str(30000 + (sym_code * 20)))
-                if inst.size_bucket == SizeBucket.MID.value
-                else Decimal(str(5000 + (sym_code * 10)))
-                if inst.size_bucket == SizeBucket.SMALL.value
-                else Decimal(str(500 + (sym_code * 2)))
-            ),
-            "pe_trailing": Decimal(str(15 + (sym_code % 45))),
-            "debt_to_equity": Decimal(str(0.1 + ((sym_code % 15) / 10))).quantize(Decimal("0.01")),
-            "net_profit_margin": Decimal(str(6 + (sym_code % 20))).quantize(Decimal("0.1")),
-            "revenue_growth_yoy": Decimal(str(10 + (sym_code % 35))).quantize(Decimal("0.1")),
-            "promoter_holding": Decimal(str(45 + (sym_code % 30))).quantize(Decimal("0.1")),
-            "public_holding": Decimal(str(20 + (sym_code % 25))).quantize(Decimal("0.1")),
-            "dividend_yield": Decimal(str((sym_code % 40) / 10)).quantize(Decimal("0.1")),
-        }
-        value = illustrative.get(metric.metric_id, Decimal(str(10 + (sym_code % 30))).quantize(Decimal("0.1")))
+        # 3. No verified source is connected for this metric yet. Never invent a value.
+        return self._not_available(
+            metric,
+            "No verified source is connected for this metric yet. It will come from the "
+            "company's annual report once those figures are extracted.",
+        )
+
+    def _not_available(self, metric: MetricDefinition, reason: str) -> ValueObject:
         return ValueObject(
-            value=value,
+            value=None,
             unit=metric.unit,
-            source_name=ILLUSTRATIVE_SOURCE,
-            provenance_class=ProvenanceClass.SYNTHETIC,
-            quality_flags=[QualityFlag.ILLUSTRATIVE],
-            reason="Illustrative placeholder: no real data source is connected for this metric yet.",
+            source_name=NOT_AVAILABLE_SOURCE,
+            provenance_class=ProvenanceClass.DERIVED,
+            quality_flags=[QualityFlag.MISSING, QualityFlag.NOT_YET_SOURCED],
+            reason=reason,
+        )
+
+    def _filing_figures(self, link: InstrumentEntityLink | None) -> dict[str, dict]:
+        """Latest verified revenue and profit facts from the company's own filings.
+
+        Returns {"REVENUE_FROM_OPERATIONS": {...}, "PAT_NET_PROFIT": {...}} for one period,
+        preferring consolidated figures. Empty when the stock has no linked filing company."""
+        if link is None:
+            return {}
+        cache = self.__dict__.setdefault("_filing_cache", {})
+        if link.entity_id in cache:
+            return cache[link.entity_id]
+
+        entity = self.session.get(Entity, link.entity_id)
+        company = None
+        if entity is not None:
+            if entity.cin:
+                company = self.session.scalars(select(Company).where(Company.cin == entity.cin)).first()
+            if company is None:
+                company = self.session.scalars(
+                    select(Company).where(func.lower(Company.canonical_name) == (entity.canonical_name or "").lower())
+                ).first()
+        if company is None:
+            cache[link.entity_id] = {}
+            return {}
+
+        rows = self.session.execute(
+            select(Fact, Document.filing_type)
+            .join(DocumentVersion, DocumentVersion.version_id == Fact.version_id)
+            .join(Document, Document.document_id == DocumentVersion.document_id)
+            .where(
+                Fact.subject_entity_id == link.entity_id,
+                Fact.status == "ACCEPTED",
+                Fact.relation_type.in_(["REVENUE_FROM_OPERATIONS", "PAT_NET_PROFIT"]),
+                Fact.value_numeric.is_not(None),
+                Document.company_id == company.company_id,
+            )
+        ).all()
+        evidence: dict[str, list[str]] = {}
+        if rows:
+            for fid, eid in self.session.execute(
+                select(FactEvidence.fact_id, FactEvidence.evidence_id).where(
+                    FactEvidence.fact_id.in_([f.fact_id for f, _ in rows])
+                )
+            ):
+                evidence.setdefault(fid, []).append(eid)
+
+        # Group by (period, basis); keep the best-evidenced fact per relation.
+        groups: dict[tuple[str, str], dict[str, dict]] = {}
+        for fact, ftype in rows:
+            key = (fact.period or "", (fact.basis or "").lower())
+            ftype_v = ftype.value if hasattr(ftype, "value") else str(ftype)
+            item = {
+                "value": Decimal(str(fact.value_numeric)),
+                "unit": fact.unit,
+                "period": fact.period,
+                "basis": fact.basis,
+                "fact_id": fact.fact_id,
+                "evidence_ids": evidence.get(fact.fact_id, []),
+                "filing_label": FILING_LABELS.get(ftype_v, ftype_v),
+            }
+            current = groups.setdefault(key, {}).get(fact.relation_type)
+            if current is None or len(item["evidence_ids"]) > len(current["evidence_ids"]):
+                groups[key][fact.relation_type] = item
+
+        def rank(key: tuple[str, str]) -> tuple:
+            figs = groups[key]
+            return (len(figs), key[0], key[1] == "consolidated")
+
+        best = groups[max(groups, key=rank)] if groups else {}
+        cache[link.entity_id] = best
+        return best
+
+    def _filing_metric(
+        self, inst: Instrument, metric: MetricDefinition, link: InstrumentEntityLink | None
+    ) -> ValueObject:
+        figs = self._filing_figures(link)
+        if not figs:
+            return self._not_available(
+                metric,
+                "No verified filing figures for this company yet."
+                if link is not None
+                else "Not one of the companies with extracted filings yet.",
+            )
+
+        def from_fact(item: dict) -> ValueObject:
+            return ValueObject(
+                value=item["value"].quantize(Decimal("0.01")),
+                unit="INR_CRORE",
+                period=item["period"],
+                basis=(item["basis"] or "").upper() or None,
+                source_name=f"{item['filing_label']} ({item['period']}, {item['basis'] or 'basis not stated'})",
+                provenance_class=ProvenanceClass.FILING_VERIFIED,
+                evidence_ids=item["evidence_ids"],
+                quality_flags=[QualityFlag.NEGATIVE_EARNINGS] if item["value"] < 0 else [],
+            )
+
+        if metric.metric_id == "revenue_fy":
+            item = figs.get("REVENUE_FROM_OPERATIONS")
+            return from_fact(item) if item else self._not_available(metric, "Revenue not found in the filing.")
+        if metric.metric_id == "net_profit_fy":
+            item = figs.get("PAT_NET_PROFIT")
+            return from_fact(item) if item else self._not_available(metric, "Net profit not found in the filing.")
+
+        # net_profit_margin: profit after tax / revenue from operations, same period and basis
+        rev, pat = figs.get("REVENUE_FROM_OPERATIONS"), figs.get("PAT_NET_PROFIT")
+        if not rev or not pat or rev["value"] <= 0:
+            return self._not_available(metric, "Needs both revenue and net profit from the same filing period.")
+        margin = (pat["value"] / rev["value"] * Decimal("100")).quantize(Decimal("0.1"))
+        return ValueObject(
+            value=margin,
+            unit="PERCENT",
+            period=rev["period"],
+            basis=(rev["basis"] or "").upper() or None,
+            source_name=f"Calculated from {rev['filing_label']} figures ({rev['period']}): net profit / revenue",
+            provenance_class=ProvenanceClass.DERIVED,
+            input_value_ids=[rev["fact_id"], pat["fact_id"]],
+            quality_flags=[QualityFlag.NEGATIVE_EARNINGS] if margin < 0 else [],
         )
 
     def _guard_filing_verified(self, vo: ValueObject) -> ValueObject:
@@ -312,6 +427,16 @@ class CompareService:
             cache[inst.instrument_id] = load_series(self.session, [inst.instrument_id]).get(inst.instrument_id)
         return cache[inst.instrument_id]
 
+    def _beta(self, s: Series) -> Decimal | None:
+        cache = self.__dict__.setdefault("_index_series", {})
+        if "nifty" not in cache:
+            idx = self.session.scalars(select(Instrument).where(Instrument.symbol == INDEX_SYMBOL)).first()
+            cache["nifty"] = (
+                load_series(self.session, [idx.instrument_id]).get(idx.instrument_id) if idx is not None else None
+            )
+        index = cache["nifty"]
+        return beta_vs(s, index) if index is not None else None
+
     def _real_price_metric(self, inst: Instrument, metric: MetricDefinition) -> ValueObject | None:
         """Last price, returns, volatility and 52-week position from real bars; None if not a price metric."""
         calculators = {
@@ -320,6 +445,8 @@ class CompareService:
             "volatility_1y": (volatility_1y, "PERCENT", "1Y"),
             "cagr_3y": (lambda s: cagr(s, 3), "PERCENT", "3Y"),
             "range_52w_position": (range_52w_position, "PERCENT", "52W"),
+            "beta_nifty": (lambda s: self._beta(s), "RATIO", "1Y"),
+            "max_drawdown_3y": (lambda s: max_drawdown(s, 3), "PERCENT", "3Y"),
         }
         if metric.metric_id not in calculators:
             return None
@@ -724,75 +851,38 @@ class CompareService:
         )
 
     def get_compare_shareholding(self, instrument_ids: list[str]) -> CompareShareholdingResponseData:
-        """Returns latest equity ownership breakdown across compared companies."""
+        """Ownership breakdown per company. No shareholding source is connected yet, so every
+        value is returned as "Not available yet" rather than a made-up figure."""
         if len(instrument_ids) < 1 or len(instrument_ids) > 12:
             raise BadRequestError("Shareholding comparison requires between 1 and 12 instruments.")
 
         stmt = select(Instrument).where(Instrument.instrument_id.in_(instrument_ids))
         instruments = list(self.session.execute(stmt).scalars().all())
 
-        now = datetime.now(timezone.utc)
-        items: list[ShareholdingItem] = []
-
-        for inst in instruments:
-            sym_code = sum(ord(c) for c in inst.symbol)
-            promoter = Decimal(str(45 + (sym_code % 30))).quantize(Decimal("0.1"))
-            fii = Decimal(str(10 + (sym_code % 15))).quantize(Decimal("0.1"))
-            dii = Decimal(str(12 + (sym_code % 12))).quantize(Decimal("0.1"))
-            public = (Decimal("100.0") - promoter - fii - dii).quantize(Decimal("0.1"))
-            pledged = Decimal(str((sym_code % 10) / 2)).quantize(Decimal("0.1"))
-            shareholders = 150000 + (sym_code * 200)
-
-            items.append(
-                ShareholdingItem(
-                    instrument_id=inst.instrument_id,
-                    symbol=inst.symbol,
-                    name=inst.name,
-                    quarter_end="2024-09-30",
-                    promoter_pct=ValueObject(
-                        value=promoter,
-                        unit="PERCENT",
-                        period="Q2FY25",
-                        source_name="NSE Shareholding Pattern",
-                        provenance_class=ProvenanceClass.CSV_IMPORTED,
-                    ),
-                    fii_pct=ValueObject(
-                        value=fii,
-                        unit="PERCENT",
-                        period="Q2FY25",
-                        source_name="NSE Shareholding Pattern",
-                        provenance_class=ProvenanceClass.CSV_IMPORTED,
-                    ),
-                    dii_pct=ValueObject(
-                        value=dii,
-                        unit="PERCENT",
-                        period="Q2FY25",
-                        source_name="NSE Shareholding Pattern",
-                        provenance_class=ProvenanceClass.CSV_IMPORTED,
-                    ),
-                    public_pct=ValueObject(
-                        value=public,
-                        unit="PERCENT",
-                        period="Q2FY25",
-                        source_name="NSE Shareholding Pattern",
-                        provenance_class=ProvenanceClass.CSV_IMPORTED,
-                    ),
-                    pledged_pct=ValueObject(
-                        value=pledged,
-                        unit="PERCENT",
-                        period="Q2FY25",
-                        source_name="NSE Shareholding Pattern",
-                        provenance_class=ProvenanceClass.CSV_IMPORTED,
-                    ),
-                    num_shareholders=ValueObject(
-                        value=Decimal(shareholders),
-                        unit="COUNT",
-                        period="Q2FY25",
-                        source_name="NSE Shareholding Pattern",
-                        provenance_class=ProvenanceClass.CSV_IMPORTED,
-                    ),
-                )
+        def missing(unit: str) -> ValueObject:
+            return ValueObject(
+                value=None,
+                unit=unit,
+                source_name=NOT_AVAILABLE_SOURCE,
+                provenance_class=ProvenanceClass.DERIVED,
+                quality_flags=[QualityFlag.MISSING, QualityFlag.NOT_YET_SOURCED],
+                reason=SHAREHOLDING_NOTICE,
             )
 
-        return CompareShareholdingResponseData(items=items)
+        items = [
+            ShareholdingItem(
+                instrument_id=inst.instrument_id,
+                symbol=inst.symbol,
+                name=inst.name,
+                quarter_end=None,
+                promoter_pct=missing("PERCENT"),
+                fii_pct=missing("PERCENT"),
+                dii_pct=missing("PERCENT"),
+                public_pct=missing("PERCENT"),
+                pledged_pct=missing("PERCENT"),
+                num_shareholders=missing("COUNT"),
+            )
+            for inst in instruments
+        ]
+        return CompareShareholdingResponseData(items=items, notice=SHAREHOLDING_NOTICE)
 

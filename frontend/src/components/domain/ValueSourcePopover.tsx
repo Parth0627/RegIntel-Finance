@@ -13,6 +13,9 @@ export const provenanceInfo = (
   provenance: string,
   qualityFlags: string[] = []
 ): { label: string; note: string | null } => {
+  if (qualityFlags.includes('NOT_YET_SOURCED')) {
+    return { label: 'Not available yet', note: 'No verified source is connected for this yet.' };
+  }
   if (qualityFlags.includes('ILLUSTRATIVE') || provenance === 'SYNTHETIC') {
     return { label: 'Illustrative', note: 'Placeholder, not real data.' };
   }

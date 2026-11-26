@@ -38,6 +38,29 @@ const formatDecimal = (val: number | string | null | undefined, dec = 1): string
   return num.toFixed(dec);
 };
 
+const NOT_AVAILABLE_REASON =
+  "No verified source is connected for this yet. It will come from each company's annual report.";
+
+/** Shown instead of bars when none of the selected stocks has a real value. */
+const NotAvailableYet: React.FC<{ reason?: string }> = ({ reason = NOT_AVAILABLE_REASON }) => (
+  <div
+    data-testid="card-not-available"
+    className="p-3 rounded bg-surface-raised border border-dashed border-border text-xs text-text-muted space-y-1"
+  >
+    <div className="font-semibold text-text">Not available yet</div>
+    <p className="leading-relaxed">{reason}</p>
+  </div>
+);
+
+type Avail = { value: number | null; symbol: string };
+/** Values that exist, whether any exist, and a sentence naming the stocks without one. */
+const availability = <T extends Avail>(values: T[]) => {
+  const shown = values.filter((v) => v.value !== null);
+  const missing = values.filter((v) => v.value === null).map((v) => v.symbol);
+  const missingNote = shown.length && missing.length ? ` Not available yet for ${missing.join(', ')}.` : '';
+  return { shown, available: shown.length > 0, missingNote };
+};
+
 export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
   instruments,
   metricRows,
@@ -91,6 +114,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         value: num,
         quality_flags: valObj?.quality_flags || [],
         source_name: valObj?.source_name || 'Not recorded',
+        period: valObj?.period ?? null,
         provenance_class: valObj?.provenance_class ?? null,
         reason: valObj?.reason,
       };
@@ -129,7 +153,13 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       readingLine = `${top.name} is valued at ₹${formatIndianRupee(top.value)} crore versus ₹${formatIndianRupee(bot.value)} crore for ${bot.name}.`;
     }
 
-    return { values, maxVal, readingLine };
+    const av = availability(values);
+    return {
+      values,
+      maxVal,
+      ...av,
+      readingLine: av.available ? readingLine + av.missingNote : '',
+    };
   }, [instruments, metricRows, stockMap]);
 
   // ---------------------------------------------------------------------------
@@ -195,7 +225,17 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       readingLine = `${lossMaking.map((l) => l.name).join(', ')} reported negative earnings (net loss), so P/E is not meaningful.`;
     }
 
-    return { values, valid, lossMaking, minVal, maxVal, range, readingLine };
+    const av = availability(values);
+    return {
+      values,
+      valid,
+      lossMaking,
+      minVal,
+      maxVal,
+      range,
+      ...av,
+      readingLine: av.available ? readingLine + av.missingNote : '',
+    };
   }, [instruments, metricRows, stockMap]);
 
   // ---------------------------------------------------------------------------
@@ -216,7 +256,15 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       readingLine = `${top.name} retains ₹${topPaise} of every ₹100 in revenue versus ₹${botPaise} for ${bot.name}.`;
     }
 
-    return { values, maxVal, readingLine };
+    const av = availability(values);
+    const period = av.shown.find((v) => v.period)?.period;
+    const sourceNote = period ? ` (${period}, from company filings).` : '';
+    return {
+      values,
+      maxVal,
+      ...av,
+      readingLine: av.available ? readingLine.replace(/\.$/, '') + sourceNote + av.missingNote : '',
+    };
   }, [instruments, metricRows, stockMap]);
 
   // ---------------------------------------------------------------------------
@@ -229,6 +277,9 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         readingLine: 'Banks and financial institutions rely on customer deposits as operating funding liabilities rather than corporate debt.',
         values: [],
         maxVal: 1,
+        shown: [],
+        available: true,
+        missingNote: '',
       };
     }
     const values = getMetricValues('debt_to_equity');
@@ -243,7 +294,14 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       readingLine = `${top.name} carries a debt-to-equity ratio of ${formatDecimal(top.value, 2)}x versus ${formatDecimal(bot.value, 2)}x for ${bot.name}.`;
     }
 
-    return { isLender: false, values, maxVal, readingLine };
+    const av = availability(values);
+    return {
+      isLender: false,
+      values,
+      maxVal,
+      ...av,
+      readingLine: av.available ? readingLine + av.missingNote : '',
+    };
   }, [instruments, metricRows, isLenderComparison, stockMap]);
 
   // ---------------------------------------------------------------------------
@@ -283,7 +341,16 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       readingLine = `${top.name} has ${formatDecimal(top.promoter, 1)}% promoter ownership versus ${formatDecimal(bot.promoter, 1)}% for ${bot.name}.`;
     }
 
-    return { items, readingLine };
+    const shown = items.filter((i) => i.available);
+    const missing = items.filter((i) => !i.available).map((i) => i.symbol);
+    const available = shown.length > 0;
+    const missingNote = available && missing.length ? ` Not available yet for ${missing.join(', ')}.` : '';
+    return {
+      items,
+      shown,
+      available,
+      readingLine: available ? readingLine + missingNote : '',
+    };
   }, [instruments, metricRows, stockMap]);
 
   // ---------------------------------------------------------------------------
@@ -297,7 +364,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
     const items = instruments.map((inst) => {
       const vol = volVals.find((v) => v.instrument_id === inst.instrument_id)?.value;
       const beta = betaVals.find((v) => v.instrument_id === inst.instrument_id)?.value;
-      const pos = rangeVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? 50;
+      const pos = rangeVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? null;
 
       return {
         instrument_id: inst.instrument_id,
@@ -306,7 +373,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         color: stockMap.get(inst.instrument_id)?.color || currentTokens.chart.palette[0],
         volatility: vol,
         beta: beta,
-        rangePosition: Math.min(100, Math.max(0, pos)),
+        rangePosition: pos === null ? null : Math.min(100, Math.max(0, pos)),
       };
     });
 
@@ -338,7 +405,13 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       readingLine = `${top.name} offers a dividend yield of ${formatDecimal(top.value, 2)}% versus ${formatDecimal(bot.value, 2)}% for ${bot.name}.`;
     }
 
-    return { values, maxVal, readingLine };
+    const av = availability(values);
+    return {
+      values,
+      maxVal,
+      ...av,
+      readingLine: av.available ? readingLine + av.missingNote : '',
+    };
   }, [instruments, metricRows, stockMap]);
 
   return (
@@ -388,7 +461,9 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           </div>
 
           {/* Visual or Table */}
-          {tableViews['how-big'] ? (
+          {!mcapData.available ? (
+            <NotAvailableYet />
+          ) : tableViews['how-big'] ? (
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -398,7 +473,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {mcapData.values.map((v) => (
+                  {mcapData.shown.map((v) => (
                     <tr key={v.instrument_id} className="border-b border-border/50">
                       <td className="py-1 font-semibold text-text">{v.symbol}</td>
                       <td className="py-1 text-right">₹{formatIndianRupee(v.value)} Cr</td>
@@ -409,7 +484,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5 py-1">
-              {mcapData.values.map((item) => {
+              {mcapData.shown.map((item) => {
                 const widthPct = item.value && mcapData.maxVal > 0 ? (item.value / mcapData.maxVal) * 100 : 0;
                 const sizeLabel =
                   item.value && item.value > 50000
@@ -582,7 +657,9 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           </div>
 
           {/* Visual or Table */}
-          {tableViews['pe-ratio'] ? (
+          {!peData.available ? (
+            <NotAvailableYet />
+          ) : tableViews['pe-ratio'] ? (
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -593,7 +670,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {peData.values.map((v) => (
+                  {peData.shown.map((v) => (
                     <tr key={v.instrument_id} className="border-b border-border/50">
                       <td className="py-1 font-semibold text-text">{v.symbol}</td>
                       <td className="py-1 text-right font-mono">
@@ -685,7 +762,9 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           </div>
 
           {/* Visual or Table */}
-          {tableViews['net-margin'] ? (
+          {!marginData.available ? (
+            <NotAvailableYet />
+          ) : tableViews['net-margin'] ? (
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -696,7 +775,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {marginData.values.map((v) => (
+                  {marginData.shown.map((v) => (
                     <tr key={v.instrument_id} className="border-b border-border/50">
                       <td className="py-1 font-semibold text-text">{v.symbol}</td>
                       <td className="py-1 text-right font-mono">{formatDecimal(v.value, 1)}%</td>
@@ -708,7 +787,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5 py-1">
-              {marginData.values.map((item) => {
+              {marginData.shown.map((item) => {
                 const widthPct = item.value && marginData.maxVal > 0 ? (Math.max(0, item.value) / marginData.maxVal) * 100 : 0;
                 const paise = Math.round(item.value || 0);
 
@@ -785,6 +864,8 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                 Banks and NBFCs borrow money (via deposits and bonds) and lend it to earn an interest margin as their core business. Standard debt-to-equity ratios do not reflect commercial solvency for financial lenders.
               </p>
             </div>
+          ) : !debtData.available ? (
+            <NotAvailableYet />
           ) : tableViews['debt'] ? (
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
@@ -795,7 +876,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {debtData.values.map((v) => (
+                  {debtData.shown.map((v) => (
                     <tr key={v.instrument_id} className="border-b border-border/50">
                       <td className="py-1 font-semibold text-text">{v.symbol}</td>
                       <td className="py-1 text-right font-mono">{formatDecimal(v.value, 2)}x</td>
@@ -806,7 +887,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5 py-1">
-              {debtData.values.map((item) => {
+              {debtData.shown.map((item) => {
                 const widthPct = item.value && debtData.maxVal > 0 ? (item.value / debtData.maxVal) * 100 : 0;
                 return (
                   <div key={item.instrument_id} className="space-y-1">
@@ -867,7 +948,9 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           </div>
 
           {/* Visual or Table */}
-          {tableViews['ownership'] ? (
+          {!ownershipData.available ? (
+            <NotAvailableYet />
+          ) : tableViews['ownership'] ? (
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -880,7 +963,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {ownershipData.items.map((i) => (
+                  {ownershipData.shown.map((i) => (
                     <tr key={i.instrument_id} className="border-b border-border/50">
                       <td className="py-1 font-semibold text-text">{i.symbol}</td>
                       <td className="py-1 text-right font-mono">{formatDecimal(i.promoter, 1)}%</td>
@@ -894,7 +977,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5 py-1">
-              {ownershipData.items.map((item) => (
+              {ownershipData.shown.map((item) => (
                 <div key={item.instrument_id} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center space-x-1.5">
@@ -1011,14 +1094,16 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </div>
                   {/* 52-week position indicator bar */}
                   <div className="relative w-full h-2 rounded bg-surface-raised border border-border">
-                    <div
-                      className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full shadow-xs"
-                      style={{
-                        left: `${item.rangePosition}%`,
-                        backgroundColor: item.color,
-                        transform: 'translate(-50%, -50%)',
-                      }}
-                    />
+                    {item.rangePosition !== null && (
+                      <div
+                        className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full shadow-xs"
+                        style={{
+                          left: `${item.rangePosition}%`,
+                          backgroundColor: item.color,
+                          transform: 'translate(-50%, -50%)',
+                        }}
+                      />
+                    )}
                   </div>
                   <div className="flex justify-between text-[9px] text-text-subtle font-mono">
                     <span>52W Low</span>
@@ -1065,7 +1150,9 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           </div>
 
           {/* Visual or Table */}
-          {tableViews['dividends'] ? (
+          {!dividendData.available ? (
+            <NotAvailableYet />
+          ) : tableViews['dividends'] ? (
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -1075,7 +1162,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {dividendData.values.map((v) => (
+                  {dividendData.shown.map((v) => (
                     <tr key={v.instrument_id} className="border-b border-border/50">
                       <td className="py-1 font-semibold text-text">{v.symbol}</td>
                       <td className="py-1 text-right font-mono">
@@ -1088,7 +1175,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5 py-1">
-              {dividendData.values.map((item) => {
+              {dividendData.shown.map((item) => {
                 const widthPct = item.value && dividendData.maxVal > 0 ? (item.value / dividendData.maxVal) * 100 : 0;
                 const paysDividend = item.value !== null && item.value > 0;
 

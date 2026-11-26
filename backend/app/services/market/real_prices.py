@@ -110,6 +110,47 @@ def cagr(s: Series, years: int) -> Decimal | None:
     return Decimal(str(round(((last[1] / base) ** (1.0 / years) - 1.0) * 100.0, 1)))
 
 
+def beta_vs(s: Series, index: Series, sessions: int = 250) -> Decimal | None:
+    """Beta of daily simple returns against an index over the last `sessions` common days."""
+    idx = {d: c for d, c, _ in index.points}
+    common = [(d, c, idx[d]) for d, c, _ in s.points if d in idx][-(sessions + 1):]
+    if len(common) < 61:
+        return None
+    rs, ri = [], []
+    for (_, c0, i0), (_, c1, i1) in zip(common, common[1:]):
+        if c0 > 0 and i0 > 0:
+            rs.append(c1 / c0 - 1.0)
+            ri.append(i1 / i0 - 1.0)
+    if len(ri) < 60:
+        return None
+    mi, ms = sum(ri) / len(ri), sum(rs) / len(rs)
+    var = sum((x - mi) ** 2 for x in ri)
+    if var <= 0:
+        return None
+    cov = sum((a - ms) * (b - mi) for a, b in zip(rs, ri))
+    return Decimal(str(round(cov / var, 2)))
+
+
+def max_drawdown(s: Series, years: int = 3) -> Decimal | None:
+    """Largest peak-to-trough fall in percent (a positive number) over the last `years`.
+
+    None when the stored history does not reach back that far (e.g. a recent listing)."""
+    last = s.last
+    if last is None:
+        return None
+    start = last[0] - timedelta(days=365 * years)
+    if s.points[0][0] > start + timedelta(days=10):
+        return None
+    peak, worst = 0.0, 0.0
+    for d, c, _ in s.points:
+        if d < start:
+            continue
+        peak = max(peak, c)
+        if peak > 0:
+            worst = max(worst, (peak - c) / peak)
+    return Decimal(str(round(worst * 100.0, 1)))
+
+
 def range_52w_position(s: Series) -> Decimal | None:
     last = s.last
     if last is None:
