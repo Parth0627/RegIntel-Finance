@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, Clock, UploadCloud, RefreshCw } from 'lucide-react';
 import { apiClient, IngestionRequestResponse } from '../../api/client';
+import { ADMIN_TOKEN } from '../../api/adminAuth'
 
 interface AdminRequestsPageProps {
   onNavigate?: (path: string) => void;
 }
 
 export const AdminRequestsPage: React.FC<AdminRequestsPageProps> = ({ onNavigate }) => {
-  const [adminToken] = useState('regintel_admin_secret_token_2026');
+  const [adminToken] = useState(ADMIN_TOKEN);
   const [requests, setRequests] = useState<IngestionRequestResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

@@ -527,6 +527,7 @@ class PublicFactsRepository:
                 {
                     "company_id": comp.company_id,
                     "canonical_name": comp.canonical_name,
+                    "is_active": bool(getattr(comp, "is_active", True)),
                     "sector_group": group_for_registry(comp.sector_group, comp.sector, comp.canonical_name),
                     "cin": comp.cin,
                     "isin": comp.isin,

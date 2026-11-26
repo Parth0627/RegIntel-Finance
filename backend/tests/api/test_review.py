@@ -13,6 +13,7 @@ from app.repositories.entity_repository import EntityRepository
 from app.repositories.review_repository import ReviewRepository
 from app.repositories.validation_repository import ValidationRepository
 from app.schemas.review import EditedFactFields, ReviewDecisionRequest
+from app.core.config import get_settings
 from app.services.m1_review.review_service import ReviewService
 
 
@@ -382,8 +383,12 @@ async def test_review_api_endpoints(
     """Verifies GET /v1/review/items and GET /v1/review/items/{id} REST API responses."""
     item: ReviewItem = sample_review_setup["review_item"]
 
+    # 0. The review queue is admin-only
+    assert (await async_client.get("/v1/review/items")).status_code == 401
+    headers = {"Authorization": f"Bearer {get_settings().ADMIN_TOKEN}"}
+
     # 1. List queue items
-    res = await async_client.get("/v1/review/items")
+    res = await async_client.get("/v1/review/items", headers=headers)
     assert res.status_code == 200
     envelope = res.json()
     assert envelope["status"] == "ok"
@@ -391,7 +396,7 @@ async def test_review_api_endpoints(
     assert len(envelope["data"]["items"]) >= 1
 
     # 2. Get item detail
-    detail_res = await async_client.get(f"/v1/review/items/{item.review_id}")
+    detail_res = await async_client.get(f"/v1/review/items/{item.review_id}", headers=headers)
     assert detail_res.status_code == 200
     detail_env = detail_res.json()
     assert detail_env["status"] == "ok"

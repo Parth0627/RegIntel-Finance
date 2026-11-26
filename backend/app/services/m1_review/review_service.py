@@ -6,7 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
-from app.models.entities import EntityStatus, ResolutionDecision, ResolutionStatus
+from app.models.entities import Entity, EntityStatus, ResolutionDecision, ResolutionStatus
+from app.models.filings import Company
 from app.models.review import ReviewAction, ReviewItem, ReviewItemType, ReviewStatus
 from app.models.validation import Fact, FactStatus
 from app.repositories.entity_repository import EntityRepository
@@ -51,6 +52,62 @@ class ReviewService:
         self.val_repo = ValidationRepository(session)
         self.entity_repo = EntityRepository(session)
 
+    async def _display_fields(
+        self, items: list[ReviewItem]
+    ) -> tuple[dict[str, str], dict[str, str]]:
+        """Company names and a one-line description of each fact, for the queue table."""
+        company_ids = {it.company_id for it in items if it.company_id}
+        fact_ids = [it.fact_id for it in items if it.fact_id]
+        companies: dict[str, str] = {}
+        if company_ids:
+            rows = await self.session.execute(
+                select(Company.company_id, Company.canonical_name).where(
+                    Company.company_id.in_(company_ids)
+                )
+            )
+            companies = dict(rows.all())
+        facts: dict[str, Fact] = {}
+        if fact_ids:
+            facts = {
+                f.fact_id: f
+                for f in (
+                    await self.session.execute(select(Fact).where(Fact.fact_id.in_(fact_ids)))
+                ).scalars()
+            }
+        entity_ids = {
+            e for f in facts.values() for e in (f.subject_entity_id, f.object_entity_id) if e
+        }
+        names: dict[str, str] = {}
+        if entity_ids:
+            rows = await self.session.execute(
+                select(Entity.entity_id, Entity.canonical_name).where(
+                    Entity.entity_id.in_(entity_ids)
+                )
+            )
+            names = dict(rows.all())
+
+        headlines: dict[str, str] = {}
+        for it in items:
+            f = facts.get(it.fact_id or "")
+            if f is None:
+                if it.item_type == ReviewItemType.ENTITY_MATCH:
+                    headlines[it.review_id] = "Entity match to confirm"
+                elif it.item_type == ReviewItemType.CONFLICT:
+                    headlines[it.review_id] = "Conflicting values between filing versions"
+                continue
+            relation = f.relation_type.replace("_", " ").lower()
+            if f.value_numeric is not None:
+                unit = f" {f.unit}" if f.unit else ""
+                period = f" ({f.period})" if f.period else ""
+                headlines[it.review_id] = (
+                    f"{relation.capitalize()}{period}: {f.value_numeric:,.2f}{unit}"
+                )
+            else:
+                subj = names.get(f.subject_entity_id or "", "?")
+                obj = names.get(f.object_entity_id or "", "?")
+                headlines[it.review_id] = f"{subj} — {relation} — {obj}"
+        return companies, headlines
+
     async def list_items(
         self,
         status: ReviewStatus | None = None,
@@ -73,8 +130,11 @@ class ReviewService:
         if total > 0:
             progress = round((resolved_count / total) * 100, 1)
 
+        company_names, headlines = await self._display_fields(items)
         summaries = [
             ReviewItemSummary(
+                company_name=company_names.get(it.company_id or ""),
+                headline=headlines.get(it.review_id),
                 review_id=it.review_id,
                 item_type=it.item_type,
                 fact_id=it.fact_id,

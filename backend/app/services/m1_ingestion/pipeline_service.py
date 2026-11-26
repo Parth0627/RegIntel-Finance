@@ -1,8 +1,9 @@
 """Unified Ingestion Pipeline Orchestrator for administrative and batch execution."""
 
-import io
 import logging
+import tempfile
 import time
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, select
@@ -104,10 +105,18 @@ class IngestionPipelineService:
             }
         else:
             try:
+                # The parser reads a file path, so the uploaded bytes go to a temporary file
                 parsing_service = ParsingService()
-                parsed_pages = parsing_service.parse_document(io.BytesIO(content))
+                with tempfile.TemporaryDirectory() as tmp:
+                    pdf_path = Path(tmp) / "upload.pdf"
+                    pdf_path.write_bytes(content)
+                    parsed_pages, blocks, tables, cells = parsing_service.parse_document(
+                        pdf_path, version_id
+                    )
                 parsing_repo = ParsingRepository(self.session)
-                await parsing_repo.save_parsed_document(version_id, parsed_pages)
+                await parsing_repo.save_parsed_document(
+                    version_id, parsed_pages, blocks, tables, cells
+                )
 
                 # Update version status
                 ver_stmt = select(DocumentVersion).where(DocumentVersion.version_id == version_id)

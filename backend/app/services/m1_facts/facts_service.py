@@ -103,7 +103,7 @@ class FactsService:
         )
 
     async def get_admin_coverage(self) -> AdminCoverageResponse:
-        """Retrieves administrative coverage matrix across all 20 companies and pending ingestion requests."""
+        """Coverage matrix for every registered company (hidden ones too) and ingestion requests."""
         company_rows, requests = await self.repo.get_admin_coverage_data()
         comp_items = [AdminCompanyCoverageItem(**r) for r in company_rows]
         req_items = [

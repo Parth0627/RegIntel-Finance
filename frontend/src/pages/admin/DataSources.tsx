@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Database, Play, RefreshCw, AlertTriangle } from 'lucide-react';
 import { apiClient, MarketDataStatus, ProviderRunRecord } from '../../api/client';
+import { ADMIN_TOKEN } from '../../api/adminAuth';
 
 /**
  * Admin: market data sources. Shows provider health, recent refresh runs and a
@@ -14,7 +15,7 @@ const STATE_DOT: Record<string, string> = {
 };
 
 export const AdminDataSourcesPage: React.FC = () => {
-  const [adminToken, setAdminToken] = useState('');
+  const [adminToken, setAdminToken] = useState(ADMIN_TOKEN);
   const [status, setStatus] = useState<MarketDataStatus | null>(null);
   const [runs, setRuns] = useState<ProviderRunRecord[] | null>(null);
   const [running, setRunning] = useState(false);

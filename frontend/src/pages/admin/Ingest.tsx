@@ -9,6 +9,7 @@ import {
   Lock,
 } from 'lucide-react'
 import { apiClient, CompanySearchItem } from '../../api/client'
+import { ADMIN_TOKEN } from '../../api/adminAuth'
 
 const STAGES = [
   { key: 'register', label: '1. Register Document', desc: 'SHA-256 hash & metadata' },
@@ -20,7 +21,7 @@ const STAGES = [
 ]
 
 export const AdminIngestPage: React.FC = () => {
-  const [adminToken, setAdminToken] = useState('regintel_admin_secret_token_2026')
+  const [adminToken, setAdminToken] = useState(ADMIN_TOKEN)
   const [companies, setCompanies] = useState<CompanySearchItem[]>([])
   const [selectedCompanyId, setSelectedCompanyId] = useState('')
   const [filingType, setFilingType] = useState('DRHP')

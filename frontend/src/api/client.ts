@@ -1,3 +1,4 @@
+import { ADMIN_TOKEN } from './adminAuth';
 /**
  * RegIntel Finance - M1 Typed Public API Client
  * Generated from backend OpenAPI schema for M2, M3, and M4 consumption.
@@ -76,11 +77,13 @@ export interface IngestionRequestResponse {
 export interface AdminCompanyCoverageItem {
   company_id: string;
   canonical_name: string;
+  /** False when the company is hidden from customer pages */
+  is_active?: boolean;
   cin?: string | null;
   sector_group?: string | null;
   coverage_state: string;
   pipeline_stage: string;
-  filing_count: number;
+  filings_count: number;
   candidate_count: number;
   accepted_count: number;
   needs_review_count: number;
@@ -268,7 +271,7 @@ export class RegIntelApiClient {
   /**
    * Admin coverage matrix of all registered companies.
    */
-  async getAdminCoverage(adminToken: string = 'regintel_admin_secret_token_2026'): Promise<ResponseEnvelope<AdminCoverageResponse>> {
+  async getAdminCoverage(adminToken: string = ADMIN_TOKEN): Promise<ResponseEnvelope<AdminCoverageResponse>> {
     return this.request<AdminCoverageResponse>('/admin/coverage', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
@@ -277,7 +280,7 @@ export class RegIntelApiClient {
   /**
    * Admin list of ingestion requests.
    */
-  async getAdminIngestionRequests(adminToken: string = 'regintel_admin_secret_token_2026'): Promise<ResponseEnvelope<IngestionRequestResponse[]>> {
+  async getAdminIngestionRequests(adminToken: string = ADMIN_TOKEN): Promise<ResponseEnvelope<IngestionRequestResponse[]>> {
     return this.request<IngestionRequestResponse[]>('/admin/ingestion-requests', {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
@@ -286,7 +289,7 @@ export class RegIntelApiClient {
   /**
    * Admin filing upload & pipeline execution.
    */
-  async submitAdminIngest(formData: FormData, adminToken: string = 'regintel_admin_secret_token_2026'): Promise<ResponseEnvelope<any>> {
+  async submitAdminIngest(formData: FormData, adminToken: string = ADMIN_TOKEN): Promise<ResponseEnvelope<any>> {
     const url = `${this.baseUrl}/admin/ingest`;
     const res = await fetch(url, {
       method: 'POST',

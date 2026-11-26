@@ -6,9 +6,10 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import { apiClient, AdminCompanyCoverageItem, IngestionRequestResponse } from '../../api/client'
+import { ADMIN_TOKEN } from '../../api/adminAuth'
 
 export const AdminCoveragePage: React.FC = () => {
-  const [adminToken, setAdminToken] = useState('regintel_admin_secret_token_2026')
+  const [adminToken, setAdminToken] = useState(ADMIN_TOKEN)
   const [coverageData, setCoverageData] = useState<AdminCompanyCoverageItem[]>([])
   const [ingestionRequests, setIngestionRequests] = useState<IngestionRequestResponse[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -66,7 +67,7 @@ export const AdminCoveragePage: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-text-muted mt-1">
-            Real-time pipeline intake, validation status, and user-initiated ingestion requests across all 20 registered companies.
+            Pipeline stage, review status and customer ingestion requests for every registered company, including those hidden from customers.
           </p>
         </div>
 
@@ -104,7 +105,11 @@ export const AdminCoveragePage: React.FC = () => {
       <div className="bg-surface-raised rounded border border-border shadow-2xs overflow-hidden">
         <div className="px-5 py-3 border-b border-border bg-surface flex items-center justify-between">
           <span className="text-xs font-bold text-text uppercase tracking-wider">
-            All 20 Registered Companies ({coverageData.length})
+            Registered companies ({coverageData.length})
+          </span>
+          <span className="text-[13px] text-text-muted" data-testid="coverage-visibility-counts">
+            {coverageData.filter((c) => c.is_active !== false).length} shown to customers ·{' '}
+            {coverageData.filter((c) => c.is_active === false).length} hidden
           </span>
           <span className="text-[13px] text-text-muted">
             Source: <code className="font-mono">data/registry/companies.yaml</code>
@@ -130,7 +135,18 @@ export const AdminCoveragePage: React.FC = () => {
               {coverageData.map((c) => (
                 <tr key={c.company_id} className="hover:bg-surface/70 transition-colors">
                   <td className="px-4 py-3 font-semibold text-text">
-                    <div>{c.canonical_name}</div>
+                    <div className="flex items-center gap-2">
+                      <span>{c.canonical_name}</span>
+                      {c.is_active === false && (
+                        <span
+                          className="px-1.5 py-0.5 rounded text-[13px] font-normal border border-border bg-surface text-text-muted"
+                          title="Not shown on customer pages (outside the 33-company demo set)"
+                          data-testid="hidden-badge"
+                        >
+                          Hidden from customers
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[13px] text-text-muted font-mono font-normal">
                       CIN: {c.cin || 'null (unverified)'}
                     </div>
@@ -148,7 +164,7 @@ export const AdminCoveragePage: React.FC = () => {
                   <td className="px-3 py-3 font-mono text-[13px] text-text-muted capitalize">
                     {c.pipeline_stage.toLowerCase()}
                   </td>
-                  <td className="px-3 py-3 text-right font-mono">{c.filing_count}</td>
+                  <td className="px-3 py-3 text-right font-mono">{c.filings_count}</td>
                   <td className="px-3 py-3 text-right font-mono">{c.candidate_count}</td>
                   <td className="px-3 py-3 text-right font-mono font-semibold text-primary">{c.accepted_count}</td>
                   <td className="px-3 py-3 text-right font-mono font-semibold text-warning">{c.needs_review_count}</td>

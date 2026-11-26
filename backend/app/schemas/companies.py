@@ -97,6 +97,8 @@ class AdminCompanyCoverageItem(BaseModel):
 
     company_id: str
     canonical_name: str
+    # False for companies hidden from customer pages (outside the 33-company demo set)
+    is_active: bool = True
     sector_group: str | None = None
     cin: str | None = None
     isin: str | None = None

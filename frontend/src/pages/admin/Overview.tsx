@@ -10,13 +10,14 @@ import {
   Users as UsersIcon,
 } from 'lucide-react';
 import { apiClient, AdminCompanyCoverageItem, IngestionRequestResponse } from '../../api/client';
+import { ADMIN_TOKEN, adminAuthHeaders } from '../../api/adminAuth'
 
 interface AdminOverviewProps {
   onNavigate: (path: string) => void;
 }
 
 export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) => {
-  const [adminToken] = useState('regintel_admin_secret_token_2026');
+  const [adminToken] = useState(ADMIN_TOKEN);
   const [reviewCount, setReviewCount] = useState<number>(0);
   const [companies, setCompanies] = useState<AdminCompanyCoverageItem[]>([]);
   const [requests, setRequests] = useState<IngestionRequestResponse[]>([]);
@@ -30,7 +31,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
         const [covRes, reqRes, reviewRes, healthRes] = await Promise.allSettled([
           apiClient.getAdminCoverage(adminToken),
           apiClient.getAdminIngestionRequests(adminToken),
-          fetch('/v1/review/items?page=1&size=1').then((r) => r.json()),
+          fetch('/v1/review/items?limit=1', { headers: adminAuthHeaders() }).then((r) => r.json()),
           fetch('/v1/health').then((r) => r.json()),
         ]);
 
@@ -164,12 +165,21 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
               <Activity className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-lg font-bold font-mono uppercase text-success flex items-center space-x-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-success" />
+          <div
+            className={`text-lg font-bold font-mono uppercase flex items-center space-x-1.5 ${
+              healthStatus === 'ok' ? 'text-success' : healthStatus === 'error' ? 'text-danger' : 'text-warning'
+            }`}
+            data-testid="overview-health"
+          >
+            <span
+              className={`w-2.5 h-2.5 rounded-full ${
+                healthStatus === 'ok' ? 'bg-success' : healthStatus === 'error' ? 'bg-danger' : 'bg-warning'
+              }`}
+            />
             <span>{isLoading ? '...' : healthStatus}</span>
           </div>
           <div className="text-[13px] text-text-muted mt-1.5 flex items-center justify-between">
-            <span>PostgreSQL & SQLite operational</span>
+            <span>Database, company graph and prices</span>
             <ArrowRight className="w-3 h-3 text-text-subtle group-hover:text-primary transition-colors" />
           </div>
         </div>
@@ -185,7 +195,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
                 Registry Coverage Status
               </h2>
               <p className="text-[13px] text-text-muted mt-0.5">
-                Current processing status across all 20 canonical registry companies.
+                Current processing status for every registered company.
               </p>
             </div>
             <button

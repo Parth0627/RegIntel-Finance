@@ -143,3 +143,24 @@ viewport. Financial Terms sits in a bordered card.
   - `m3_9_terms_chat.spec.ts` now finds term cards by test id; its old `div.grid > div` matched
     the UI-2c top bar.
 - **Screenshots:** `docs/screenshots/ui-2d/`.
+
+## Admin console status (2026-11-27)
+
+All 12 admin pages load with no failed API calls. What was fixed:
+
+- **Admin token.** Every admin call now takes the token from `frontend/src/api/adminAuth.ts`
+  (`VITE_ADMIN_TOKEN`, else the backend's development default). The Glossary, Unknown terms,
+  Chatbot feedback and Chatbot usage pages sent none and failed with 401.
+- **Review queue.** `/v1/review/*` now requires the admin token; it had no check. Rows show the
+  fact in words ("Swiggy Limited — subsidiary of — …") and the company, not a raw ID.
+- **System health.** `/v1/health` reports the real stack: SQLite, the in-memory company graph,
+  price freshness, and whether LLM calls are on or off. It no longer checks Postgres, Redis or
+  Neo4j, which this app does not use.
+- **Coverage.** The Filings column was blank (field name mismatch). Companies hidden from
+  customers carry a badge, and the header shows real counts instead of "20".
+- **Ingest.** The pipeline failed at the parse stage (outdated call to `ParsingService`).
+  Re-uploading a file already stored for the company is now recognised as a duplicate under
+  any document title.
+
+**Not done yet:** Users is still a placeholder until the user database and JWT sign-in.
+Admin sign-in is demo-only, handled in the browser.
