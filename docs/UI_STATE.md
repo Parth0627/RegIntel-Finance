@@ -137,7 +137,7 @@ viewport. Financial Terms sits in a bordered card.
     (for example "21.8% of your money is in Oil, gas and coal (RELIANCE)") plus uninvested cash.
     The old labels were empty because the API field is `asset_name`, not `symbol`.
   - Goals & Stress and Report tabs removed. `ExtrasTab.tsx` and its widgets are unused but not
-    deleted; the header's Printable Report button stays.
+    deleted. The header's Printable Report button was removed as well.
 - **Tests:**
   - `markets-browse-peers.spec.ts` updated for the 33-only list.
   - `m3_9_terms_chat.spec.ts` now finds term cards by test id; its old `div.grid > div` matched

@@ -10,7 +10,6 @@ import {
   FileSpreadsheet,
   FileCode,
   Info,
-  Printer,
 } from 'lucide-react';
 import { Portfolio, PortfolioAnalytics, portfolioApi } from '../../api/portfolioApi';
 
@@ -54,20 +53,6 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
     }
   };
 
-  const handleTeacherPrint = async () => {
-    if (!selectedPortfolio || isExporting) return;
-    setIsExporting(true);
-    setExportNotice('Opening printable Teacher / Self-Review Report...');
-    try {
-      await portfolioApi.openTeacherReportHtml(selectedPortfolio.portfolio_id, sessionId);
-      setTimeout(() => setExportNotice(null), 3000);
-    } catch (err: any) {
-      setExportNotice(`Print report failed: ${err?.message || 'Error opening report'}`);
-      setTimeout(() => setExportNotice(null), 4000);
-    } finally {
-      setIsExporting(false);
-    }
-  };
 
   const startingCash = Number(selectedPortfolio?.starting_cash || 1000000.0);
   const currentCash = Number(selectedPortfolio?.cash ?? startingCash);
@@ -177,16 +162,6 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 text-primary" />
                 <span>Ledger JSON</span>
-              </button>
-              <div className="w-[1px] h-4 bg-border" />
-              <button
-                onClick={handleTeacherPrint}
-                disabled={!selectedPortfolio || isExporting}
-                className="px-2.5 py-1.5 rounded text-text font-medium text-xs hover:bg-surface transition-colors flex items-center space-x-1 disabled:opacity-50"
-                title="Open clean printable summary for teacher or self-review with decision journal and disclaimers"
-              >
-                <Printer className="w-3.5 h-3.5 text-primary" />
-                <span>Printable Report</span>
               </button>
             </div>
           </div>
