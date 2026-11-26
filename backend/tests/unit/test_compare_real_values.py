@@ -12,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.db.base import Base
 from app.models.entities import Entity, EntityStatus, EntityType
+from app.models.extraction import ExtractionRun, ExtractionRunStatus
 from app.models.filings import Company, Document, DocumentVersion, DocumentVersionStatus, FilingType
 from app.models.instruments import Instrument, InstrumentEntityLink
 from app.models.market import PriceBar
@@ -90,12 +91,14 @@ def session():
                  created_at=NOW),
         Evidence(evidence_id="ev-pat", version_id="v-1", page=211, quote="Profit for the year 1,274.38",
                  created_at=NOW),
+        ExtractionRun(run_id="run-1", version_id="v-1", model_id="annual_report_import", prompt_version="v1",
+                      status=ExtractionRunStatus.COMPLETED, started_at=NOW),
     ])
     for fid, rel, val, ev in [("f-rev", "REVENUE_FROM_OPERATIONS", "11398.33", "ev-rev"),
                               ("f-pat", "PAT_NET_PROFIT", "1274.38", "ev-pat")]:
         s.add(Fact(fact_id=fid, subject_entity_id="e-waa", relation_type=rel, value_numeric=Decimal(val),
                    unit="INR Crore", period="FY2024", basis="consolidated", status=FactStatus.ACCEPTED,
-                   version_id="v-1", fact_key=fid, created_at=NOW, updated_at=NOW))
+                   version_id="v-1", fact_key=fid, extraction_run_id="run-1", created_at=NOW, updated_at=NOW))
         s.add(FactEvidence(fact_id=fid, evidence_id=ev))
     days = weekdays(300)
     for i, d in enumerate(days):
@@ -144,6 +147,17 @@ def test_filing_figures_are_verified_with_evidence(session):
     assert rev.period == "FY2024" and rev.source_name.startswith("DRHP")
     pat = rows["net_profit_fy"].values["i-waa"]
     assert pat.value == Decimal("1274.38") and pat.evidence_ids == ["ev-pat"]
+
+
+def test_facts_without_a_recorded_import_run_are_labelled_page_not_checked(session):
+    # Like the original seeded offer-document facts: no extraction run behind them
+    session.query(Fact).update({Fact.extraction_run_id: None})
+    session.commit()
+    rev = compare(session)["revenue_fy"].values["i-waa"]
+    assert rev.value == Decimal("11398.33")
+    assert rev.provenance_class == ProvenanceClass.CSV_IMPORTED
+    assert rev.evidence_ids == []
+    assert "page not checked" in rev.source_name
 
 
 def test_net_margin_is_calculated_from_the_filing_figures(session):

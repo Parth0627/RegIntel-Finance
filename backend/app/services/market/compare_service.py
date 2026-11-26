@@ -20,6 +20,7 @@ from app.core.errors import BadRequestError, NotFoundError
 from app.models.entities import Entity
 from app.models.instruments import IndexMembership, Instrument, InstrumentEntityLink, SizeBucket
 from app.models.market import PriceBar, QuoteSnapshot, ShareholdingSnapshot
+from app.models.extraction import ExtractionRun
 from app.models.filings import Company, Document, DocumentVersion
 from app.models.validation import Evidence, Fact, FactEvidence
 from app.schemas.compare import (
@@ -79,7 +80,20 @@ DEMO_SOURCE = "demo-seed"
 # Label for metrics with no connected real data source (fundamentals, shareholding).
 ILLUSTRATIVE_SOURCE = "Illustrative (not real data)"
 NOT_AVAILABLE_SOURCE = "Not available yet"
-FILING_METRICS = {"revenue_fy", "net_profit_fy", "net_profit_margin"}
+FILING_METRICS = {
+    "revenue_fy", "net_profit_fy", "net_profit_margin", "revenue_growth_yoy", "roe", "debt_to_equity",
+    "pe_trailing", "market_cap", "dividend_yield", "promoter_holding", "fii_holding", "dii_holding",
+    "public_holding", "promoter_pledged", "gross_npa", "net_npa", "capital_adequacy", "casa_ratio",
+    "net_interest_margin",
+}
+# Fact relation types read from a company's own filings (amounts in INR crore, EPS/DPS in INR,
+# shares as a count, ratios in percent).
+FILING_RELATIONS = {
+    "REVENUE_FROM_OPERATIONS", "PAT_NET_PROFIT", "EPS_BASIC", "TOTAL_EQUITY", "TOTAL_BORROWINGS",
+    "DIVIDEND_PER_SHARE", "SHARES_OUTSTANDING", "PROMOTER_HOLDING_PCT", "FII_HOLDING_PCT",
+    "DII_HOLDING_PCT", "PUBLIC_HOLDING_PCT", "PROMOTER_PLEDGED_PCT", "GROSS_NPA_PCT", "NET_NPA_PCT",
+    "CAPITAL_ADEQUACY_PCT", "CASA_PCT", "NET_INTEREST_MARGIN_PCT",
+}
 SHAREHOLDING_NOTICE = (
     "Shareholding is not connected yet. It will come from each company's shareholding "
     "pattern in its annual report (as at 31 March 2026)."
@@ -281,11 +295,13 @@ class CompareService:
             reason=reason,
         )
 
-    def _filing_figures(self, link: InstrumentEntityLink | None) -> dict[str, dict]:
-        """Latest verified revenue and profit facts from the company's own filings.
+    def _filing_figures(self, link: InstrumentEntityLink | None) -> dict[str, dict[str, dict]]:
+        """Facts about the linked company from its own filings, grouped by period.
 
-        Returns {"REVENUE_FROM_OPERATIONS": {...}, "PAT_NET_PROFIT": {...}} for one period,
-        preferring consolidated figures. Empty when the stock has no linked filing company."""
+        Returns {period: {relation_type: item}}. Within a period the consolidated figure is
+        preferred, then the best-evidenced one. Each item says whether it is page-verified:
+        imported by a recorded extraction run that matched the value on the cited PDF page.
+        Facts without such a run (e.g. the original seeded offer-document facts) are not."""
         if link is None:
             return {}
         cache = self.__dict__.setdefault("_filing_cache", {})
@@ -312,12 +328,18 @@ class CompareService:
             .where(
                 Fact.subject_entity_id == link.entity_id,
                 Fact.status == "ACCEPTED",
-                Fact.relation_type.in_(["REVENUE_FROM_OPERATIONS", "PAT_NET_PROFIT"]),
+                Fact.relation_type.in_(list(FILING_RELATIONS)),
                 Fact.value_numeric.is_not(None),
                 Document.company_id == company.company_id,
             )
         ).all()
         evidence: dict[str, list[str]] = {}
+        run_ids = {f.extraction_run_id for f, _ in rows if f.extraction_run_id}
+        verified_runs = (
+            set(self.session.scalars(select(ExtractionRun.run_id).where(ExtractionRun.run_id.in_(run_ids))))
+            if run_ids
+            else set()
+        )
         if rows:
             for fid, eid in self.session.execute(
                 select(FactEvidence.fact_id, FactEvidence.evidence_id).where(
@@ -326,78 +348,199 @@ class CompareService:
             ):
                 evidence.setdefault(fid, []).append(eid)
 
-        # Group by (period, basis); keep the best-evidenced fact per relation.
-        groups: dict[tuple[str, str], dict[str, dict]] = {}
+        periods: dict[str, dict[str, dict]] = {}
         for fact, ftype in rows:
-            key = (fact.period or "", (fact.basis or "").lower())
             ftype_v = ftype.value if hasattr(ftype, "value") else str(ftype)
             item = {
                 "value": Decimal(str(fact.value_numeric)),
                 "unit": fact.unit,
                 "period": fact.period,
-                "basis": fact.basis,
+                "basis": (fact.basis or "").lower(),
                 "fact_id": fact.fact_id,
                 "evidence_ids": evidence.get(fact.fact_id, []),
                 "filing_label": FILING_LABELS.get(ftype_v, ftype_v),
+                "verified": bool(fact.extraction_run_id and fact.extraction_run_id in verified_runs),
             }
-            current = groups.setdefault(key, {}).get(fact.relation_type)
-            if current is None or len(item["evidence_ids"]) > len(current["evidence_ids"]):
-                groups[key][fact.relation_type] = item
+            current = periods.setdefault(fact.period or "", {}).get(fact.relation_type)
 
-        def rank(key: tuple[str, str]) -> tuple:
-            figs = groups[key]
-            return (len(figs), key[0], key[1] == "consolidated")
+            def rank(it: dict) -> tuple:
+                return (it["verified"], it["basis"] == "consolidated", len(it["evidence_ids"]))
 
-        best = groups[max(groups, key=rank)] if groups else {}
-        cache[link.entity_id] = best
-        return best
+            if current is None or rank(item) > rank(current):
+                periods[fact.period or ""][fact.relation_type] = item
+
+        cache[link.entity_id] = periods
+        return periods
+
+    @staticmethod
+    def _latest_period(periods: dict[str, dict[str, dict]], relation: str | None = None) -> str | None:
+        """Latest period that has the relation (or any figure), e.g. FY2026 before FY2024."""
+        keys = [k for k, figs in periods.items() if k and (relation is None or relation in figs)]
+        return max(keys) if keys else None
+
+    def _fact_value(self, item: dict, unit: str) -> ValueObject:
+        """A figure as reported. Page-verified facts carry their evidence; others are labelled."""
+        flags = [QualityFlag.NEGATIVE_EARNINGS] if item["value"] < 0 and unit == "INR_CRORE" else []
+        value = item["value"].quantize(Decimal("0.01"))
+        basis = item["basis"].upper() or None
+        if item["verified"]:
+            return ValueObject(
+                value=value,
+                unit=unit,
+                period=item["period"],
+                basis=basis,
+                source_name=f"{item['filing_label']} ({item['period']}, {item['basis'] or 'basis not stated'})",
+                provenance_class=ProvenanceClass.FILING_VERIFIED,
+                evidence_ids=item["evidence_ids"],
+                quality_flags=flags,
+            )
+        return ValueObject(
+            value=value,
+            unit=unit,
+            period=item["period"],
+            basis=basis,
+            source_name=f"From {item['filing_label']} ({item['period']}): figure typed from the document, page not checked",
+            provenance_class=ProvenanceClass.CSV_IMPORTED,
+            quality_flags=flags,
+            reason="This figure was entered from the offer document; its page has not been checked against the PDF.",
+        )
+
+    def _derived(
+        self,
+        value: Decimal,
+        unit: str,
+        period: str | None,
+        source: str,
+        inputs: list[dict],
+        places: str = "0.01",
+        flags: list[QualityFlag] | None = None,
+    ) -> ValueObject:
+        return ValueObject(
+            value=value.quantize(Decimal(places)),
+            unit=unit,
+            period=period,
+            source_name=source,
+            provenance_class=ProvenanceClass.DERIVED,
+            input_value_ids=[i["fact_id"] for i in inputs],
+            quality_flags=flags or [],
+        )
 
     def _filing_metric(
         self, inst: Instrument, metric: MetricDefinition, link: InstrumentEntityLink | None
     ) -> ValueObject:
-        figs = self._filing_figures(link)
-        if not figs:
+        periods = self._filing_figures(link)
+        if not periods:
             return self._not_available(
                 metric,
-                "No verified filing figures for this company yet."
+                "No filing figures for this company yet."
                 if link is not None
                 else "Not one of the companies with extracted filings yet.",
             )
+        mid = metric.metric_id
+        missing = lambda why: self._not_available(metric, why)  # noqa: E731
 
-        def from_fact(item: dict) -> ValueObject:
-            return ValueObject(
-                value=item["value"].quantize(Decimal("0.01")),
-                unit="INR_CRORE",
-                period=item["period"],
-                basis=(item["basis"] or "").upper() or None,
-                source_name=f"{item['filing_label']} ({item['period']}, {item['basis'] or 'basis not stated'})",
-                provenance_class=ProvenanceClass.FILING_VERIFIED,
-                evidence_ids=item["evidence_ids"],
-                quality_flags=[QualityFlag.NEGATIVE_EARNINGS] if item["value"] < 0 else [],
+        # Figures reported directly in the filing
+        direct = {
+            "revenue_fy": ("REVENUE_FROM_OPERATIONS", "INR_CRORE"),
+            "net_profit_fy": ("PAT_NET_PROFIT", "INR_CRORE"),
+            "promoter_holding": ("PROMOTER_HOLDING_PCT", "PERCENT"),
+            "fii_holding": ("FII_HOLDING_PCT", "PERCENT"),
+            "dii_holding": ("DII_HOLDING_PCT", "PERCENT"),
+            "public_holding": ("PUBLIC_HOLDING_PCT", "PERCENT"),
+            "promoter_pledged": ("PROMOTER_PLEDGED_PCT", "PERCENT"),
+            "gross_npa": ("GROSS_NPA_PCT", "PERCENT"),
+            "net_npa": ("NET_NPA_PCT", "PERCENT"),
+            "capital_adequacy": ("CAPITAL_ADEQUACY_PCT", "PERCENT"),
+            "casa_ratio": ("CASA_PCT", "PERCENT"),
+            "net_interest_margin": ("NET_INTEREST_MARGIN_PCT", "PERCENT"),
+        }
+        if mid in direct:
+            relation, unit = direct[mid]
+            period = self._latest_period(periods, relation)
+            return self._fact_value(periods[period][relation], unit) if period else missing(
+                "Not found in this company's filing figures yet."
             )
 
-        if metric.metric_id == "revenue_fy":
-            item = figs.get("REVENUE_FROM_OPERATIONS")
-            return from_fact(item) if item else self._not_available(metric, "Revenue not found in the filing.")
-        if metric.metric_id == "net_profit_fy":
-            item = figs.get("PAT_NET_PROFIT")
-            return from_fact(item) if item else self._not_available(metric, "Net profit not found in the filing.")
-
-        # net_profit_margin: profit after tax / revenue from operations, same period and basis
+        period = self._latest_period(periods, "REVENUE_FROM_OPERATIONS") or self._latest_period(periods)
+        figs = periods.get(period or "", {})
         rev, pat = figs.get("REVENUE_FROM_OPERATIONS"), figs.get("PAT_NET_PROFIT")
-        if not rev or not pat or rev["value"] <= 0:
-            return self._not_available(metric, "Needs both revenue and net profit from the same filing period.")
-        margin = (pat["value"] / rev["value"] * Decimal("100")).quantize(Decimal("0.1"))
-        return ValueObject(
-            value=margin,
-            unit="PERCENT",
-            period=rev["period"],
-            basis=(rev["basis"] or "").upper() or None,
-            source_name=f"Calculated from {rev['filing_label']} figures ({rev['period']}): net profit / revenue",
-            provenance_class=ProvenanceClass.DERIVED,
-            input_value_ids=[rev["fact_id"], pat["fact_id"]],
-            quality_flags=[QualityFlag.NEGATIVE_EARNINGS] if margin < 0 else [],
-        )
+        label = (rev or pat or {}).get("filing_label", "filing")
+
+        if mid == "net_profit_margin":
+            if not rev or not pat or rev["value"] <= 0:
+                return missing("Needs both revenue and net profit from the same filing period.")
+            margin = pat["value"] / rev["value"] * Decimal("100")
+            return self._derived(
+                margin, "PERCENT", period, f"Calculated from {label} figures ({period}): net profit / revenue",
+                [rev, pat], "0.1", [QualityFlag.NEGATIVE_EARNINGS] if margin < 0 else [],
+            )
+
+        if mid == "revenue_growth_yoy":
+            prev = f"FY{int(period[2:]) - 1}" if period and period[2:].isdigit() else None
+            prev_rev = periods.get(prev or "", {}).get("REVENUE_FROM_OPERATIONS")
+            if not rev or not prev_rev or prev_rev["value"] <= 0:
+                return missing("Needs revenue for two consecutive years from the same filing.")
+            growth = (rev["value"] / prev_rev["value"] - 1) * Decimal("100")
+            return self._derived(
+                growth, "PERCENT", period, f"Calculated from {label} figures: {period} vs {prev} revenue",
+                [rev, prev_rev], "0.1",
+            )
+
+        equity = figs.get("TOTAL_EQUITY")
+        if mid == "roe":
+            if not pat or not equity or equity["value"] <= 0:
+                return missing("Needs net profit and total equity from the same filing period.")
+            return self._derived(
+                pat["value"] / equity["value"] * Decimal("100"), "PERCENT", period,
+                f"Calculated from {label} figures ({period}): net profit / year-end total equity", [pat, equity], "0.1",
+            )
+        if mid == "debt_to_equity":
+            debt = figs.get("TOTAL_BORROWINGS")
+            if not debt or not equity or equity["value"] <= 0:
+                return missing("Needs total borrowings and total equity from the filing.")
+            return self._derived(
+                debt["value"] / equity["value"], "RATIO", period,
+                f"Calculated from {label} figures ({period}): total borrowings / total equity", [debt, equity],
+            )
+
+        # Price-linked: latest real close combined with a filing figure
+        s = self._real_series(inst)
+        price = Decimal(str(round(s.points[-1][1], 2))) if s is not None and s.last is not None else None
+        if price is None or price <= 0:
+            return missing("Needs a real share price.")
+        price_date = s.last[0].isoformat()
+        if mid == "pe_trailing":
+            eps = figs.get("EPS_BASIC")
+            if not eps:
+                return missing("Needs basic EPS from the filing.")
+            if eps["value"] <= 0:
+                return ValueObject(
+                    value=None, unit="RATIO", period=period, source_name=f"{label} EPS ({period})",
+                    provenance_class=ProvenanceClass.DERIVED, input_value_ids=[eps["fact_id"]],
+                    quality_flags=[QualityFlag.NEGATIVE_EARNINGS],
+                    reason="Loss-making year: P/E is not meaningful.",
+                )
+            return self._derived(
+                price / eps["value"], "RATIO", period,
+                f"Price on {price_date} / {period} basic EPS ({label})", [eps], "0.1",
+            )
+        if mid == "market_cap":
+            shares = figs.get("SHARES_OUTSTANDING")
+            if not shares:
+                return missing("Needs shares outstanding from the filing.")
+            return self._derived(
+                price * shares["value"] / Decimal("10000000"), "INR_CRORE", period,
+                f"Price on {price_date} x shares outstanding at end of {period} ({label})", [shares], "1",
+            )
+        if mid == "dividend_yield":
+            dps = figs.get("DIVIDEND_PER_SHARE")
+            if not dps:
+                return missing("Needs dividend per share from the filing.")
+            return self._derived(
+                dps["value"] / price * Decimal("100"), "PERCENT", period,
+                f"{period} dividend per share ({label}) / price on {price_date}", [dps], "0.01",
+            )
+        return missing("No verified source is connected for this metric yet.")
 
     def _guard_filing_verified(self, vo: ValueObject) -> ValueObject:
         """A value may claim FILING_VERIFIED only if every cited evidence id exists."""
@@ -869,20 +1012,38 @@ class CompareService:
                 reason=SHAREHOLDING_NOTICE,
             )
 
-        items = [
-            ShareholdingItem(
-                instrument_id=inst.instrument_id,
-                symbol=inst.symbol,
-                name=inst.name,
-                quarter_end=None,
-                promoter_pct=missing("PERCENT"),
-                fii_pct=missing("PERCENT"),
-                dii_pct=missing("PERCENT"),
-                public_pct=missing("PERCENT"),
-                pledged_pct=missing("PERCENT"),
-                num_shareholders=missing("COUNT"),
+        links = {
+            lk.instrument_id: lk
+            for lk in self.session.scalars(
+                select(InstrumentEntityLink).where(InstrumentEntityLink.instrument_id.in_(instrument_ids))
             )
-            for inst in instruments
-        ]
-        return CompareShareholdingResponseData(items=items, notice=SHAREHOLDING_NOTICE)
+        }
+
+        items = []
+        any_real = False
+        for inst in instruments:
+            periods = self._filing_figures(links.get(inst.instrument_id))
+            period = self._latest_period(periods, "PROMOTER_HOLDING_PCT")
+            figs = periods.get(period or "", {})
+
+            def pick(relation: str, unit: str = "PERCENT") -> ValueObject:
+                return self._fact_value(figs[relation], unit) if relation in figs else missing(unit)
+
+            if figs:
+                any_real = True
+            items.append(
+                ShareholdingItem(
+                    instrument_id=inst.instrument_id,
+                    symbol=inst.symbol,
+                    name=inst.name,
+                    quarter_end="2026-03-31" if period == "FY2026" else None,
+                    promoter_pct=pick("PROMOTER_HOLDING_PCT"),
+                    fii_pct=pick("FII_HOLDING_PCT"),
+                    dii_pct=pick("DII_HOLDING_PCT"),
+                    public_pct=pick("PUBLIC_HOLDING_PCT"),
+                    pledged_pct=pick("PROMOTER_PLEDGED_PCT"),
+                    num_shareholders=missing("COUNT"),
+                )
+            )
+        return CompareShareholdingResponseData(items=items, notice=None if any_real else SHAREHOLDING_NOTICE)
 
