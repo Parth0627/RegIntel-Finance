@@ -45,6 +45,8 @@ export const ComparePage: React.FC = () => {
 
   // Instruments selection
   const [selectedInstruments, setSelectedInstruments] = useState<InstrumentItem[]>([]);
+  // Stocks from a link that are outside the 33-company demo set (no verified filing data)
+  const [droppedSymbols, setDroppedSymbols] = useState<string[]>([]);
   const [compareData, setCompareData] = useState<CompareResponseData | null>(null);
   const [summaryData, setSummaryData] = useState<SummaryResponseData | null>(null);
   const [pricesData, setPricesData] = useState<ComparePricesResponseData | null>(null);
@@ -73,12 +75,16 @@ export const ComparePage: React.FC = () => {
         if (idsParam) {
           const ids = idsParam.split(',').map((s) => s.trim()).filter(Boolean);
           const loaded: InstrumentItem[] = [];
+          const dropped: string[] = [];
           for (const id of ids) {
             const resp = await apiClient.getInstrument(id).catch(() => null);
             if (resp?.data) {
-              loaded.push(resp.data);
+              // Compare covers the demo set only; keep stocks whose filing status is unknown
+              if (resp.data.has_filing_data === false) dropped.push(resp.data.symbol);
+              else loaded.push(resp.data);
             }
           }
+          setDroppedSymbols(dropped);
           if (loaded.length > 0) {
             setSelectedInstruments(loaded);
             return;
@@ -265,6 +271,17 @@ export const ComparePage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {droppedSymbols.length > 0 && (
+        <div
+          data-testid="compare-dropped-note"
+          className="p-3 rounded border border-border bg-surface-raised text-xs text-text-muted"
+        >
+          {droppedSymbols.join(', ')} {droppedSymbols.length === 1 ? 'is' : 'are'} not in the 33-company set with
+          verified annual report data, so {droppedSymbols.length === 1 ? 'it was' : 'they were'} left out of this
+          comparison.
+        </div>
+      )}
 
       {/* 3. Instrument Picker */}
       <InstrumentPicker

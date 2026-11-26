@@ -26,6 +26,10 @@ def list_instruments(
     sector: str | None = Query(default=None),
     size_bucket: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
+    demo_set: bool = Query(
+        default=False,
+        description="Only stocks in the demo set: linked to an active company with verified filing data",
+    ),
 ) -> ResponseEnvelope[list[dict]]:
     """Lists or searches instruments in the universe."""
     stmt = select(Instrument)
@@ -41,9 +45,14 @@ def list_instruments(
     if size_bucket:
         stmt = stmt.where(Instrument.size_bucket == size_bucket.upper())
 
-    stmt = stmt.limit(limit)
-    rows = db.execute(stmt).scalars().all()
-    coverage = build_coverage(db, list(rows))
+    if demo_set:
+        # Filter before the limit so the result is the demo set, not a cut of the whole universe
+        candidates = list(db.execute(stmt.order_by(Instrument.symbol)).scalars().all())
+        coverage = build_coverage(db, candidates)
+        rows = [r for r in candidates if coverage[r.instrument_id].has_filing_data][:limit]
+    else:
+        rows = db.execute(stmt.limit(limit)).scalars().all()
+        coverage = build_coverage(db, list(rows))
     data = [
         {
             "instrument_id": r.instrument_id,

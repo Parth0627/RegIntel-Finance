@@ -332,7 +332,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                   setIsDropdownOpen(true);
                 }}
                 onFocus={() => setIsDropdownOpen(true)}
-                placeholder="Search symbol or company name (e.g. RELIANCE, INFY)..."
+                placeholder="Search the 33 companies by symbol or name (e.g. RELIANCE, INFY)..."
                 className="w-full pl-9 pr-3 py-2 rounded bg-surface border border-border text-text focus:outline-none focus:ring-1 focus:ring-primary text-xs uppercase"
                 required
                 autoComplete="off"

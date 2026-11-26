@@ -377,9 +377,12 @@ export class RegIntelApiClient {
     sector?: string;
     size_bucket?: string;
     limit?: number;
+    /** Only the demo set: stocks with verified filing data (the 33 companies) */
+    demoSet?: boolean;
   }): Promise<ResponseEnvelope<InstrumentItem[]>> {
     const q = new URLSearchParams();
     if (params?.query) q.set('query', params.query);
+    if (params?.demoSet) q.set('demo_set', 'true');
     if (params?.sector) q.set('sector', params.sector);
     if (params?.size_bucket) q.set('size_bucket', params.size_bucket);
     if (params?.limit) q.set('limit', String(params.limit));

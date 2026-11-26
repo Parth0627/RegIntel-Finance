@@ -632,7 +632,8 @@ export const portfolioApi = {
 
   // Instrument search
   async searchInstruments(query: string): Promise<InstrumentItem[]> {
-    const res = await request<InstrumentItem[]>(`/instruments?query=${encodeURIComponent(query)}&limit=10`);
+    // Practice trading uses the same 33-company demo set as Compare and Company Intelligence
+    const res = await request<InstrumentItem[]>(`/instruments?query=${encodeURIComponent(query)}&limit=10&demo_set=true`);
     return res || [];
   },
 

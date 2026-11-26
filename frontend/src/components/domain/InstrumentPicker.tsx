@@ -33,7 +33,7 @@ export const InstrumentPicker: React.FC<InstrumentPickerProps> = ({
     const timer = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const resp = await apiClient.searchInstruments({ query: query.trim(), limit: 12 });
+        const resp = await apiClient.searchInstruments({ query: query.trim(), limit: 12, demoSet: true });
         if (Array.isArray(resp.data)) {
           setResults(resp.data);
         } else if ((resp.data as any)?.instruments) {
@@ -129,7 +129,7 @@ export const InstrumentPicker: React.FC<InstrumentPickerProps> = ({
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
-            placeholder={`Search by company name, symbol (e.g. WAAREEENER, PREMIERENE), ISIN, or sector...`}
+            placeholder={`Search the 33 companies by name or symbol (e.g. TCS, HDFCBANK, WAAREEENER)...`}
             disabled={selectedInstruments.length >= maxLimit}
             className="w-full pl-10 pr-10 py-2 rounded border border-border bg-surface-raised text-text placeholder:text-text-subtle text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all disabled:opacity-60 disabled:cursor-not-allowed"
           />

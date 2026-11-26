@@ -252,14 +252,17 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
     });
   }, [stocks, selectedBrowseSector, selectedBrowseBucket, filingOnly]);
 
-  // Up to 2 peers from the same sector group: same size first, then companies with filing data
+  // Compare covers the 33-company demo set (stocks with verified filing data)
+  const inDemoSet = (symbol: string) => !!stocks.find((s) => s.symbol === symbol)?.has_filing_data;
+
+  // Up to 2 peers from the same sector group within the demo set, same size first
   const peersFor = (symbol: string): InstrumentItem[] => {
     const self = stocks.find((s) => s.symbol === symbol);
     if (!self) return [];
     const group = groupOf(self);
     if (group === OTHER_SECTOR_GROUP) return [];
     return stocks
-      .filter((s) => s.symbol !== symbol && groupOf(s) === group)
+      .filter((s) => s.symbol !== symbol && s.has_filing_data && groupOf(s) === group)
       .sort(
         (a, b) =>
           Number(b.size_bucket === self.size_bucket) - Number(a.size_bucket === self.size_bucket) ||
@@ -647,6 +650,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                           +{ret.toFixed(2)}%
                         </td>
                         <td className="py-2.5 px-3 text-right">
+                          {inDemoSet(stock.symbol) && (
                           <button
                             onClick={() => compareWithPeers(stock.symbol)}
                             className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[11px] transition-colors"
@@ -654,6 +658,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                           >
                             Compare
                           </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -707,6 +712,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                           {ret.toFixed(2)}%
                         </td>
                         <td className="py-2.5 px-3 text-right">
+                          {inDemoSet(stock.symbol) && (
                           <button
                             onClick={() => compareWithPeers(stock.symbol)}
                             className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[11px] transition-colors"
@@ -714,6 +720,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                           >
                             Compare
                           </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -740,7 +747,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
             <h2 className="text-base font-bold text-text">Browse by Sector and Size</h2>
           </div>
           <p className="text-xs text-text-muted mt-0.5">
-            Filter by sector and size. Compare opens the stock with up to two peers from the same sector.
+            Filter by sector and size. Compare is available for the 33 companies with verified annual report data, and opens the stock with up to two peers from the same sector.
           </p>
         </div>
 
@@ -832,14 +839,16 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                 >
                   View Stock
                 </button>
-                <button
-                  data-testid="compare-peers-btn"
-                  onClick={() => compareWithPeers(inst.symbol)}
-                  title={compareTitle(inst.symbol)}
-                  className="flex-1 py-1 rounded bg-primary text-primary-contrast hover:bg-primary-hover text-[10px] font-medium text-center transition-colors"
-                >
-                  Compare
-                </button>
+                {inst.has_filing_data && (
+                  <button
+                    data-testid="compare-peers-btn"
+                    onClick={() => compareWithPeers(inst.symbol)}
+                    title={compareTitle(inst.symbol)}
+                    className="flex-1 py-1 rounded bg-primary text-primary-contrast hover:bg-primary-hover text-[10px] font-medium text-center transition-colors"
+                  >
+                    Compare
+                  </button>
+                )}
               </div>
             </div>
           ))}

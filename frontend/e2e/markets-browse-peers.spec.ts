@@ -35,9 +35,9 @@ const inst = (
 
 const INSTRUMENTS = [
   inst('NIFTY 50', 'NIFTY 50 Index', 'Other', 'UNKNOWN'),
-  inst('HDFCBANK', 'HDFC Bank Ltd.', 'Banking', 'LARGE'),
-  inst('ICICIBANK', 'ICICI Bank Ltd.', 'Banking', 'LARGE'),
-  inst('AXISBANK', 'Axis Bank Ltd.', 'Banking', 'LARGE'),
+  inst('HDFCBANK', 'HDFC Bank Ltd.', 'Banking', 'LARGE', ['ANNUAL_REPORT']),
+  inst('ICICIBANK', 'ICICI Bank Ltd.', 'Banking', 'LARGE', ['ANNUAL_REPORT']),
+  inst('AXISBANK', 'Axis Bank Ltd.', 'Banking', 'LARGE', ['ANNUAL_REPORT']),
   inst('KVB', 'Karur Vysya Bank Ltd.', 'Banking', 'SMALL'),
   inst('WAAREEENER', 'Waaree Energies Limited', 'Power and renewables', 'SMALL', ['DRHP']),
   inst('PREMIERENE', 'Premier Energies Limited', 'Power and renewables', 'SMALL', ['DRHP']),
@@ -81,20 +81,20 @@ test.describe('Market Overview: browse by sector with filing badges and peers', 
   });
 
   test('filing badge appears only where verified filing facts exist, with the document type', async ({ page }) => {
-    await expect(page.getByTestId('filing-badge')).toHaveCount(3);
+    await expect(page.getByTestId('filing-badge')).toHaveCount(6);
     const waaree = page.locator('[data-testid="browse-card"][data-symbol="WAAREEENER"]');
     await expect(waaree.getByTestId('filing-badge')).toContainText('DRHP');
     const tatacap = page.locator('[data-testid="browse-card"][data-symbol="TATACAP"]');
     await expect(tatacap.getByTestId('filing-badge')).toContainText('Annual report');
     await expect(tatacap).toContainText('SIZE N/A');
-    const hdfc = page.locator('[data-testid="browse-card"][data-symbol="HDFCBANK"]');
-    await expect(hdfc.getByTestId('filing-badge')).toHaveCount(0);
+    const kvb = page.locator('[data-testid="browse-card"][data-symbol="KVB"]');
+    await expect(kvb.getByTestId('filing-badge')).toHaveCount(0);
   });
 
   test('"With filing data only" keeps just the companies with filing data', async ({ page }) => {
     await page.getByTestId('filing-filter').check();
-    await expect(page.getByTestId('browse-card')).toHaveCount(3);
-    await expect(page.getByTestId('browse-count')).toHaveText('Showing 3 stocks');
+    await expect(page.getByTestId('browse-card')).toHaveCount(6);
+    await expect(page.getByTestId('browse-count')).toHaveText('Showing 6 stocks');
   });
 
   test('Compare opens the stock with two same-sector peers, same size first', async ({ page }) => {
@@ -106,9 +106,18 @@ test.describe('Market Overview: browse by sector with filing badges and peers', 
     expect(ids).toBe('HDFCBANK,AXISBANK,ICICIBANK');
   });
 
-  test('peers prefer companies with filing data within the same size', async ({ page }) => {
-    const btn = page.locator('[data-testid="browse-card"][data-symbol="SUZLON"]').getByTestId('compare-peers-btn');
-    await expect(btn).toHaveAttribute('title', 'Compare with sector peers: PREMIERENE, WAAREEENER');
+  test('peers come only from the 33-company set', async ({ page }) => {
+    // SUZLON is in the same sector but has no filing data, so it is never offered as a peer
+    const btn = page.locator('[data-testid="browse-card"][data-symbol="WAAREEENER"]').getByTestId('compare-peers-btn');
+    await expect(btn).toHaveAttribute('title', 'Compare with sector peers: PREMIERENE');
+  });
+
+  test('stocks outside the 33-company set have no Compare button', async ({ page }) => {
+    for (const sym of ['SUZLON', 'KVB']) {
+      const card = page.locator(`[data-testid="browse-card"][data-symbol="${sym}"]`);
+      await expect(card.getByTestId('compare-peers-btn')).toHaveCount(0);
+      await expect(card.getByRole('button', { name: 'View Stock' })).toBeVisible();
+    }
   });
 
   test('a stock alone in its sector opens Compare by itself', async ({ page }) => {
