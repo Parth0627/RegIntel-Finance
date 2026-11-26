@@ -314,10 +314,14 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
     const publicVals = getMetricValues('public_holding');
 
     const items = instruments.map((inst) => {
-      const p = promoterVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? 0;
-      const f = fiiVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? 0;
-      const d = diiVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? 0;
-      const pub = publicVals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? Math.max(0, 100 - (p + f + d));
+      const get = (vals: typeof promoterVals) => vals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? null;
+      const p = get(promoterVals);
+      const f = get(fiiVals);
+      const d = get(diiVals);
+      const pub = get(publicVals);
+      // Whatever the report does not split out stays unlabelled instead of being guessed
+      const known = [p, f, d, pub].reduce<number>((acc, v) => acc + (v ?? 0), 0);
+      const notSplit = Math.max(0, 100 - known);
 
       return {
         instrument_id: inst.instrument_id,
@@ -328,14 +332,15 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         fii: f,
         dii: d,
         public: pub,
-        available: p > 0 || f > 0 || d > 0,
+        notSplit,
+        available: [p, f, d, pub].some((v) => v !== null),
       };
     });
 
     let readingLine = 'Ownership split among founders/promoters, foreign institutions, domestic funds, and retail public.';
     const valid = items.filter((i) => i.available);
     if (valid.length >= 2) {
-      const sorted = [...valid].sort((a, b) => b.promoter - a.promoter);
+      const sorted = [...valid].sort((a, b) => (b.promoter ?? 0) - (a.promoter ?? 0));
       const top = sorted[0];
       const bot = sorted[sorted.length - 1];
       readingLine = `${top.name} has ${formatDecimal(top.promoter, 1)}% promoter ownership versus ${formatDecimal(bot.promoter, 1)}% for ${bot.name}.`;
@@ -966,10 +971,10 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   {ownershipData.shown.map((i) => (
                     <tr key={i.instrument_id} className="border-b border-border/50">
                       <td className="py-1 font-semibold text-text">{i.symbol}</td>
-                      <td className="py-1 text-right font-mono">{formatDecimal(i.promoter, 1)}%</td>
-                      <td className="py-1 text-right font-mono">{formatDecimal(i.fii, 1)}%</td>
-                      <td className="py-1 text-right font-mono">{formatDecimal(i.dii, 1)}%</td>
-                      <td className="py-1 text-right font-mono">{formatDecimal(i.public, 1)}%</td>
+                      <td className="py-1 text-right font-mono">{i.promoter !== null ? `${formatDecimal(i.promoter, 1)}%` : '—'}</td>
+                      <td className="py-1 text-right font-mono">{i.fii !== null ? `${formatDecimal(i.fii, 1)}%` : '—'}</td>
+                      <td className="py-1 text-right font-mono">{i.dii !== null ? `${formatDecimal(i.dii, 1)}%` : '—'}</td>
+                      <td className="py-1 text-right font-mono">{i.public !== null ? `${formatDecimal(i.public, 1)}%` : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -985,15 +990,32 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                       <span className="font-semibold text-text">{item.symbol}</span>
                     </div>
                     <span className="text-[11px] text-text-muted font-mono">
-                      Promoter: {formatDecimal(item.promoter, 1)}% | FII: {formatDecimal(item.fii, 1)}%
+                      Promoter: {item.promoter !== null ? `${formatDecimal(item.promoter, 1)}%` : '—'} | FII:{' '}
+                      {item.fii !== null ? `${formatDecimal(item.fii, 1)}%` : '—'}
                     </span>
                   </div>
                   {/* Multi-segment stacked bar */}
                   <div className="w-full h-2 rounded bg-surface-raised overflow-hidden flex">
-                    <div style={{ width: `${item.promoter}%` }} className="h-full bg-primary" title={`Promoter: ${item.promoter}%`} />
-                    <div style={{ width: `${item.fii}%` }} className="h-full bg-warning" title={`FII: ${item.fii}%`} />
-                    <div style={{ width: `${item.dii}%` }} className="h-full bg-success" title={`DII: ${item.dii}%`} />
-                    <div style={{ width: `${item.public}%` }} className="h-full bg-text-subtle/40" title={`Public: ${item.public}%`} />
+                    {item.promoter !== null && (
+                      <div style={{ width: `${item.promoter}%` }} className="h-full bg-primary" title={`Promoter: ${item.promoter}%`} />
+                    )}
+                    {item.fii !== null && (
+                      <div style={{ width: `${item.fii}%` }} className="h-full bg-warning" title={`FII: ${item.fii}%`} />
+                    )}
+                    {item.dii !== null && (
+                      <div style={{ width: `${item.dii}%` }} className="h-full bg-success" title={`DII: ${item.dii}%`} />
+                    )}
+                    {item.public !== null && (
+                      <div style={{ width: `${item.public}%` }} className="h-full bg-text-subtle/40" title={`Public: ${item.public}%`} />
+                    )}
+                    {item.notSplit > 0.05 && (
+                      <div
+                        data-testid="ownership-not-split"
+                        style={{ width: `${item.notSplit}%` }}
+                        className="h-full bg-surface-raised border-l border-dashed border-border"
+                        title={`Not split out in the annual report: ${formatDecimal(item.notSplit, 1)}%`}
+                      />
+                    )}
                   </div>
                 </div>
               ))}
@@ -1013,6 +1035,10 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                 <span className="flex items-center space-x-1">
                   <span className="w-2 h-2 rounded-xs bg-text-subtle/40 inline-block" />
                   <span>Public</span>
+                </span>
+                <span className="flex items-center space-x-1">
+                  <span className="w-2 h-2 rounded-xs bg-surface-raised border border-dashed border-border inline-block" />
+                  <span>Not split in report</span>
                 </span>
               </div>
             </div>

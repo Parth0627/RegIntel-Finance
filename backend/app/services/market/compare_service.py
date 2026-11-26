@@ -464,7 +464,10 @@ class CompareService:
         period = self._latest_period(periods, "REVENUE_FROM_OPERATIONS") or self._latest_period(periods)
         figs = periods.get(period or "", {})
         rev, pat = figs.get("REVENUE_FROM_OPERATIONS"), figs.get("PAT_NET_PROFIT")
-        label = (rev or pat or {}).get("filing_label", "filing")
+        first = rev or pat or next(iter(figs.values()), {})
+        label = first.get("filing_label", "filing")
+        if first.get("basis") == "standalone":
+            label += ", standalone"
 
         if mid == "net_profit_margin":
             if not rev or not pat or rev["value"] <= 0:
