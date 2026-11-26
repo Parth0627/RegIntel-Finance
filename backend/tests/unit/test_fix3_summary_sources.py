@@ -92,8 +92,33 @@ class TestValueRefs:
         price = by_key[("last_price", "i1")]
         assert price["as_of"].startswith("2026-11-25")
         assert price["source_name"].startswith("End-of-day price history")
-        illus = by_key[("net_profit_margin", "i1")]
-        assert illus["provenance_class"] == "SYNTHETIC" and "ILLUSTRATIVE" in illus["quality_flags"]
+
+    def test_illustrative_values_never_reach_the_summary(self):
+        pack = build_fact_pack(_compare(), tier="EXPERT")
+        # Not in the values the LLM sees, nor in marker details
+        assert ("net_profit_margin", "i1") not in {(v.metric_id, v.instrument_id) for v in pack.values}
+        assert all("ILLUSTRATIVE" not in r["quality_flags"] for r in pack.value_refs.values())
+        assert all(r["provenance_class"] != "SYNTHETIC" for r in pack.value_refs.values())
+        # Reported honestly as a gap instead
+        assert any("not available yet (no real data source)" in g and "Alpha Ltd" in g for g in pack.data_gaps)
+        # Template text never quotes the placeholder number
+        payload = TemplateSummarizer().generate(pack)
+        assert not any("8.0 percent" in t or "8.0%" in t for t in collect_all_texts(payload) if "not available" not in t)
+
+    def test_row_leader_dropped_when_a_value_is_illustrative(self):
+        comp = _compare()
+        from app.schemas.compare import MetricLeaderInfo
+        comp.metric_rows[1].leader = MetricLeaderInfo(status="LEADER", instrument_id="i2", label="Highest", note="")
+        pack = build_fact_pack(comp, tier="EXPERT")
+        assert all(lead["metric_id"] != "net_profit_margin" for lead in pack.leaders)
+
+    def test_lead_sentence_only_claims_what_real_data_supports(self):
+        comp = _compare()
+        comp.metric_rows = comp.metric_rows[:1]  # only real price data
+        pack = build_fact_pack(comp, tier="BEGINNER")
+        lead = pack.simple_summary.get("lead_sentence", "")
+        assert "share-price history" in lead
+        assert "valuation" not in lead and "profit" not in lead
 
     def test_refs_are_not_sent_to_the_llm_or_cache_key(self):
         pack = build_fact_pack(_compare())

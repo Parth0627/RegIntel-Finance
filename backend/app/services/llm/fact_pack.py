@@ -45,11 +45,47 @@ def format_value_for_pack(val: Any, unit: str) -> str:
         return f"{val} {unit}".strip()
 
 
+PLACEHOLDER_REASON = "No real data source connected yet (placeholder value not used)."
+
+
+def _is_illustrative(val_obj: Any) -> bool:
+    """Placeholder values (SYNTHETIC / ILLUSTRATIVE) must never be quoted in a summary."""
+    if val_obj is None:
+        return False
+    flags = [str(getattr(q, "value", q)) for q in (getattr(val_obj, "quality_flags", None) or [])]
+    prov = str(getattr(getattr(val_obj, "provenance_class", ""), "value", getattr(val_obj, "provenance_class", "")))
+    return "ILLUSTRATIVE" in flags or prov == "SYNTHETIC"
+
+
+def _without_illustrative(compare_result: Any) -> tuple[Any, set[tuple[str, str]]]:
+    """Copy of the comparison with placeholder values blanked out (and their row leaders dropped),
+    so insights, leaders, values and the LLM only ever see real data."""
+    rows = getattr(compare_result, "metric_rows", None) or getattr(compare_result, "rows", None)
+    if not rows or not hasattr(compare_result, "model_copy"):
+        return compare_result, set()
+    blanked: set[tuple[str, str]] = set()
+    new_rows = []
+    for row in rows:
+        illus = {iid for iid, vo in row.values.items() if _is_illustrative(vo)}
+        if not illus:
+            new_rows.append(row)
+            continue
+        blanked.update((row.metric_id, iid) for iid in illus)
+        values = {
+            iid: (vo.model_copy(update={"value": None, "reason": PLACEHOLDER_REASON}) if iid in illus else vo)
+            for iid, vo in row.values.items()
+        }
+        new_rows.append(row.model_copy(update={"values": values, "leader": None}))
+    field = "metric_rows" if getattr(compare_result, "metric_rows", None) is not None else "rows"
+    return compare_result.model_copy(update={field: new_rows}), blanked
+
+
 def build_fact_pack(
     compare_result: Any,
     tier: str = "BEGINNER",
 ) -> FactPack:
     """Builds a rich, compact FactPack from a ComparisonResult or CompareResponseData."""
+    compare_result, placeholder_cells = _without_illustrative(compare_result)
     instruments: list[FactPackInstrument] = []
     for inst in compare_result.instruments:
         c_name = getattr(inst, "canonical_name", None) or getattr(inst, "name", "Unknown")
@@ -206,15 +242,22 @@ def build_fact_pack(
         if row.metric_id == "debt_to_equity" and all_financial:
             continue
 
-        missing_insts = [
-            getattr(inst, "canonical_name", None) or getattr(inst, "name", inst.symbol)
-            for inst in compare_result.instruments
-            if inst.instrument_id not in row.values
-            or row.values[inst.instrument_id] is None
-            or getattr(row.values[inst.instrument_id], "value", None) is None
-        ]
+        label = getattr(row, "expert_label", None) if tier == "EXPERT" else getattr(row, "plain_label", row.metric_id)
+        no_source_insts: list[str] = []
+        missing_insts: list[str] = []
+        for inst in compare_result.instruments:
+            name = getattr(inst, "canonical_name", None) or getattr(inst, "name", inst.symbol)
+            if (row.metric_id, inst.instrument_id) in placeholder_cells:
+                no_source_insts.append(name)
+            elif (
+                inst.instrument_id not in row.values
+                or row.values[inst.instrument_id] is None
+                or getattr(row.values[inst.instrument_id], "value", None) is None
+            ):
+                missing_insts.append(name)
+        if no_source_insts:
+            data_gaps.append(f"{label} not available yet (no real data source) for: {', '.join(no_source_insts)}")
         if missing_insts:
-            label = getattr(row, "expert_label", None) if tier == "EXPERT" else getattr(row, "plain_label", row.metric_id)
             data_gaps.append(f"{label} missing for: {', '.join(missing_insts)}")
 
     pack = FactPack(

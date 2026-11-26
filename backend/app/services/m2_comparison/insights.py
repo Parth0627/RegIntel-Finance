@@ -613,8 +613,33 @@ class InsightEngine:
         inst_names = list(self.instruments.values())
         inst_count = len(inst_names)
 
-        # 1. Natural Lead Sentence
-        if self.all_financial:
+        # 1. Natural Lead Sentence: only mention valuation / margins when real values exist for both
+        def _has_values(metric_id: str) -> bool:
+            row = next((r for r in self.rows if r.metric_id == metric_id), None)
+            return bool(row) and sum(
+                1 for vo in row.values.values() if vo is not None and getattr(vo, "value", None) is not None
+            ) >= 2
+
+        has_pe, has_margin = _has_values("pe_trailing"), _has_values("net_profit_margin")
+        if not has_pe and not has_margin:
+            lead = (
+                "Here is how the two companies compare on their recent share-price history."
+                if inst_count == 2
+                else "Here is how these companies compare on their recent share-price history."
+            )
+        elif not has_margin:
+            lead = (
+                "Both companies differ in what investors pay for each rupee of profit."
+                if inst_count == 2
+                else "These companies differ in what investors pay for each rupee of profit."
+            )
+        elif not has_pe:
+            lead = (
+                "Both companies differ in how much profit they keep from sales."
+                if inst_count == 2
+                else "These companies differ in how much profit they keep from sales."
+            )
+        elif self.all_financial:
             lead = "Both are large banks, but they differ a lot in what investors pay for each rupee of profit." if inst_count == 2 else "These financial institutions differ significantly in what investors pay for each rupee of profit."
         else:
             sec_set = {s for s in self.sectors.values() if s}
