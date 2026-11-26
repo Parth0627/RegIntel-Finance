@@ -920,7 +920,8 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                   <div
                     key={term.term_id}
                     onClick={() => handleSelectBrowseTerm(term)}
-                    className="p-4 rounded-lg bg-surface border border-border hover:border-primary/40 hover:bg-surface-raised cursor-pointer transition-all space-y-3 flex flex-col justify-between"
+                    data-testid="browse-term-card"
+                    className="p-5 rounded-panel bg-surface border border-border hover:border-primary/40 hover:bg-surface-raised cursor-pointer transition-all space-y-3 flex flex-col justify-between"
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
@@ -931,15 +932,21 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                           {term.category}
                         </span>
                       </div>
-                      <p className="text-xs text-text-muted line-clamp-3 leading-relaxed">
+                      <p className="text-sm text-text-muted leading-relaxed">
                         {term.plain_meaning || term.definition_text}
                       </p>
+                      {term.why_it_matters && (
+                        <p className="text-[13px] text-text-subtle leading-relaxed">
+                          <span className="font-medium text-text-muted">Why it matters: </span>
+                          {term.why_it_matters}
+                        </p>
+                      )}
                     </div>
 
-                    <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-subtle font-mono">
-                      <span>{term.difficulty}</span>
+                    <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-subtle">
+                      <span className="capitalize">{term.difficulty}</span>
                       <span className="text-primary font-medium hover:underline flex items-center space-x-1">
-                        <span>Inspect &rarr;</span>
+                        <span>Example and sources &rarr;</span>
                       </span>
                     </div>
                   </div>

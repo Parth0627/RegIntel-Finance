@@ -88,7 +88,10 @@ export interface HoldingAnalytics {
 
 export interface AllocationItem {
   asset_type: 'CASH' | 'EQUITY';
-  symbol: string;
+  /** CASH or the ticker symbol (the API field) */
+  asset_name?: string;
+  /** Older name of the same field, kept for recorded test data */
+  symbol?: string;
   market_value: number;
   weight_pct: number;
 }

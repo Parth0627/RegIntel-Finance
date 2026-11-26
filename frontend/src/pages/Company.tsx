@@ -125,7 +125,10 @@ export const CompanyPage: React.FC<{ routeKey?: string }> = ({ routeKey }) => {
     if (!cy) return
     cy.resize()
     cy.fit(undefined, 50)
-    if (cy.zoom() > 1.2) cy.zoom(1.0)
+    if (cy.zoom() > 0.85) {
+      cy.zoom(0.85)
+      cy.center()
+    }
   }, [workspaceHeight])
 
   // 1. Check for automated test fixture URL param (?fixture=3_nodes | 10_nodes | 40_nodes | 2_hops)
@@ -327,8 +330,9 @@ export const CompanyPage: React.FC<{ routeKey?: string }> = ({ routeKey }) => {
     const cy = cyInstanceRef.current
     cy.elements().removeClass('highlighted dimmed selected')
     cy.fit(undefined, 50)
-    if (cy.zoom() > 1.2) {
-      cy.zoom(1.0)
+    // Small networks are not blown up: cap the fitted zoom so node text stays calm
+    if (cy.zoom() > 0.85) {
+      cy.zoom(0.85)
       cy.center()
     }
   }, [focusStack.length, truncateFocus])
@@ -498,8 +502,9 @@ export const CompanyPage: React.FC<{ routeKey?: string }> = ({ routeKey }) => {
 
     // Initial deterministic viewport fit
     cy.fit(undefined, 50)
-    if (cy.zoom() > 1.2) {
-      cy.zoom(1.0)
+    // Small networks are not blown up: cap the fitted zoom so node text stays calm
+    if (cy.zoom() > 0.85) {
+      cy.zoom(0.85)
       cy.center()
     }
 
@@ -698,9 +703,12 @@ export const CompanyPage: React.FC<{ routeKey?: string }> = ({ routeKey }) => {
           }))}
         />
         {sectorCompanies.length > 0 && (
+          <div className="flex flex-col gap-2 pt-3 border-t border-border">
+          <h2 className="text-sm font-medium text-text-muted">Companies in {selectedSectorFilter}</h2>
           <WrappingCapsules
             ariaLabel={`Companies in ${selectedSectorFilter}`}
             testId="company-capsules"
+            size="sm"
             maxRows={2}
             items={sectorCompanies.map((comp) => ({
               key: comp.company_id,
@@ -715,13 +723,14 @@ export const CompanyPage: React.FC<{ routeKey?: string }> = ({ routeKey }) => {
               ),
             }))}
           />
+          </div>
         )}
       </section>
 
       {/* Compact company header row */}
       {selectedCompany && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="company-header">
-          <h2 className="text-2xl font-semibold tracking-tight text-text">{selectedCompany.canonical_name}</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-text">{selectedCompany.canonical_name}</h2>
           <span className="h-7 px-3 inline-flex items-center rounded-full text-[13px] font-mono bg-surface-raised border border-border text-text-muted">
             CIN {selectedCompany.cin || 'not on record'}
           </span>

@@ -108,7 +108,7 @@ test.describe('Module 3.9: Financial Terms Chat UI & Admin Workflows', () => {
     await expect(page.locator('button:has-text("All Terms")')).toBeVisible();
 
     // Click on a term card
-    const firstTermCard = page.locator('div.grid > div').first();
+    const firstTermCard = page.getByTestId('browse-term-card').first();
     await expect(firstTermCard).toBeVisible();
     await firstTermCard.click();
     await page.waitForTimeout(400);

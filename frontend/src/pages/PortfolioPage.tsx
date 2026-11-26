@@ -17,7 +17,6 @@ import { BehaviourTab } from '../components/portfolio/BehaviourTab';
 import { AttributionTab } from '../components/portfolio/AttributionTab';
 import { DebriefPanel } from '../components/portfolio/DebriefPanel';
 import { DecisionsTab } from '../components/portfolio/DecisionsTab';
-import { ExtrasTab } from '../components/portfolio/ExtrasTab';
 import { PortfolioTabs, PortfolioTabId } from '../components/portfolio/PortfolioTabs';
 import { OrderTicketModal } from '../components/portfolio/OrderTicketModal';
 import { CreatePortfolioModal } from '../components/portfolio/CreatePortfolioModal';
@@ -292,13 +291,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
               />
             )}
 
-            {(activeTab === 'extras' || activeTab === 'report') && (
-              <ExtrasTab
-                portfolio={selectedPortfolio}
-                sessionId={sessionId}
-                view={activeTab === 'report' ? 'report' : 'goals'}
-              />
-            )}
+
           </div>
         </div>
       ) : null}

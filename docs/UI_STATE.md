@@ -12,6 +12,7 @@
 | UI-2 Shell and shared components | Not started (the navigation capsule was done first as UI-2a) |
 | UI-2a Navigation capsule | Done |
 | UI-2c Proportion and layout pass | Done |
+| UI-2d Review fixes (home, markets, companies, terms, portfolio) | Done |
 | UI-3 Overview, Markets, landing, auth | Not started |
 | UI-4 Company Intelligence, Stock page, Compare | Not started |
 | UI-5 Financial Terms, Virtual Portfolio | Not started |
@@ -113,3 +114,32 @@ viewport. Financial Terms sits in a bordered card.
   to keep nav ≤ body + 1. Raising body text to 14 px would be a separate pass.
 - At "fit" zoom the graph draws below 1:1, so graph text renders smaller than its 13–16 px design
   size on dense networks.
+
+## UI-2d notes (review fixes)
+
+- **Home:** four module cards (Market Overview, Company Intelligence, Compare & Ask, Virtual
+  Portfolio) in one row from 1280 px, two by two below; slightly smaller hero.
+- **Market Overview:**
+  - The sector chart fills its card.
+  - The Table view works. ECharts' dispose was clearing the reused container; the chart and
+    table now have separate keys.
+  - Browse lists only the 33 companies with filing data, and the "With filing data only"
+    checkbox is gone.
+- **Company Intelligence:** company title 18 px; the company row sits under a "Companies in
+  <sector>" label in a smaller capsule size; small graphs are fitted at most at zoom 0.85.
+- **Financial Terms, Browse:**
+  - The cards were blank because `/v1/terms` returns `{term, matched_alias, relevance_score}`
+    items. `learningApi.listApprovedTerms` now unwraps them, asks for all terms (78; the API
+    default was 50) and lists beginner terms first.
+  - Each card shows the word, its plain meaning and why it matters.
+- **Virtual Portfolio:**
+  - "Portfolio Breakdown" is now "Where your money is": a donut and plain sentences per sector
+    (for example "21.8% of your money is in Oil, gas and coal (RELIANCE)") plus uninvested cash.
+    The old labels were empty because the API field is `asset_name`, not `symbol`.
+  - Goals & Stress and Report tabs removed. `ExtrasTab.tsx` and its widgets are unused but not
+    deleted; the header's Printable Report button stays.
+- **Tests:**
+  - `markets-browse-peers.spec.ts` updated for the 33-only list.
+  - `m3_9_terms_chat.spec.ts` now finds term cards by test id; its old `div.grid > div` matched
+    the UI-2c top bar.
+- **Screenshots:** `docs/screenshots/ui-2d/`.

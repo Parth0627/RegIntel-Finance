@@ -67,7 +67,6 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
   // Browse by Sector/Size state
   const [selectedBrowseSector, setSelectedBrowseSector] = useState<string>('All');
   const [selectedBrowseBucket, setSelectedBrowseBucket] = useState<string>('ALL');
-  const [filingOnly, setFilingOnly] = useState<boolean>(false);
 
   // Loading & Error
   const [loading, setLoading] = useState<boolean>(true);
@@ -191,7 +190,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
           name: 'Median Return',
           type: 'bar',
           data: medianReturns,
-          barMaxWidth: 18,
+          barMaxWidth: 26,
           itemStyle: {
             color: (params: any) => {
               const val = params.value as number;
@@ -237,19 +236,19 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
 
   const groupOf = (inst: InstrumentItem) => inst.sector_group || inst.sector || OTHER_SECTOR_GROUP;
 
-  // Sector dropdown uses the shared sector groups present in the data
-  const uniqueSectors = useMemo(() => presentSectorGroups(stocks, groupOf), [stocks]);
+  // Browse lists only the 33-company set (stocks with verified filing data)
+  const browseStocks = useMemo(() => stocks.filter((s) => s.has_filing_data), [stocks]);
 
-  const filingCount = useMemo(() => stocks.filter((s) => s.has_filing_data).length, [stocks]);
+  // Sector dropdown uses the shared sector groups present in the browse set
+  const uniqueSectors = useMemo(() => presentSectorGroups(browseStocks, groupOf), [browseStocks]);
 
   const filteredInstruments = useMemo(() => {
-    return stocks.filter((inst) => {
+    return browseStocks.filter((inst) => {
       const matchSector = selectedBrowseSector === 'All' || groupOf(inst) === selectedBrowseSector;
       const matchBucket = selectedBrowseBucket === 'ALL' || inst.size_bucket === selectedBrowseBucket;
-      const matchFiling = !filingOnly || !!inst.has_filing_data;
-      return matchSector && matchBucket && matchFiling;
+      return matchSector && matchBucket;
     });
-  }, [stocks, selectedBrowseSector, selectedBrowseBucket, filingOnly]);
+  }, [browseStocks, selectedBrowseSector, selectedBrowseBucket]);
 
   // Compare covers the 33-company demo set (stocks with verified filing data)
   const inDemoSet = (symbol: string) => !!stocks.find((s) => s.symbol === symbol)?.has_filing_data;
@@ -486,7 +485,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Section 1: Sector Performance Overview */}
-      <div data-primary-card className="rounded-card border border-border bg-surface p-card space-y-4 min-h-[560px]">
+      <div data-primary-card className="rounded-card border border-border bg-surface p-card flex flex-col gap-4 min-h-[560px]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center space-x-2">
@@ -531,9 +530,10 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
             Computing sector medians from adjusted bars...
           </div>
         ) : sectorView === 'chart' ? (
-          <div ref={chartRef} className="w-full h-80" />
+          // Keys keep the chart and table as separate DOM nodes: disposing ECharts clears its container
+          <div key="sector-chart" ref={chartRef} className="w-full flex-1 min-h-[460px]" data-testid="sector-chart" />
         ) : (
-          <div className="overflow-x-auto">
+          <div key="sector-table" className="overflow-x-auto" data-testid="sector-table">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-border text-text-muted font-medium bg-surface-raised/50">
@@ -739,7 +739,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
             <h2 className="text-base font-bold text-text">Browse by Sector and Size</h2>
           </div>
           <p className="text-xs text-text-muted mt-0.5">
-            Filter by sector and size. Compare is available for the 33 companies with verified annual report data, and opens the stock with up to two peers from the same sector.
+            The 33 companies with verified filing data. Compare opens a stock with up to two peers from the same sector.
           </p>
         </div>
 
@@ -775,17 +775,6 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
               <option value="UNKNOWN">Not classified yet</option>
             </select>
           </div>
-
-          <label className="flex items-center space-x-1.5 text-xs text-text-muted cursor-pointer select-none">
-            <input
-              type="checkbox"
-              data-testid="filing-filter"
-              checked={filingOnly}
-              onChange={(e) => setFilingOnly(e.target.checked)}
-              className="accent-primary"
-            />
-            <span>With filing data only ({filingCount})</span>
-          </label>
 
           <span className="text-[13px] text-text-subtle font-mono ml-auto" data-testid="browse-count">
             Showing {filteredInstruments.length} stocks

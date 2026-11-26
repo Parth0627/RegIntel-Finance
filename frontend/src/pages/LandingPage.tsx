@@ -1,6 +1,37 @@
 import React from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { Building2, MessageSquareText, Shield, ArrowRight, Sparkles, Activity } from 'lucide-react';
+import { Building2, MessageSquareText, Shield, ArrowRight, Sparkles, Activity, Wallet } from 'lucide-react';
+
+const MODULES = [
+  {
+    path: '/markets',
+    icon: Activity,
+    title: 'Market Overview',
+    text: 'Nifty and Sensex benchmarks, sector performance medians, and small-cap movers screened against illiquidity skew.',
+    cta: 'Explore Markets',
+  },
+  {
+    path: '/intelligence',
+    icon: Building2,
+    title: 'Company Intelligence',
+    text: 'Ownership and management graph, multi-year financial statements, and citations to the exact filing page.',
+    cta: 'Launch Intelligence',
+  },
+  {
+    path: '/compare',
+    icon: MessageSquareText,
+    title: 'Compare & Ask',
+    text: 'Cross-company metric benchmarks, rebased price charts, grounded summaries, and filing Q&A.',
+    cta: 'Launch Compare & Ask',
+  },
+  {
+    path: '/portfolio',
+    icon: Wallet,
+    title: 'Virtual Portfolio',
+    text: 'Practise with virtual money on the 33 covered companies and see how your choices played out. Not investment advice.',
+    cta: 'Open Portfolio',
+  },
+];
 
 interface LandingPageProps {
   onNavigate: (path: string) => void;
@@ -36,116 +67,51 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* Primary card: hero and the three product cards, filling the viewport */}
+      {/* Primary card: hero and the four product modules, filling the viewport */}
       <section
         data-primary-card
-        className="rounded-card border border-border bg-surface p-card flex flex-col justify-center gap-10 min-h-[max(560px,calc(100vh-104px))]"
+        className="rounded-card border border-border bg-surface p-card flex flex-col justify-center gap-8 min-h-[max(560px,calc(100vh-104px))]"
       >
       {/* Hero Section */}
-      <div className="text-center space-y-4 max-w-3xl mx-auto">
+      <div className="text-center space-y-3 max-w-3xl mx-auto">
         <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[13px] font-mono bg-surface border border-border text-primary font-medium">
           <Sparkles className="w-3 h-3" />
           <span>SEBI Regulatory Filing Intelligence &amp; Market Analytics</span>
         </div>
-        <h1 className="text-[40px] leading-[48px] font-semibold tracking-tight text-text">
+        <h1 className="text-[36px] leading-[44px] font-semibold tracking-tight text-text">
           Institutional Corporate Intelligence
         </h1>
-        <p className="text-base text-text-muted leading-relaxed">
+        <p className="text-[15px] text-text-muted leading-relaxed">
           Ground-truth extraction engine for Indian public offerings. High-precision corporate ownership graphs, financial performance metrics, verifiable document citations, and objective market benchmarks.
         </p>
       </div>
 
-      {/* Three Live Product Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Card 1: Market Overview */}
-        <div className="rounded border border-border bg-surface-raised p-6 shadow-xs flex flex-col justify-between space-y-6 hover:border-primary/40 transition-colors">
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded bg-primary-soft text-primary flex items-center justify-center">
-              <Activity className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h2 className="text-base font-bold text-text">Market Overview</h2>
-                <span className="px-1.5 py-0.2 rounded text-[13px] font-mono bg-success-soft text-success font-semibold">
-                  LIVE
-                </span>
+      {/* Four product modules: one row on wide screens, two by two below 1280 px */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-card-gap" data-testid="module-cards">
+        {MODULES.map((m) => (
+          <div
+            key={m.path}
+            className="rounded-panel border border-border bg-surface-raised p-6 flex flex-col gap-5 hover:border-primary/40 transition-colors"
+          >
+            <div className="space-y-3 flex-1">
+              <div className="w-10 h-10 rounded-control bg-primary-soft text-primary flex items-center justify-center">
+                <m.icon className="w-5 h-5" aria-hidden="true" />
               </div>
-              <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                Nifty and Sensex benchmarks, sector performance medians, and small-cap movers screened against illiquidity skew.
-              </p>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-text">{m.title}</h2>
+                <span className="px-1.5 rounded text-[13px] font-mono bg-success-soft text-success font-semibold">LIVE</span>
+              </div>
+              <p className="text-sm text-text-muted leading-relaxed">{m.text}</p>
             </div>
-          </div>
-
-          <div>
             <button
-              onClick={() => onNavigate('/markets')}
-              className="w-full py-2.5 px-4 rounded bg-primary text-primary-contrast font-semibold hover:bg-primary-hover transition-colors text-xs flex items-center justify-center space-x-1.5 shadow-xs"
+              onClick={() => onNavigate(m.path)}
+              className="w-full h-11 px-4 rounded-full bg-primary text-primary-contrast font-medium hover:bg-primary-hover transition-colors text-sm flex items-center justify-center gap-1.5"
             >
-              <span>Explore Markets</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>{m.cta}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
-        </div>
-
-        {/* Card 2: Company Intelligence */}
-        <div className="rounded border border-border bg-surface-raised p-6 shadow-xs flex flex-col justify-between space-y-6 hover:border-primary/40 transition-colors">
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded bg-primary-soft text-primary flex items-center justify-center">
-              <Building2 className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h2 className="text-base font-bold text-text">Company Intelligence</h2>
-                <span className="px-1.5 py-0.2 rounded text-[13px] font-mono bg-success-soft text-success font-semibold">
-                  LIVE
-                </span>
-              </div>
-              <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                Deterministic corporate knowledge graph, structured multi-year financial statements, and bounding-box evidence citations across DRHPs.
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <button
-              onClick={() => onNavigate('/intelligence')}
-              className="w-full py-2.5 px-4 rounded bg-primary text-primary-contrast font-semibold hover:bg-primary-hover transition-colors text-xs flex items-center justify-center space-x-1.5 shadow-xs"
-            >
-              <span>Launch Intelligence</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Card 3: Compare & Ask */}
-        <div className="rounded border border-border bg-surface-raised p-6 shadow-xs flex flex-col justify-between space-y-6 hover:border-primary/40 transition-colors">
-          <div className="space-y-3">
-            <div className="w-10 h-10 rounded bg-primary-soft text-primary flex items-center justify-center">
-              <MessageSquareText className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h2 className="text-base font-bold text-text">Compare &amp; Ask</h2>
-                <span className="px-1.5 py-0.2 rounded text-[13px] font-mono bg-success-soft text-success font-semibold">
-                  LIVE
-                </span>
-              </div>
-              <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                Cross-company metric benchmarks, rebased price charts, AI-grounded summaries, and regulatory filing Q&amp;A.
-              </p>
-            </div>
-          </div>
-
-          <div>
-            <button
-              onClick={() => onNavigate('/compare')}
-              className="w-full py-2.5 px-4 rounded bg-primary text-primary-contrast font-semibold hover:bg-primary-hover transition-colors text-xs flex items-center justify-center space-x-1.5 shadow-xs"
-            >
-              <span>Launch Compare &amp; Ask</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+        ))}
       </div>
       </section>
     </div>

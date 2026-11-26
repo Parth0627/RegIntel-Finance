@@ -425,7 +425,15 @@ class LearningApiClient {
     const params = new URLSearchParams();
     if (query) params.set('q', query);
     if (category && category !== 'ALL') params.set('category', category);
-    return this.request<GlossaryTermDetail[]>(`/terms?${params.toString()}`);
+    params.set('limit', '100');
+    // The endpoint returns search results ({ term, matched_alias, relevance_score }); callers want the terms
+    const res = await this.request<Array<GlossaryTermDetail | { term: GlossaryTermDetail }>>(`/terms?${params.toString()}`);
+    const rank = { beginner: 0, intermediate: 1, advanced: 2 } as Record<string, number>;
+    const terms = (res.data || [])
+      .map((item) => ('term' in item && item.term ? item.term : (item as GlossaryTermDetail)))
+      .filter((t) => t && t.canonical_term)
+      .sort((x, y) => (rank[x.difficulty] ?? 3) - (rank[y.difficulty] ?? 3) || x.canonical_term.localeCompare(y.canonical_term));
+    return { ...res, data: terms } as ResponseEnvelope<GlossaryTermDetail[]>;
   }
 
   async getExampleOptions(termId: string): Promise<ResponseEnvelope<ExampleOption[]>> {

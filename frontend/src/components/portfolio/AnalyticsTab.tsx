@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Table, LineChart, AlertCircle, HelpCircle } from 'lucide-react';
 import { PortfolioAnalytics } from '../../api/portfolioApi';
+import { apiClient } from '../../api/client';
 import { useTheme } from '../../design/theme';
 import { lightTokens, darkTokens } from '../../design/tokens';
 
@@ -19,6 +20,44 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
   const chartInstance = useRef<echarts.ECharts | null>(null);
 
   const allocationChartRef = useRef<HTMLDivElement>(null);
+
+  // Sector of each stock, from the instruments list (shared sector groups)
+  const [sectorBySymbol, setSectorBySymbol] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let alive = true;
+    apiClient
+      .searchInstruments({ limit: 200 })
+      .then((res) => {
+        if (!alive || !Array.isArray(res.data)) return;
+        const map: Record<string, string> = {};
+        res.data.forEach((i) => {
+          map[i.symbol.toUpperCase()] = i.sector_group || i.sector || 'Other';
+        });
+        setSectorBySymbol(map);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Money by sector: equities grouped by sector, plus cash that is not invested
+  const sectorBreakdown = React.useMemo(() => {
+    const rows = new Map<string, { name: string; value: number; pct: number; symbols: string[]; isCash: boolean }>();
+    (analytics?.allocation || []).forEach((item: any) => {
+      const isCash = item.asset_type === 'CASH';
+      const symbol = String(item.asset_name || item.symbol || '').toUpperCase();
+      const name = isCash ? 'Cash (not invested)' : sectorBySymbol[symbol] || 'Other';
+      const row = rows.get(name) || { name, value: 0, pct: 0, symbols: [], isCash };
+      row.value += Number(item.market_value) || 0;
+      row.pct += Number(item.weight_pct) || 0;
+      if (!isCash && symbol) row.symbols.push(symbol);
+      rows.set(name, row);
+    });
+    return [...rows.values()]
+      .map((r) => ({ ...r, pct: Math.round(r.pct * 100) / 100 }))
+      .sort((a, b) => Number(a.isCash) - Number(b.isCash) || b.pct - a.pct);
+  }, [analytics?.allocation, sectorBySymbol]);
   const allocationChartInstance = useRef<echarts.ECharts | null>(null);
 
   // Initialize or update Equity Curve Chart
@@ -134,17 +173,20 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
 
   // Initialize or update Allocation Donut Chart
   useEffect(() => {
-    if (!allocationChartRef.current || !analytics?.allocation) return;
+    if (!allocationChartRef.current || sectorBreakdown.length === 0) return;
 
     if (!allocationChartInstance.current) {
       allocationChartInstance.current = echarts.init(allocationChartRef.current);
     }
     const chart = allocationChartInstance.current;
 
-    const data = analytics.allocation.map((item) => ({
-      name: item.asset_type === 'CASH' ? 'Cash' : item.symbol,
-      value: Number(item.weight_pct),
-      marketValue: Number(item.market_value),
+    const palette = (resolvedTheme === 'dark' ? darkTokens : lightTokens).chart.palette;
+    const data = sectorBreakdown.map((row, i) => ({
+      name: row.name,
+      value: row.pct,
+      marketValue: row.value,
+      symbols: row.symbols,
+      itemStyle: { color: row.isCash ? currentTokens.border : palette[[0, 5, 3, 4, 2, 1][i % 6] % palette.length] },
     }));
 
     const option: echarts.EChartsOption = {
@@ -157,12 +199,10 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
         formatter: (params: any) => `
           <div style="font-size: 11px; padding: 2px;">
             <div style="font-weight: 600; margin-bottom: 2px;">${params.name}</div>
+            <div>${params.value}% of your money</div>
+            ${params.data.symbols?.length ? `<div style="color: ${currentTokens.textMuted};">${params.data.symbols.join(', ')}</div>` : ''}
             <div style="display: flex; justify-content: space-between; gap: 10px;">
-              <span style="color: ${currentTokens.textMuted};">Weight:</span>
-              <span style="font-family: monospace; font-weight: 600;">${params.value}%</span>
-            </div>
-            <div style="display: flex; justify-content: space-between; gap: 10px;">
-              <span style="color: ${currentTokens.textMuted};">Market Value:</span>
+              <span style="color: ${currentTokens.textMuted};">Value:</span>
               <span style="font-family: monospace;">₹${Number(params.data.marketValue).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
             </div>
           </div>
@@ -178,19 +218,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
             borderColor: currentTokens.surface,
             borderWidth: 2,
           },
-          label: {
-            show: true,
-            position: 'outside',
-            formatter: '{b}: {c}%',
-            fontSize: 10,
-            color: currentTokens.textMuted,
-          },
-          labelLine: {
-            lineStyle: { color: currentTokens.border },
-            smooth: 0.2,
-            length: 8,
-            length2: 12,
-          },
+          label: { show: false },
           data,
         },
       ],
@@ -202,7 +230,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
     return () => {
       window.removeEventListener('resize', handleResize);
     };
-  }, [analytics?.allocation, currentTokens]);
+  }, [sectorBreakdown, currentTokens, resolvedTheme]);
 
   const volatility = analytics?.annualized_volatility;
   const isVolAvailable = volatility?.status === 'AVAILABLE' && volatility.value !== null;
@@ -383,12 +411,31 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
         {/* Allocation Donut (1 col) */}
         <div className="bg-surface border border-border rounded-lg p-5 shadow-sm space-y-3">
           <div className="pb-2 border-b border-border">
-            <h3 className="text-sm font-semibold text-text">Portfolio Breakdown</h3>
+            <h3 className="text-sm font-semibold text-text">Where your money is</h3>
             <p className="text-[13px] text-text-muted">
-              Allocation weights summing strictly to 100%
+              Share of your portfolio in each sector, and the cash not yet invested
             </p>
           </div>
-          <div ref={allocationChartRef} className="w-full h-[300px]" />
+          <div ref={allocationChartRef} className="w-full h-[220px]" />
+          <ul className="space-y-2" data-testid="sector-breakdown">
+            {sectorBreakdown.map((row, i) => {
+              const palette = (resolvedTheme === 'dark' ? darkTokens : lightTokens).chart.palette;
+              return (
+                <li key={row.name} className="flex items-start gap-2 text-sm">
+                  <span
+                    className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ background: row.isCash ? currentTokens.border : palette[[0, 5, 3, 4, 2, 1][i % 6] % palette.length] }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-text-muted">
+                    <span className="font-semibold text-text tabular-nums">{row.pct.toFixed(1)}%</span>
+                    {row.isCash ? ' of your money is still cash, not invested' : ` of your money is in ${row.name}`}
+                    {row.symbols.length > 0 && <span className="text-text-subtle"> ({row.symbols.join(', ')})</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
     </div>
