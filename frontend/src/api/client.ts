@@ -486,6 +486,36 @@ export class RegIntelApiClient {
   }
 
   /**
+   * Market open/closed (NSE calendar), real-price freshness and data-source health.
+   */
+  async getMarketDataStatus(): Promise<ResponseEnvelope<MarketDataStatus>> {
+    return this.request<MarketDataStatus>('/market/status');
+  }
+
+  /**
+   * Admin: recent price-provider runs plus current status.
+   */
+  async getAdminMarketRuns(adminToken: string, limit = 20): Promise<ResponseEnvelope<AdminMarketRunsResponse>> {
+    return this.request<AdminMarketRunsResponse>(`/admin/market/runs?limit=${limit}`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+  }
+
+  /**
+   * Admin: start an idempotent price refresh (optionally for specific symbols).
+   */
+  async startAdminMarketRefresh(
+    adminToken: string,
+    symbols?: string[]
+  ): Promise<ResponseEnvelope<{ status: string; symbols?: string[] | null }>> {
+    return this.request<{ status: string; symbols?: string[] | null }>('/admin/market/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify(symbols && symbols.length ? { symbols } : {}),
+    });
+  }
+
+  /**
    * Retrieve sector median performance grouped by industry sector.
    */
   async getMarketSectors(
@@ -724,11 +754,59 @@ export interface MarketStatus {
 export interface IndexOverview {
   symbol: string;
   name: string;
-  level: number;
-  change_1d: number;
-  change_1w: number;
-  change_1m: number;
-  change_1y: number;
+  level: number | null;
+  change_1d: number | null;
+  change_1w: number | null;
+  change_1m: number | null;
+  change_1y: number | null;
+  available?: boolean;
+  as_of_date?: string | null;
+  source?: string | null;
+  note?: string | null;
+}
+
+export interface DataProviderChip {
+  name: string;
+  label: string;
+  role: 'primary' | 'fallback';
+  state: 'green' | 'amber' | 'grey';
+  reason: string;
+  configured: boolean;
+  last_run_at: string | null;
+  last_run_ok: boolean | null;
+  last_rows: number | null;
+  last_error: string | null;
+  last_success_at: string | null;
+}
+
+export interface MarketDataStatus {
+  now_ist: string;
+  market_open: boolean;
+  market_status_text: string;
+  last_completed_trading_day: string;
+  prices_as_of: string | null;
+  trading_days_behind: number;
+  is_stale: boolean;
+  holiday_calendar_loaded: boolean;
+  scheduler_enabled: boolean;
+  providers: DataProviderChip[];
+}
+
+export interface ProviderRunRecord {
+  run_id: string;
+  provider: string;
+  started: string | null;
+  finished: string | null;
+  duration_seconds: number | null;
+  ok: boolean;
+  rows: number;
+  error: string | null;
+}
+
+export interface AdminMarketRunsResponse {
+  status: MarketDataStatus;
+  runs: ProviderRunRecord[];
+  refresh_running: boolean;
 }
 
 export interface MarketOverviewResponseData {

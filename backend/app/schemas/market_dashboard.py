@@ -29,11 +29,15 @@ class MarketStatus(BaseModel):
 class IndexOverview(BaseModel):
     symbol: str
     name: str
-    level: Decimal
-    change_1d: Decimal
-    change_1w: Decimal
-    change_1m: Decimal
-    change_1y: Decimal
+    level: Decimal | None = None
+    change_1d: Decimal | None = None
+    change_1w: Decimal | None = None
+    change_1m: Decimal | None = None
+    change_1y: Decimal | None = None
+    available: bool = True
+    as_of_date: str | None = None
+    source: str | None = None
+    note: str | None = None
 
 
 class MarketOverviewResponseData(BaseModel):

@@ -53,7 +53,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 "Startup graph projection warming skipped: %s", exc
             )
 
+    # Daily EOD price refresh (startup catch-up + post-close run); opt-in via PRICE_REFRESH_ENABLED
+    refresh_task = None
+    if settings.PRICE_REFRESH_ENABLED and "pytest" not in sys.modules:
+        import asyncio
+
+        from app.services.market.refresh_scheduler import run_scheduler
+
+        refresh_task = asyncio.create_task(run_scheduler())
+
     yield
+
+    if refresh_task is not None:
+        refresh_task.cancel()
 
 
 app = FastAPI(

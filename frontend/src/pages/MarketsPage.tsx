@@ -304,6 +304,22 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
       {/* Index Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {indices.map((idx) => {
+          if (idx.available === false || idx.level === null) {
+            return (
+              <div
+                key={idx.symbol}
+                data-testid={`index-unavailable-${idx.symbol}`}
+                className="rounded-lg border border-border bg-surface p-5 space-y-3 shadow-xs"
+              >
+                <div>
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-text-muted">{idx.symbol}</div>
+                  <div className="text-sm font-semibold text-text">{idx.name}</div>
+                </div>
+                <div className="text-sm font-medium text-text-muted">Not available</div>
+                <div className="text-[11px] text-text-subtle">{idx.note || 'No stored price history for this index.'}</div>
+              </div>
+            );
+          }
           const rawChange =
             windowPeriod === '1D'
               ? idx.change_1d
@@ -353,6 +369,11 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                 </span>
                 <span className="text-[11px] text-text-muted">INR</span>
               </div>
+              {idx.as_of_date && (
+                <div className="text-[10px] text-text-subtle" data-testid={`index-as-of-${idx.symbol}`}>
+                  End-of-day close, {idx.as_of_date}
+                </div>
+              )}
 
               <div className="pt-2 border-t border-border grid grid-cols-4 gap-1 text-[10px] font-mono text-center">
                 <div>

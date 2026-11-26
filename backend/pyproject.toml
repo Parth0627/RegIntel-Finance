@@ -34,6 +34,8 @@ dependencies = [
     "docling>=2.0.0",
     "sentence-transformers>=2.5.0",
     "rapidfuzz>=3.8.0",
+    "yfinance>=0.2.40",  # unofficial Yahoo Finance fallback for EOD prices (already used by ingest_price_history)
+    "tzdata>=2024.1",    # IANA time zones for Asia/Kolkata on Windows
 ]
 
 [project.optional-dependencies]

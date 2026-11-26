@@ -19,6 +19,7 @@ import {
   HelpCircle,
   ThumbsDown,
   Cpu,
+  Database,
 } from 'lucide-react';
 
 interface AdminShellProps {
@@ -56,6 +57,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
     { label: 'Coverage Matrix', path: '/admin/coverage', icon: <Layers className="w-4 h-4" /> },
     { label: 'Ingestion Requests', path: '/admin/requests', icon: <Inbox className="w-4 h-4" /> },
     { label: 'System Health', path: '/admin/health', icon: <Activity className="w-4 h-4" /> },
+    { label: 'Data Sources', path: '/admin/data-sources', icon: <Database className="w-4 h-4" /> },
     { label: 'Users', path: '/admin/users', icon: <Users className="w-4 h-4" /> },
     { label: 'Glossary Terms', path: '/admin/glossary', icon: <BookOpen className="w-4 h-4" /> },
     { label: 'Unknown Terms', path: '/admin/terms/unknown', icon: <HelpCircle className="w-4 h-4" /> },

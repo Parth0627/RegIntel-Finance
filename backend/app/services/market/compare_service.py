@@ -37,6 +37,14 @@ from app.schemas.compare import (
 )
 from app.schemas.values import ProvenanceClass, QualityFlag, ValueObject
 from app.services.m2_comparison.insights import check_data_plausibility
+from app.services.market.real_prices import (
+    Series,
+    cagr,
+    load_series,
+    range_52w_position,
+    volatility_1y,
+    window_return,
+)
 from app.services.market.parameters import (
     METRIC_REGISTRY,
     MetricCategory,
@@ -62,6 +70,9 @@ RANGE_DAYS: dict[str, int] = {
 
 # Synthetic bars seeded for the M4 practice demo; never shown as market history.
 DEMO_SOURCE = "demo-seed"
+
+# Label for metrics with no connected real data source (fundamentals, shareholding).
+ILLUSTRATIVE_SOURCE = "Illustrative (not real data)"
 
 
 class CompareService:
@@ -315,168 +326,82 @@ class CompareService:
                         evidence_ids=["ev-premier-drhp-p18"],
                     )
 
-        # 2. General Market Provider Mock / Snapshot Values
-        # Deterministic values based on symbol hash for benchmark realism
+        # 2. Price-based metrics: computed from real end-of-day bars only (never demo-seed)
+        price_metric = self._real_price_metric(inst, metric)
+        if price_metric is not None:
+            return price_metric
+
+        # 3. Everything else has no real data source yet. Values below are placeholders,
+        #    labelled as illustrative so they are never presented as provider data.
         sym_code = sum(ord(c) for c in inst.symbol)
-        now = datetime.now(timezone.utc)
-
-        if metric.metric_id == "last_price":
-            base_p = Decimal(str(100 + (sym_code % 2500)))
-            return ValueObject(
-                value=base_p,
-                unit="INR",
-                as_of=now,
-                source_name="Broker API (NSE)",
-                provenance_class=ProvenanceClass.PROVIDER_REPORTED,
-            )
-
-        if metric.metric_id == "market_cap":
-            if inst.size_bucket == SizeBucket.LARGE.value:
-                mcap = Decimal(str(100000 + (sym_code * 50)))
-            elif inst.size_bucket == SizeBucket.MID.value:
-                mcap = Decimal(str(30000 + (sym_code * 20)))
-            elif inst.size_bucket == SizeBucket.SMALL.value:
-                mcap = Decimal(str(5000 + (sym_code * 10)))
-            else:
-                mcap = Decimal(str(500 + (sym_code * 2)))
-            return ValueObject(
-                value=mcap,
-                unit="INR_CRORE",
-                as_of=now,
-                source_name="Index Constituent Snapshot",
-                provenance_class=ProvenanceClass.PROVIDER_REPORTED,
-            )
-
-        if metric.metric_id == "pe_trailing":
-            # Some microcaps or turnarounds might have negative earnings
-            if "MICRO" in inst.size_bucket and sym_code % 3 == 0:
-                return ValueObject(
-                    value=None,
-                    unit="RATIO",
-                    period="TTM",
-                    source_name="Yahoo Finance (unofficial)",
-                    provenance_class=ProvenanceClass.PROVIDER_REPORTED,
-                    quality_flags=[QualityFlag.MISSING, QualityFlag.NEGATIVE_EARNINGS],
-                    reason="Negative trailing earnings; P/E is not meaningful",
-                )
-            pe_val = Decimal(str(15 + (sym_code % 45)))
-            return ValueObject(
-                value=pe_val,
-                unit="RATIO",
-                period="TTM",
-                source_name="Yahoo Finance (unofficial)",
-                provenance_class=ProvenanceClass.PROVIDER_REPORTED,
-            )
-
-        if metric.metric_id == "debt_to_equity":
-            d2e = Decimal(str(0.1 + ((sym_code % 15) / 10))).quantize(Decimal("0.01"))
-            return ValueObject(
-                value=d2e,
-                unit="RATIO",
-                period="FY2024",
-                source_name="Yahoo Finance (unofficial)",
-                provenance_class=ProvenanceClass.PROVIDER_REPORTED,
-            )
-
-        if metric.metric_id == "net_profit_margin":
-            npm = Decimal(str(6 + (sym_code % 20))).quantize(Decimal("0.1"))
-            return ValueObject(
-                value=npm,
-                unit="PERCENT",
-                period="FY2024",
-                source_name="Yahoo Finance (unofficial)",
-                provenance_class=ProvenanceClass.PROVIDER_REPORTED,
-            )
-
-        if metric.metric_id == "revenue_growth_yoy":
-            growth = Decimal(str(10 + (sym_code % 35))).quantize(Decimal("0.1"))
-            return ValueObject(
-                value=growth,
-                unit="PERCENT",
-                period="FY2024",
-                source_name="Yahoo Finance (unofficial)",
-                provenance_class=ProvenanceClass.PROVIDER_REPORTED,
-            )
-
-        if metric.metric_id == "promoter_holding":
-            p_hold = Decimal(str(45 + (sym_code % 30))).quantize(Decimal("0.1"))
-            return ValueObject(
-                value=p_hold,
-                unit="PERCENT",
-                period="Q2FY25",
-                source_name="NSE Shareholding Pattern",
-                provenance_class=ProvenanceClass.CSV_IMPORTED,
-            )
-
-        if metric.metric_id == "public_holding":
-            pub = Decimal(str(20 + (sym_code % 25))).quantize(Decimal("0.1"))
-            return ValueObject(
-                value=pub,
-                unit="PERCENT",
-                period="Q2FY25",
-                source_name="NSE Shareholding Pattern",
-                provenance_class=ProvenanceClass.CSV_IMPORTED,
-            )
-
-        if metric.metric_id == "return_1y":
-            r1y = Decimal(str(-10 + (sym_code % 70))).quantize(Decimal("0.1"))
-            return ValueObject(
-                value=r1y,
-                unit="PERCENT",
-                period="1Y",
-                source_name="Derived from daily bars",
-                provenance_class=ProvenanceClass.DERIVED,
-                input_value_ids=["bar-start", "bar-end"],
-            )
-
-        if metric.metric_id == "volatility_1y":
-            vol = Decimal(str(15 + (sym_code % 25))).quantize(Decimal("0.1"))
-            return ValueObject(
-                value=vol,
-                unit="PERCENT",
-                period="1Y",
-                source_name="Derived from daily bars",
-                provenance_class=ProvenanceClass.DERIVED,
-                input_value_ids=["bars-sample-252"],
-            )
-
-        if metric.metric_id == "cagr_3y":
-            c3y = Decimal(str(5 + (sym_code % 35))).quantize(Decimal("0.1"))
-            return ValueObject(
-                value=c3y,
-                unit="PERCENT",
-                period="3Y",
-                source_name="Derived from daily bars",
-                provenance_class=ProvenanceClass.DERIVED,
-            )
-
-        if metric.metric_id == "range_52w_position":
-            pos = Decimal(str(20 + (sym_code % 75))).quantize(Decimal("0.1"))
-            return ValueObject(
-                value=pos,
-                unit="PERCENT",
-                period="52W",
-                source_name="Derived from daily bars",
-                provenance_class=ProvenanceClass.DERIVED,
-            )
-
-        if metric.metric_id == "dividend_yield":
-            div_y = Decimal(str((sym_code % 40) / 10)).quantize(Decimal("0.1"))
-            return ValueObject(
-                value=div_y,
-                unit="PERCENT",
-                period="FY2024",
-                source_name="Yahoo Finance (unofficial)",
-                provenance_class=ProvenanceClass.PROVIDER_REPORTED,
-            )
-
-        # Default fallback for other expert metrics
-        val_default = Decimal(str(10 + (sym_code % 30))).quantize(Decimal("0.1"))
+        illustrative = {
+            "market_cap": (
+                Decimal(str(100000 + (sym_code * 50)))
+                if inst.size_bucket == SizeBucket.LARGE.value
+                else Decimal(str(30000 + (sym_code * 20)))
+                if inst.size_bucket == SizeBucket.MID.value
+                else Decimal(str(5000 + (sym_code * 10)))
+                if inst.size_bucket == SizeBucket.SMALL.value
+                else Decimal(str(500 + (sym_code * 2)))
+            ),
+            "pe_trailing": Decimal(str(15 + (sym_code % 45))),
+            "debt_to_equity": Decimal(str(0.1 + ((sym_code % 15) / 10))).quantize(Decimal("0.01")),
+            "net_profit_margin": Decimal(str(6 + (sym_code % 20))).quantize(Decimal("0.1")),
+            "revenue_growth_yoy": Decimal(str(10 + (sym_code % 35))).quantize(Decimal("0.1")),
+            "promoter_holding": Decimal(str(45 + (sym_code % 30))).quantize(Decimal("0.1")),
+            "public_holding": Decimal(str(20 + (sym_code % 25))).quantize(Decimal("0.1")),
+            "dividend_yield": Decimal(str((sym_code % 40) / 10)).quantize(Decimal("0.1")),
+        }
+        value = illustrative.get(metric.metric_id, Decimal(str(10 + (sym_code % 30))).quantize(Decimal("0.1")))
         return ValueObject(
-            value=val_default,
+            value=value,
             unit=metric.unit,
-            source_name="Yahoo Finance (unofficial)",
-            provenance_class=ProvenanceClass.PROVIDER_REPORTED,
+            source_name=ILLUSTRATIVE_SOURCE,
+            provenance_class=ProvenanceClass.SYNTHETIC,
+            quality_flags=[QualityFlag.ILLUSTRATIVE],
+            reason="Illustrative placeholder: no real data source is connected for this metric yet.",
+        )
+
+    def _real_series(self, inst: Instrument) -> Series | None:
+        cache = self.__dict__.setdefault("_series_cache", {})
+        if inst.instrument_id not in cache:
+            cache[inst.instrument_id] = load_series(self.session, [inst.instrument_id]).get(inst.instrument_id)
+        return cache[inst.instrument_id]
+
+    def _real_price_metric(self, inst: Instrument, metric: MetricDefinition) -> ValueObject | None:
+        """Last price, returns, volatility and 52-week position from real bars; None if not a price metric."""
+        calculators = {
+            "last_price": (lambda s: Decimal(str(round(s.points[-1][1], 2))), "INR", None),
+            "return_1y": (lambda s: window_return(s, "1Y"), "PERCENT", "1Y"),
+            "volatility_1y": (volatility_1y, "PERCENT", "1Y"),
+            "cagr_3y": (lambda s: cagr(s, 3), "PERCENT", "3Y"),
+            "range_52w_position": (range_52w_position, "PERCENT", "52W"),
+        }
+        if metric.metric_id not in calculators:
+            return None
+        calc, unit, period = calculators[metric.metric_id]
+        s = self._real_series(inst)
+        if s is None or s.last is None:
+            return ValueObject(
+                value=None,
+                unit=unit,
+                period=period,
+                source_name="End-of-day price history",
+                provenance_class=ProvenanceClass.DERIVED,
+                quality_flags=[QualityFlag.MISSING],
+                reason="No real price history stored for this stock.",
+            )
+        value = calc(s)
+        last_date = s.last[0]
+        return ValueObject(
+            value=value,
+            unit=unit,
+            period=period,
+            as_of=datetime(last_date.year, last_date.month, last_date.day, tzinfo=timezone.utc),
+            source_name=f"End-of-day price history (to {last_date.isoformat()})",
+            provenance_class=ProvenanceClass.DERIVED,
+            quality_flags=[] if value is not None else [QualityFlag.LOW_HISTORY],
+            reason=None if value is not None else "Not enough real price history for this window.",
         )
 
     def _compute_leader(

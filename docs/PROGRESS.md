@@ -1055,3 +1055,14 @@
   - Removed the "1 Hop / 2 Hops" toggle. The UI always loads 1 hop. Clicking a company or person loads that node's own 1-hop network, with a breadcrumb, a Back button and the existing Reset. The backend `hops` parameter and its tests are unchanged.
   - View tooltips: Standard = "Owners, promoters and subsidiaries"; Expert = "Adds investors, lenders and the statutory auditor". The legend reflects the visible nodes.
 - **Tests**: new `frontend/e2e/graph-counts.spec.ts` (Aadhar-like fixture 5/4 vs 11/10, "Showing X of Y", tooltips, no hop control). `frontend/e2e/graph-presentation.spec.ts` now loads `/intelligence` (the graph's route) and checks the new counter.
+
+### [2026-11-26] Fix batch 1, Fix 2: Market data freshness and Yahoo fallback
+- **Status**: Built & Verified (live run on 2026-11-26)
+- **What changed**:
+  - New idempotent refresh (`backend/app/services/market/price_refresh.py`, CLI `app.scripts.refresh_prices`). Angel One SmartAPI is primary (`providers/angel.py`: daily login, token kept in memory, re-login on 401 or after midnight IST, rate-limit backoff, standard-library TOTP). Yahoo Finance (unofficial) fills gaps only (`providers/yahoo.py`). Real bars are never overwritten; demo-seed bars are replaced. Each run is recorded in `provider_run`.
+  - NSE calendar in IST (`services/market/calendar.py`) with the holiday file `data/calendar/nse_holidays.yaml` (empty, to be filled from the NSE circular).
+  - Scheduler inside the API (`refresh_scheduler.py`, opt-in via `PRICE_REFRESH_ENABLED`): startup catch-up plus a run after 16:45 IST on trading days.
+  - `GET /v1/market/status`, `GET /v1/admin/market/runs` and `POST /v1/admin/market/refresh`. The status bar (`FreshnessBar.tsx`) shows "Prices as of" plus real chip states instead of hardcoded values. New admin page `/admin/data-sources`.
+  - The Markets dashboard and the compare price metrics now come from real bars. Indices without data show "Not available". Fundamentals with no real source are labelled "Illustrative (not real data)" (`QualityFlag.ILLUSTRATIVE`).
+- **Live result**: 126 bars added (Angel One 114, Yahoo 12) in 265 s; prices as of 2026-11-25. 2026-11-24 has no data from either source (probably an NSE holiday; to be confirmed in the holiday file).
+- **Tests**: `backend/tests/unit/test_fix2_market_refresh.py` (30, offline, recorded responses) and `frontend/e2e/market-status-bar.spec.ts`.

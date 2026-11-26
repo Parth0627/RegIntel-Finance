@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, HTTPException, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -343,3 +343,57 @@ def get_chatbot_usage(
 
 
 
+
+
+# --------------------------------------------------------------------------- market data sources
+@router.get(
+    "/market/runs",
+    response_model=ResponseEnvelope[dict],
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(verify_admin_access)],
+    summary="Recent price-provider runs and current data-source status",
+)
+def list_market_provider_runs(
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    db: Annotated[Session, Depends(get_sync_db)] = None,
+) -> ResponseEnvelope[dict]:
+    """Returns recent provider_run rows plus the market data status used by the status bar."""
+    from app.services.market.market_status import build_market_status, recent_runs
+    from app.services.market.price_refresh import _run_lock, get_default_service
+
+    svc = get_default_service()
+    return ok_response(
+        data={
+            "status": build_market_status(
+                db,
+                primary=svc.primary,
+                fallback=svc.fallback,
+                scheduler_enabled=get_settings().PRICE_REFRESH_ENABLED,
+            ),
+            "runs": recent_runs(db, limit=limit),
+            "refresh_running": _run_lock.locked(),
+        }
+    )
+
+
+@router.post(
+    "/market/refresh",
+    response_model=ResponseEnvelope[dict],
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(verify_admin_access)],
+    summary="Start a price refresh for missing trading days (runs in the background)",
+)
+def start_market_refresh(
+    background_tasks: BackgroundTasks,
+    payload: dict[str, Any] | None = None,
+) -> ResponseEnvelope[dict]:
+    """Starts an idempotent refresh; optional {"symbols": [...]} limits it to those symbols."""
+    from app.services.market.price_refresh import _run_lock, get_default_service
+
+    if _run_lock.locked():
+        return ok_response(data={"status": "already_running"})
+    symbols = None
+    if payload and isinstance(payload.get("symbols"), list):
+        symbols = [str(s).strip().upper() for s in payload["symbols"] if str(s).strip()][:100] or None
+    background_tasks.add_task(get_default_service().run, symbols)
+    return ok_response(data={"status": "started", "symbols": symbols})

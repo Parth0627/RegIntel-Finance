@@ -16,6 +16,7 @@ import { AdminCoveragePage } from './pages/admin/Coverage';
 import { AdminOverviewPage } from './pages/admin/Overview';
 import { AdminRequestsPage } from './pages/admin/Requests';
 import { AdminHealthPage } from './pages/admin/Health';
+import { AdminDataSourcesPage } from './pages/admin/DataSources';
 import { AdminUsersPage } from './pages/admin/Users';
 import { GlossaryAdminPage } from './pages/admin/GlossaryAdmin';
 import { UnknownTermsAdminPage } from './pages/admin/UnknownTermsAdmin';
@@ -121,6 +122,7 @@ const RouterApp: React.FC = () => {
         {currentPath === '/admin/coverage' && <AdminCoveragePage />}
         {currentPath === '/admin/requests' && <AdminRequestsPage onNavigate={navigate} />}
         {currentPath === '/admin/health' && <AdminHealthPage />}
+        {currentPath === '/admin/data-sources' && <AdminDataSourcesPage />}
         {currentPath === '/admin/users' && <AdminUsersPage />}
         {currentPath === '/admin/glossary' && <GlossaryAdminPage />}
         {currentPath === '/admin/terms/unknown' && <UnknownTermsAdminPage />}

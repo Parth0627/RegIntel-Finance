@@ -29,6 +29,28 @@ npx vite --host 127.0.0.1 --port 5173 --strictPort
 
 - `--host 127.0.0.1` overrides `host: true` in `vite.config.ts`, which would otherwise listen on all network interfaces.
 - `BROKER_PROVIDER=none` is only a safety measure. No code outside `config.py` reads the broker settings, and no broker login happens on startup.
+- Since fix batch 1 (Fix 2), Angel One is used for price refreshes, but only when a refresh runs. Starting the API does not log in unless `PRICE_REFRESH_ENABLED=true`. Without the `BROKER_PROVIDER=none` override, the API reads `backend\.env`.
+
+## Refresh end-of-day prices (Fix 2)
+
+Angel One is the primary source; Yahoo Finance (unofficial) only fills gaps. The refresh is idempotent: running it twice adds nothing. Credentials are read from `backend\.env` (`ANGEL_CLIENT_CODE`, `ANGEL_PIN`, `ANGEL_TOTP_SECRET`, `ANGEL_API_KEY`, `BROKER_PROVIDER=angel`, `MARKET_DATA_FALLBACK=yfinance`).
+
+Before a demo, run it once by hand. A full run takes about 4–5 minutes because Angel One rate-limits historical requests.
+
+```powershell
+cd C:\Users\artha\Downloads\Capstone\backend
+..\.venv\Scripts\python.exe -m app.scripts.refresh_prices --dry-run        # list missing days, no network
+..\.venv\Scripts\python.exe -m app.scripts.refresh_prices --symbols TCS    # a few symbols
+..\.venv\Scripts\python.exe -m app.scripts.refresh_prices                  # all active instruments
+```
+
+There are two other ways to run it:
+- **Admin page:** http://127.0.0.1:5173/admin/data-sources has a "Run refresh now" button. It needs the `ADMIN_TOKEN` value.
+- **Automatic:** start the API with `$env:PRICE_REFRESH_ENABLED = "true"`. It catches up on startup and then runs after 16:45 IST on trading days. It only works while the API process is running.
+
+**Confirm it ran:** `GET /v1/market/status` (`prices_as_of`, chip states) or the admin page's run table (`provider_run` rows).
+
+**Holidays:** fill `data/calendar/nse_holidays.yaml` from the NSE circular. Until then, weekdays count as trading days.
 
 ## Check
 

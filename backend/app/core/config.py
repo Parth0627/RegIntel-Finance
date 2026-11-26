@@ -72,6 +72,8 @@ class Settings(BaseSettings):
     ANGEL_PIN: str = ""
     ANGEL_TOTP_SECRET: str = ""
     MARKET_DATA_FALLBACK: str = "yfinance"
+    # Daily EOD refresh scheduler inside the API process (off by default: no live calls unless enabled)
+    PRICE_REFRESH_ENABLED: bool = False
 
     # M2.4 LLM Summary Settings
     GROQ_API_KEY: str = ""
