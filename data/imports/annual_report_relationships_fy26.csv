@@ -1,0 +1,79 @@
+symbol,file,relation,party_name,party_type,role,period,page,source_line
+TCS,TCS.pdf,AUDITS,B S R & Co. LLP,ORG,Statutory auditor,FY2026,167,For B S R & Co. LLP
+TCS,TCS.pdf,CEO_OF,K Krithivasan,PERSON,CEO and Managing Director,FY2026,167,K Krithivasan Aarthi Subramanian
+TCS,TCS.pdf,CFO_OF,Samir Seksaria,PERSON,Chief Financial Officer,FY2026,167,Aniruddha Godbole Samir Seksaria
+INFY,Infosys.pdf,AUDITS,Deloitte Haskins & Sells LLP,ORG,Statutory auditor,FY2026,288,for Deloitte Haskins & Sells LLP Chartered Accountants
+INFY,Infosys.pdf,CEO_OF,Salil Parekh,PERSON,Chief Executive Officer and Managing Director,FY2026,288,Salil Parekh Chief Executive Officer and Managing Director
+INFY,Infosys.pdf,CFO_OF,Jayesh Sanghrajka,PERSON,Chief Financial Officer,FY2026,288,Jayesh Sanghrajka Chief Financial Officer
+INFY,Infosys.pdf,COMPANY_SECRETARY_OF,A.G.S. Manikantha,PERSON,Company Secretary,FY2026,288,A.G.S. Manikantha Company Secretary
+RELIANCE,Reliance Industries.pdf,AUDITS,Deloitte Haskins & Sells LLP,ORG,Joint statutory auditor,FY2026,59,For Deloitte Haskins & Sells LLP Chartered Accountants
+RELIANCE,Reliance Industries.pdf,AUDITS,Chaturvedi & Shah LLP,ORG,Joint statutory auditor,FY2026,59,For Chaturvedi & Shah LLP Chartered Accountants
+RELIANCE,Reliance Industries.pdf,CFO_OF,Srikanth Venkatachari,PERSON,Chief Financial Officer,FY2026,59,Srikanth Venkatachari Chief Financial Officer
+RELIANCE,Reliance Industries.pdf,COMPANY_SECRETARY_OF,Savithri Parekh,PERSON,Company Secretary,FY2026,59,Savithri Parekh Company Secretary
+ITC,ITC.pdf,AUDITS,S R B C & CO LLP,ORG,Statutory auditor,FY2026,253,For S R B C & CO LLP Chartered Accountants
+ITC,ITC.pdf,CEO_OF,S. Puri,PERSON,Chairman & Managing Director,FY2026,253,S. PURI Chairman & Managing Director
+ITC,ITC.pdf,CFO_OF,S. Dutta,PERSON,Director & Chief Financial Officer,FY2026,253,S. DUTTA Director & Chief Financial Officer
+ITC,ITC.pdf,COMPANY_SECRETARY_OF,R. K. Singhi,PERSON,Company Secretary,FY2026,253,R. K. SINGHI Company Secretary
+HINDUNILVR,Hindustan Unilever.pdf,AUDITS,Walker Chandiok & Co. LLP,ORG,Statutory auditor,FY2026,139,For Walker Chandiok & Co. LLP
+HINDUNILVR,Hindustan Unilever.pdf,CEO_OF,Priya Nair,PERSON,Managing Director and Chief Executive Officer,FY2026,139,Priya Nair Niranjan Gupta Chartered Accountants Managing Director
+HINDUNILVR,Hindustan Unilever.pdf,CFO_OF,Niranjan Gupta,PERSON,Executive Director Finance and Chief Financial Officer,FY2026,139,Priya Nair Niranjan Gupta Chartered Accountants Managing Director Executive Director
+HINDUNILVR,Hindustan Unilever.pdf,COMPANY_SECRETARY_OF,Radhika Shah,PERSON,Company Secretary and Compliance Officer,FY2026,139,Radhika Shah Partner Chairperson - Audit Committee Company Secretary
+LT,Larsen & Toubro.pdf,AUDITS,M S K A & Associates LLP,ORG,Statutory auditor,FY2026,619,For M S K A & ASSOCIATES LLP
+LT,Larsen & Toubro.pdf,CEO_OF,S. N. Subrahmanyan,PERSON,Chairman & Managing Director,FY2026,619,S. N. SUBRAHMANYAN R. SHANKAR RAMAN
+LT,Larsen & Toubro.pdf,CFO_OF,R. Shankar Raman,PERSON,"President, Whole-time Director & Chief Financial Officer",FY2026,619,S. N. SUBRAHMANYAN R. SHANKAR RAMAN
+LT,Larsen & Toubro.pdf,COMPANY_SECRETARY_OF,Subramanian Narayan,PERSON,Company Secretary & Compliance Officer,FY2026,619,P. R. RAMESH SUBRAMANIAN NARAYAN
+MARUTI,Maruti Suzuki.pdf,AUDITS,Price Waterhouse Chartered Accountants LLP,ORG,Statutory auditor,FY2026,222,For Price Waterhouse Chartered Accountants LLP
+MARUTI,Maruti Suzuki.pdf,CEO_OF,Hisashi Takeuchi,PERSON,Managing Director and CEO,FY2026,222,Abhishek Rara Hisashi Takeuchi Kenichiro Toyofuku Partner Managing Director and CEO
+MARUTI,Maruti Suzuki.pdf,CFO_OF,Arnab Roy,PERSON,Chief Financial Officer,FY2026,222,Arnab Roy Sanjeev Grover Chief Financial Officer Company Secretary
+MARUTI,Maruti Suzuki.pdf,COMPANY_SECRETARY_OF,Sanjeev Grover,PERSON,Company Secretary,FY2026,222,Arnab Roy Sanjeev Grover Chief Financial Officer Company Secretary
+SUNPHARMA,Sun Pharma.pdf,AUDITS,S R B C & CO LLP,ORG,Statutory auditor,FY2026,243,For S R B C & CO LLP
+SUNPHARMA,Sun Pharma.pdf,CEO_OF,Kirti Ganorkar,PERSON,Managing Director,FY2026,243,KIRTI GANORKAR Managing Director
+SUNPHARMA,Sun Pharma.pdf,CFO_OF,Jayashree Satagopan,PERSON,Chief Financial Officer,FY2026,243,ANOOP DESHPANDE JAYASHREE SATAGOPAN Company Secretary and Compliance Officer Chief Financial Officer
+SUNPHARMA,Sun Pharma.pdf,COMPANY_SECRETARY_OF,Anoop Deshpande,PERSON,Company Secretary and Compliance Officer,FY2026,243,ANOOP DESHPANDE JAYASHREE SATAGOPAN Company Secretary and Compliance Officer
+TATASTEEL,Tata Steel.pdf,AUDITS,Price Waterhouse & Co,ORG,Statutory auditor,FY2026,423,For Price Waterhouse & Co
+ULTRACEMCO,UltraTech Cement.pdf,AUDITS,Deloitte Haskins & Sells LLP,ORG,Joint statutory auditor,FY2026,465,For Deloitte Haskins & Sells LLP Chartered Accountants
+ULTRACEMCO,UltraTech Cement.pdf,AUDITS,KKC & Associates LLP,ORG,Joint statutory auditor,FY2026,465,For KKC & Associates LLP
+ULTRACEMCO,UltraTech Cement.pdf,CEO_OF,K. C. Jhanwar,PERSON,Managing Director,FY2026,465,K. C. JHANWAR Managing Director
+ULTRACEMCO,UltraTech Cement.pdf,CFO_OF,Atul Daga,PERSON,Chief Financial Officer,FY2026,465,ATUL DAGA Chief Financial Officer
+ULTRACEMCO,UltraTech Cement.pdf,COMPANY_SECRETARY_OF,Dhiraj Kapoor,PERSON,Company Secretary,FY2026,465,DHIRAJ KAPOOR Company Secretary
+TITAN,Titan.pdf,AUDITS,B S R & Co. LLP,ORG,Statutory auditor,FY2026,376,for B S R & Co. LLP
+TITAN,Titan.pdf,CEO_OF,Ajoy Chawla,PERSON,Managing Director,FY2026,376,Ajoy Chawla Managing Director
+TITAN,Titan.pdf,CFO_OF,Ashok Sonthalia,PERSON,Chief Financial Officer,FY2026,376,Ashok Sonthalia Chief Financial Officer
+TITAN,Titan.pdf,COMPANY_SECRETARY_OF,Dinesh Shetty,PERSON,General Counsel and Company Secretary,FY2026,376,Dinesh Shetty General Counsel and Company Secretary
+NTPC,NTPC.pdf,AUDITS,Vinod Kumar & Associates,ORG,Joint statutory auditor,FY2026,184,For Vinod Kumar & Associates Chartered Accountants
+NTPC,NTPC.pdf,CEO_OF,Gurdeep Singh,PERSON,Chairman & Managing Director,FY2026,184,(Gurdeep Singh) Chairman & Managing Director
+NTPC,NTPC.pdf,CFO_OF,Jaikumar Srinivasan,PERSON,Director (Finance),FY2026,184,(Jaikumar Srinivasan) Director (Finance)
+NTPC,NTPC.pdf,COMPANY_SECRETARY_OF,Ritu Arora,PERSON,Company Secretary,FY2026,184,(Ritu Arora) Company Secretary
+BAJFINANCE,Bajaj Finance.pdf,AUDITS,Price Waterhouse LLP,ORG,Joint statutory auditor,FY2026,375,For Price Waterhouse LLP
+BAJFINANCE,Bajaj Finance.pdf,AUDITS,Kirtane & Pandit LLP,ORG,Joint statutory auditor,FY2026,375,For Kirtane & Pandit LLP
+BAJFINANCE,Bajaj Finance.pdf,CEO_OF,Rajeev Jain,PERSON,Vice Chairman and Managing Director,FY2026,375,Rajeev Jain Sanjiv Bajaj
+WAAREEENER,Waaree Energies.pdf,AUDITS,S R B C & CO LLP,ORG,Statutory auditor,FY2026,186,For S R B C & CO LLP
+WAAREEENER,Waaree Energies.pdf,CEO_OF,Jignesh Rathod,PERSON,Whole time Director & CEO,FY2026,186,Jignesh Rathod Whole time Director & CEO
+WAAREEENER,Waaree Energies.pdf,CFO_OF,Abhishek Pareek,PERSON,Chief Financial Officer,FY2026,186,Abhishek Pareek Chief Financial Officer
+WAAREEENER,Waaree Energies.pdf,COMPANY_SECRETARY_OF,Rajesh Gaur,PERSON,Company Secretary & Compliance Officer,FY2026,186,Rajesh Gaur Company Secretary & Compliance Officer
+LGEINDIA,LG Electronics India.pdf,AUDITS,Price Waterhouse Chartered Accountants LLP,ORG,Statutory auditor,FY2026,89,For Price Waterhouse Chartered Accountants LLP
+LGEINDIA,LG Electronics India.pdf,CEO_OF,Hong Ju Jeon,PERSON,Managing Director,FY2026,89,Hong Ju Jeon Managing Director
+LGEINDIA,LG Electronics India.pdf,CFO_OF,Dongmyung Seo,PERSON,Whole Time Director and Chief Financial Officer,FY2026,89,Dongmyung Seo Whole Time Director and Chief Financial Officer
+LGEINDIA,LG Electronics India.pdf,COMPANY_SECRETARY_OF,Anuj Goyal,PERSON,Company Secretary and Compliance Officer,FY2026,89,Anuj Goyal Company Secretary
+SBICARD,State Bank of India.pdf,AUDITS,V. K. Dhingra & Co.,ORG,Joint statutory auditor,FY2026,315,For V. K. Dhingra & Co.
+SBICARD,State Bank of India.pdf,AUDITS,S. P. Chopra & Co.,ORG,Joint statutory auditor,FY2026,315,For S. P. Chopra & Co.
+SBICARD,State Bank of India.pdf,CEO_OF,Salila Pande,PERSON,Managing Director & CEO,FY2026,315,Salila Pande Shriniwas Yeshwant Joshi Partner Partner Managing Director & CEO
+SBICARD,State Bank of India.pdf,CFO_OF,Rashmi Mohanty,PERSON,Chief Financial Officer,FY2026,315,Rashmi Mohanty Payal Mittal Chhabra Chief Financial Officer Company Secretary
+SBICARD,State Bank of India.pdf,COMPANY_SECRETARY_OF,Payal Mittal Chhabra,PERSON,Company Secretary,FY2026,315,Rashmi Mohanty Payal Mittal Chhabra Chief Financial Officer Company Secretary
+BHARTIARTL,Bharti Airtel.pdf,AUDITS,Deloitte Haskins & Sells LLP,ORG,Statutory auditor,FY2026,171,For Deloitte Haskins & Sells LLP Chartered Accountants
+BHARTIARTL,Bharti Airtel.pdf,CEO_OF,Shashwat Sharma,PERSON,Managing Director & CEO (Airtel India),FY2026,171,Vijay Agarwal Shashwat Sharma Akhil Garg Rohit Krishan Puri Partner Managing Director & CEO Chief Financial Officer Company Secretary
+BHARTIARTL,Bharti Airtel.pdf,CFO_OF,Akhil Garg,PERSON,Chief Financial Officer (Airtel India),FY2026,171,Vijay Agarwal Shashwat Sharma Akhil Garg Rohit Krishan Puri Partner Managing Director & CEO Chief Financial Officer Company Secretary
+BHARTIARTL,Bharti Airtel.pdf,COMPANY_SECRETARY_OF,Rohit Krishan Puri,PERSON,Company Secretary & Compliance Officer,FY2026,171,Vijay Agarwal Shashwat Sharma Akhil Garg Rohit Krishan Puri Partner Managing Director & CEO Chief Financial Officer Company Secretary
+ICICIBANK,ICICI Bank.pdf,AUDITS,B S R & Co. LLP,ORG,Joint statutory auditor,FY2026,272,For B S R & Co. LLP Chartered Accountants
+ICICIBANK,ICICI Bank.pdf,AUDITS,C N K & Associates LLP,ORG,Joint statutory auditor,FY2026,272,For C N K & Associates LLP
+ICICIBANK,ICICI Bank.pdf,CEO_OF,Sandeep Bakhshi,PERSON,Managing Director & CEO,FY2026,272,Sandeep Bakhshi Managing Director & CEO
+AXISBANK,Axis Bank.pdf,AUDITS,M M Nissim & Co LLP,ORG,Joint statutory auditor,FY2026,460,For M M Nissim & Co LLP
+AXISBANK,Axis Bank.pdf,AUDITS,KKC & Associates LLP,ORG,Joint statutory auditor,FY2026,460,For KKC & Associates LLP
+AXISBANK,Axis Bank.pdf,CEO_OF,Amitabh Chaudhry,PERSON,Managing Director & CEO,FY2026,460,Amitabh Chaudhry Managing Director & CEO
+AXISBANK,Axis Bank.pdf,CFO_OF,Puneet Sharma,PERSON,Chief Financial Officer,FY2026,460,Puneet Sharma Chief Financial Officer
+AXISBANK,Axis Bank.pdf,COMPANY_SECRETARY_OF,Sandeep Poddar,PERSON,Company Secretary,FY2026,460,Sandeep Poddar Company Secretary
+HDFCBANK,HDFC Bank.pdf,AUDITS,Batliboi & Purohit,ORG,Joint statutory auditor,FY2026,472,For Batliboi & Purohit Chartered Accountants
+HDFCBANK,HDFC Bank.pdf,AUDITS,B S R & Co. LLP,ORG,Joint statutory auditor,FY2026,472,For B S R & Co. LLP Chartered Accountants
+HDFCBANK,HDFC Bank.pdf,CEO_OF,Sashidhar Jagdishan,PERSON,Managing Director & Chief Executive Officer,FY2026,472,Sashidhar Jagdishan Managing Director & Chief Executive Officer
+HDFCBANK,HDFC Bank.pdf,CFO_OF,Srinivasan Vaidyanathan,PERSON,Chief Financial Officer,FY2026,472,Srinivasan Vaidyanathan Chief Financial Officer
+HDFCBANK,HDFC Bank.pdf,COMPANY_SECRETARY_OF,Ajay Agarwal,PERSON,Company Secretary,FY2026,472,Ajay Agarwal Company Secretary

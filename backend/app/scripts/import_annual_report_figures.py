@@ -13,9 +13,16 @@ CSV columns:
           Amounts (crore/lakh/million/thousand) are stored in INR crore.
     relation: one of RELATIONS below.
 
+Relationships (a second CSV, --relationships) link a named person or firm to the company:
+    symbol, file, relation, party_name, party_type, role, period, page, source_line
+    relation: AUDITS | CEO_OF | CFO_OF | COMPANY_SECRETARY_OF | PROMOTER_OF | SUBSIDIARY_OF
+    party_type: PERSON | ORG | COMPANY
+A row is imported only if the party name and the quoted line are on that page.
+
 Usage (from backend/, so storage paths match the API):
     PYTHONPATH=. python -m app.scripts.import_annual_report_figures ../data/imports/annual_report_figures_fy26.csv
     ... --dry-run     # verify rows only, write nothing
+    PYTHONPATH=. python -m app.scripts.import_annual_report_figures --relationships ../data/imports/annual_report_relationships_fy26.csv
 """
 
 from __future__ import annotations
@@ -35,7 +42,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -85,7 +92,9 @@ PERIOD_RE = re.compile(r"^FY20\d\d$")
 
 def normalize(text: str) -> str:
     """Comparable form of PDF text: unicode-normalised, one space between words."""
-    text = unicodedata.normalize("NFKC", text).replace(" ", " ")
+    text = unicodedata.normalize("NFKC", text).replace("\u00a0", " ")
+    # Some PDFs put control characters (such as 0x03 or 0x08) between words; treat them as spaces
+    text = "".join(" " if unicodedata.category(ch) == "Cc" else ch for ch in text)
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
@@ -240,9 +249,16 @@ def _resolve_company(session: Session, row: dict, report: Report, now: datetime)
     if entity is None:
         entity = session.scalars(select(Entity).where(Entity.cin == company.cin)).first() if company.cin else None
         if entity is None:
+            # Reuse an existing entity with the same name (e.g. a bank first seen as a lender ORG)
+            # rather than creating a duplicate; it becomes the company's entity.
             entity = session.scalars(
-                select(Entity).where(Entity.canonical_name == company.canonical_name, Entity.entity_type == EntityType.COMPANY)
+                select(Entity)
+                .where(Entity.canonical_name == company.canonical_name)
+                .order_by((Entity.entity_type == EntityType.COMPANY).desc())
             ).first()
+            if entity is not None:
+                entity.entity_type = EntityType.COMPANY
+                entity.cin = entity.cin or company.cin
         if entity is None:
             entity = Entity(
                 entity_id=str(uuid4()),
@@ -358,9 +374,121 @@ def import_figures(session: Session, csv_path: Path, reports_dir: Path, dry_run:
     return report
 
 
+REL_TYPES = {"AUDITS", "CEO_OF", "CFO_OF", "COMPANY_SECRETARY_OF", "PROMOTER_OF", "SUBSIDIARY_OF"}
+PARTY_TYPES = {"PERSON": EntityType.PERSON, "ORG": EntityType.ORG, "COMPANY": EntityType.COMPANY}
+
+
+def verify_relationship(row: dict, reports_dir: Path, pages: PageCache) -> tuple[bool, str]:
+    relation = (row.get("relation") or "").strip().upper()
+    if relation not in REL_TYPES:
+        return False, f"unknown relation {relation}"
+    if (row.get("party_type") or "").strip().upper() not in PARTY_TYPES:
+        return False, "party_type must be PERSON, ORG or COMPANY"
+    if not PERIOD_RE.match((row.get("period") or "").strip().upper()):
+        return False, "period must look like FY2026"
+    pdf = reports_dir / (row.get("file") or "").strip()
+    if not pdf.is_file():
+        return False, f"file not found: {pdf.name}"
+    try:
+        page = int(row["page"])
+    except (KeyError, ValueError):
+        return False, "page is not a number"
+    text = pages.text(pdf, page)
+    if text is None:
+        return False, f"page {page} is outside the PDF"
+    name = normalize(row.get("party_name") or "")
+    line = normalize(row.get("source_line") or "")
+    if not name:
+        return False, "party_name is empty"
+    if not line or line not in text:
+        return False, f"source line is not on page {page}"
+    if name not in line:
+        return False, "source line does not contain the party name"
+    return True, ""
+
+
+def _company_for_symbol(session: Session, symbol: str) -> tuple[Company, Entity] | None:
+    inst = session.scalars(select(Instrument).where(Instrument.symbol == symbol)).first()
+    if inst is None:
+        return None
+    link = session.scalars(
+        select(InstrumentEntityLink).where(InstrumentEntityLink.instrument_id == inst.instrument_id)
+    ).first()
+    entity = session.get(Entity, link.entity_id) if link else None
+    if entity is None:
+        return None
+    company = session.scalars(select(Company).where(Company.cin == entity.cin)).first() if entity.cin else None
+    if company is None:
+        company = session.scalars(select(Company).where(Company.canonical_name == entity.canonical_name)).first()
+    return (company, entity) if company else None
+
+
+def import_relationships(session: Session, csv_path: Path, reports_dir: Path, dry_run: bool = False) -> Report:
+    """Imports relationship rows (party -> company) after checking them against the page."""
+    report = Report()
+    pages = PageCache()
+    now = datetime.now(UTC)
+    with open(csv_path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    for idx, row in enumerate(rows, start=2):
+        symbol = (row.get("symbol") or "").strip().upper()
+        relation = (row.get("relation") or "").strip().upper()
+        period = (row.get("period") or "").strip().upper()
+        ok, reason = verify_relationship(row, reports_dir, pages)
+        found = None
+        if ok and not dry_run:
+            found = _company_for_symbol(session, symbol)
+            if found is None:
+                ok, reason = False, f"{symbol} has no registered company; import its figures first"
+        if not ok:
+            report.rows.append(RowResult(idx, symbol, relation, period, False, reason))
+            continue
+        if dry_run:
+            report.rows.append(RowResult(idx, symbol, relation, period, True))
+            continue
+        company, company_entity = found
+        version, run = _version_for(session, company, reports_dir / row["file"].strip(), now)
+        name = re.sub(r"\s+", " ", row["party_name"]).strip()
+        ptype = PARTY_TYPES[row["party_type"].strip().upper()]
+        party = session.scalars(
+            select(Entity)
+            .where(func.lower(Entity.canonical_name) == name.lower(), Entity.status != EntityStatus.REJECTED)
+            .order_by((Entity.entity_type == ptype).desc())
+        ).first()
+        if party is None:
+            party = Entity(entity_id=str(uuid4()), entity_type=ptype, canonical_name=name,
+                           status=EntityStatus.APPROVED, created_at=now)
+            session.add(party)
+            session.flush()
+        key = compute_fact_key(party.entity_id, relation, company_entity.entity_id, None, None, period, None)
+        if session.scalars(select(Fact).where(Fact.fact_key == key, Fact.version_id == version.version_id)).first():
+            report.facts_existing += 1
+            report.rows.append(RowResult(idx, symbol, relation, period, True, "already imported"))
+            continue
+        role = (row.get("role") or "").strip()
+        evidence = Evidence(evidence_id=str(uuid4()), version_id=version.version_id, page=int(row["page"]),
+                            quote=row["source_line"].strip(),
+                            section_path=f"{relation}: {role}" if role else relation, created_at=now)
+        fact = Fact(fact_id=str(uuid4()), subject_entity_id=party.entity_id, relation_type=relation,
+                    object_entity_id=company_entity.entity_id, period=period, status=FactStatus.ACCEPTED,
+                    version_id=version.version_id, extraction_run_id=run.run_id, fact_key=key,
+                    created_at=now, updated_at=now)
+        session.add_all([evidence, fact])
+        session.flush()
+        session.add(FactEvidence(fact_id=fact.fact_id, evidence_id=evidence.evidence_id))
+        report.facts_created += 1
+        report.rows.append(RowResult(idx, symbol, relation, period, True))
+    if dry_run:
+        session.rollback()
+    else:
+        session.commit()
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("csv_path", type=Path)
+    parser.add_argument("csv_path", type=Path, nargs="?")
+    parser.add_argument("--relationships", type=Path, default=None, help="Relationship CSV to import instead")
     parser.add_argument("--reports-dir", type=Path, default=Path("../data/raw/annual_reports"))
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -369,7 +497,10 @@ def main() -> int:
     from app.db.session import sync_session_factory
 
     with sync_session_factory() as session:
-        rep = import_figures(session, args.csv_path, args.reports_dir, dry_run=args.dry_run)
+        if args.relationships:
+            rep = import_relationships(session, args.relationships, args.reports_dir, dry_run=args.dry_run)
+        else:
+            rep = import_figures(session, args.csv_path, args.reports_dir, dry_run=args.dry_run)
     ok = [r for r in rep.rows if r.ok]
     print(f"rows: {len(rep.rows)}  verified: {len(ok)}  rejected: {len(rep.rejected)}")
     if not args.dry_run:
