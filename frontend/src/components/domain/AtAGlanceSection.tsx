@@ -61,6 +61,9 @@ const availability = <T extends Avail>(values: T[]) => {
   return { shown, available: shown.length > 0, missingNote };
 };
 
+/** Upper end of the dividend-yield bar. */
+const YIELD_SCALE_MAX = 5;
+
 /** Upper end of the yearly-swing bar; most large Indian stocks swing 15–45% a year. */
 const SWING_SCALE_MAX = 60;
 
@@ -415,7 +418,8 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       const sorted = [...valid].sort((a, b) => (b.value || 0) - (a.value || 0));
       const top = sorted[0];
       const bot = sorted[sorted.length - 1];
-      readingLine = `${top.name} offers a dividend yield of ${formatDecimal(top.value, 2)}% versus ${formatDecimal(bot.value, 2)}% for ${bot.name}.`;
+      const nm = (n: string) => n.replace(/[.]+$/, '');
+      readingLine = `${nm(top.name)} pays about ₹${Math.round((top.value || 0) * 100)} a year on every ₹10,000 invested, versus ₹${Math.round((bot.value || 0) * 100)} for ${nm(bot.name)}.`;
     }
 
     const av = availability(values);
@@ -455,7 +459,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         {/* =================================================================== */}
         <div
           data-testid="card-how-big"
-          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col gap-3"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -534,7 +538,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
+          <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{mcapData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is market capitalization?')}
@@ -551,7 +555,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         {/* =================================================================== */}
         <div
           data-testid="card-price-move"
-          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col gap-3"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -634,7 +638,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
+          <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{priceMoveData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('How are stock returns calculated?')}
@@ -651,7 +655,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         {/* =================================================================== */}
         <div
           data-testid="card-pe-ratio"
-          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col gap-3"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -739,7 +743,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
+          <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{peData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What does P/E mean?')}
@@ -756,7 +760,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         {/* =================================================================== */}
         <div
           data-testid="card-net-margin"
-          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col gap-3"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -829,7 +833,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
+          <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{marginData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('Why do profit margins matter?')}
@@ -846,7 +850,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         {/* =================================================================== */}
         <div
           data-testid="card-debt"
-          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col gap-3"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -927,7 +931,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
+          <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{debtData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is debt to equity ratio?')}
@@ -944,7 +948,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         {/* =================================================================== */}
         <div
           data-testid="card-ownership"
-          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col gap-3"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -1054,7 +1058,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
+          <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{ownershipData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('Who are promoters and FIIs?')}
@@ -1071,7 +1075,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         {/* =================================================================== */}
         <div
           data-testid="card-volatility"
-          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col gap-3"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -1185,7 +1189,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
+          <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{volatilityData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is stock volatility and beta?')}
@@ -1202,12 +1206,12 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
         {/* =================================================================== */}
         <div
           data-testid="card-dividends"
-          className="p-4 rounded-lg border border-border bg-surface flex flex-col justify-between space-y-3"
+          className="p-4 rounded-lg border border-border bg-surface flex flex-col gap-3"
         >
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-sm font-semibold text-text">Does it pay dividends?</h3>
-              <p className="text-[13px] text-text-subtle">Annual Dividend Yield (%)</p>
+              <p className="text-[13px] text-text-subtle">How much cash the company pays out each year, compared with its share price</p>
             </div>
             <button
               onClick={() => toggleTableView('dividends')}
@@ -1244,36 +1248,68 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               </table>
             </div>
           ) : (
-            <div className="space-y-2.5 py-1">
+            <div className="space-y-4 py-1" data-testid="dividend-bars">
               {dividendData.shown.map((item) => {
-                const widthPct = item.value && dividendData.maxVal > 0 ? (item.value / dividendData.maxVal) * 100 : 0;
-                const paysDividend = item.value !== null && item.value > 0;
-
+                const y = item.value ?? 0;
+                const paysDividend = item.value !== null && y > 0;
+                const fill = Math.min(100, (y / YIELD_SCALE_MAX) * 100);
                 return (
-                  <div key={item.instrument_id} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center space-x-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                        <span className="font-semibold text-text">{item.symbol}</span>
-                      </div>
-                      <span className="font-mono text-xs font-semibold text-text">
-                        {paysDividend ? `${formatDecimal(item.value, 2)}% yield` : 'Zero dividend paid'}
-                      </span>
+                  <div key={item.instrument_id} className="space-y-2.5">
+                    <div className="flex items-center gap-1.5 text-sm">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
+                      <span className="font-semibold text-text">{item.symbol}</span>
                     </div>
-                    <div className="w-full h-2 rounded bg-surface-raised overflow-hidden">
+
+                    {/* Dividend yield on a 0 to 5% scale */}
+                    <div className="space-y-1" data-testid={`yield-${item.symbol}`}>
+                      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                        <span className="text-text-muted">Dividend yield</span>
+                        <span className="font-semibold text-text tabular-nums">
+                          {paysDividend ? `${formatDecimal(y, 2)}%` : 'No dividend'}
+                        </span>
+                      </div>
                       <div
-                        className="h-full rounded transition-all duration-500"
-                        style={{ width: `${Math.max(paysDividend ? 4 : 0, widthPct)}%`, backgroundColor: item.color }}
-                      />
+                        className="h-2.5 w-full rounded-full bg-surface-raised border border-border overflow-hidden"
+                        role="meter"
+                        aria-valuemin={0}
+                        aria-valuemax={YIELD_SCALE_MAX}
+                        aria-valuenow={y}
+                        aria-label={`${item.symbol} dividend yield`}
+                      >
+                        {paysDividend && (
+                          <div className="h-full rounded-full" style={{ width: `${Math.max(1.5, fill)}%`, backgroundColor: item.color }} />
+                        )}
+                      </div>
+                      <div className="flex justify-between text-[13px] text-text-subtle">
+                        <span>0%</span>
+                        <span>scale 0–{YIELD_SCALE_MAX}%</span>
+                      </div>
+                    </div>
+
+                    {/* What it means in rupees */}
+                    <div
+                      className="flex items-baseline justify-between gap-3 rounded-control bg-surface-raised border border-border px-3 py-2 text-[13px]"
+                      data-testid={`dividend-rupees-${item.symbol}`}
+                    >
+                      <span className="text-text-muted">On ₹10,000 invested</span>
+                      <span className="text-text">
+                        <span className="font-semibold tabular-nums">
+                          {paysDividend ? `about ₹${Math.round(y * 100).toLocaleString('en-IN')} a year` : '₹0 a year'}
+                        </span>
+                        {item.period && <span className="text-text-subtle"> · {item.period} dividend</span>}
+                      </span>
                     </div>
                   </div>
                 );
               })}
+              <p className="text-[13px] text-text-subtle">
+                Yield = yearly dividend per share ÷ today's share price. It changes when the price moves.
+              </p>
             </div>
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
+          <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{dividendData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is dividend yield?')}
