@@ -30,7 +30,8 @@ from app.services.market.providers.base import DailyBar, DailyBarProvider, Provi
 logger = logging.getLogger("regintel.market.refresh")
 
 DEMO_SOURCE = "demo-seed"
-NO_HISTORY_LOOKBACK_DAYS = 365
+# A little over a year, so 1-year returns have a base price even after holidays.
+NO_HISTORY_LOOKBACK_DAYS = 400
 MAX_ERROR_TEXT = 2000
 
 _run_lock = threading.Lock()
@@ -71,6 +72,35 @@ class RefreshReport:
         }
 
 
+def missing_trading_days(
+    session: Session,
+    calendar: TradingCalendar,
+    instrument_id: str,
+    target: date,
+    backfill_from: date | None = None,
+) -> list[date]:
+    """Trading days up to target that still need a real bar.
+
+    Normally: days after the latest real bar (or the last NO_HISTORY_LOOKBACK_DAYS
+    when there is none). With backfill_from: every day from that date on with no real bar.
+    """
+    last_real = latest_real_bar_date(session, instrument_id)
+    if backfill_from is None:
+        start_after = last_real or (target - timedelta(days=NO_HISTORY_LOOKBACK_DAYS))
+        return calendar.trading_days_between(start_after, target)
+    have = set(
+        session.scalars(
+            select(PriceBar.trade_date).where(
+                PriceBar.instrument_id == instrument_id,
+                PriceBar.source != DEMO_SOURCE,
+                PriceBar.trade_date >= backfill_from,
+            )
+        )
+    )
+    days = calendar.trading_days_between(backfill_from - timedelta(days=1), target)
+    return [d for d in days if d not in have]
+
+
 def latest_real_bar_date(session: Session, instrument_id: str | None = None) -> date | None:
     stmt = select(func.max(PriceBar.trade_date)).where(PriceBar.source != DEMO_SOURCE)
     if instrument_id:
@@ -93,11 +123,16 @@ class PriceRefreshService:
         self.calendar = calendar or TradingCalendar()
         self.clock = clock or (lambda: datetime.now(timezone.utc))
 
-    def run(self, symbols: Sequence[str] | None = None) -> RefreshReport:
+    def run(self, symbols: Sequence[str] | None = None, backfill_from: date | None = None) -> RefreshReport:
+        """Fill missing trading days up to the last completed one.
+
+        backfill_from: also fill days from this date onwards that have no real bar,
+        even if they are older than the latest real bar (used to extend history).
+        """
         if not _run_lock.acquire(blocking=False):
             return RefreshReport(status="skipped_running")
         try:
-            return self._run(symbols)
+            return self._run(symbols, backfill_from)
         finally:
             _run_lock.release()
 
@@ -107,7 +142,7 @@ class PriceRefreshService:
             return False, "not set"
         return provider.is_configured()
 
-    def _run(self, symbols: Sequence[str] | None) -> RefreshReport:
+    def _run(self, symbols: Sequence[str] | None, backfill_from: date | None = None) -> RefreshReport:
         now = self.clock()
         target = self.calendar.last_completed_trading_day(now)
         report = RefreshReport(status="completed", target_date=target, started=now)
@@ -128,9 +163,7 @@ class PriceRefreshService:
 
             for inst in instruments:
                 report.symbols_checked += 1
-                last_real = latest_real_bar_date(session, inst.instrument_id)
-                start_after = last_real or (target - timedelta(days=NO_HISTORY_LOOKBACK_DAYS))
-                missing = self.calendar.trading_days_between(start_after, target)
+                missing = missing_trading_days(session, self.calendar, inst.instrument_id, target, backfill_from)
                 if not missing:
                     report.symbols_up_to_date += 1
                     continue

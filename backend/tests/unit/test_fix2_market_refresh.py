@@ -212,6 +212,25 @@ class TestRefresh:
         report = make_service(session_factory, primary, fallback).run(symbols=["TCS"])
         assert report.unfilled == {"TCS": ["2026-11-25"]}
 
+    def test_backfill_from_fills_older_days_without_a_real_bar(self, session_factory):
+        older = [date(2026, 11, 18), date(2026, 11, 19)]
+        primary = FakeProvider("angel", False, data={"TCS": bars(*older, *MISSING)})
+        fallback = FakeProvider("yfinance", True, configured=False)
+        report = make_service(session_factory, primary, fallback).run(
+            symbols=["TCS"], backfill_from=date(2026, 11, 18)
+        )
+        # 18th and 19th are new; 20th already had a real bar; 23rd and 25th were missing
+        assert report.rows_added == {"angel": 4}
+        assert primary.calls == [("TCS", date(2026, 11, 18), date(2026, 11, 25))]
+        tcs = real_bars(session_factory, "i-tcs")
+        assert set(tcs) == {date(2026, 11, 18), date(2026, 11, 19), date(2026, 11, 20), *MISSING}
+        assert tcs[date(2026, 11, 20)].source == "yfinance"  # existing real bar untouched
+
+    def test_without_backfill_from_only_newer_days_are_fetched(self, session_factory):
+        primary = FakeProvider("angel", False, data={"TCS": bars(*MISSING)})
+        make_service(session_factory, primary, FakeProvider("yfinance", True, configured=False)).run(symbols=["TCS"])
+        assert primary.calls == [("TCS", date(2026, 11, 23), date(2026, 11, 25))]
+
     def test_latest_real_date_ignores_demo_seed(self, session_factory):
         with session_factory() as s:
             s.add(_bar("i-infy", date(2026, 12, 1), "demo-seed", True, "1"))
