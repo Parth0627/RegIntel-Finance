@@ -75,7 +75,7 @@ export function determineNodeCardMeta(
 
   if (node.isRoot || node.id === rootId) {
     return {
-      badge: '🏛️ PRIMARY ENTITY',
+      badge: 'PRIMARY ENTITY',
       role: node.cin ? `CIN: ${node.cin}` : 'SEBI Reporting Entity',
       borderColor: g.primaryBorder,
       badgeColor: g.primaryBadge,
@@ -84,7 +84,7 @@ export function determineNodeCardMeta(
 
   if (node.isExpander) {
     return {
-      badge: '➕ MORE ENTITIES',
+      badge: 'MORE ENTITIES',
       role: 'Click to expand all',
       borderColor: g.expanderBorder,
       badgeColor: g.expanderBadge,
@@ -104,7 +104,7 @@ export function determineNodeCardMeta(
   };
   if (rel in managementRole) {
     return {
-      badge: '👤 KEY PERSON',
+      badge: 'KEY PERSON',
       role: node.role || managementRole[rel],
       borderColor: g.personBorder,
       badgeColor: g.personBadge,
@@ -113,7 +113,7 @@ export function determineNodeCardMeta(
 
   if (rel === 'PROMOTER_OF' || node.type === 'PERSON') {
     return {
-      badge: '👤 KEY PERSON',
+      badge: 'KEY PERSON',
       role: node.role || (rel === 'PROMOTER_OF' ? 'Promoter' : 'Person'),
       borderColor: g.personBorder,
       badgeColor: g.personBadge,
@@ -122,7 +122,7 @@ export function determineNodeCardMeta(
 
   if (rel === 'SUBSIDIARY_OF') {
     return {
-      badge: '🏢 RELATED COMPANY',
+      badge: 'RELATED COMPANY',
       role: node.role || 'Wholly Owned Subsidiary',
       borderColor: g.subsidiaryBorder,
       badgeColor: g.subsidiaryBadge,
@@ -131,7 +131,7 @@ export function determineNodeCardMeta(
 
   if (rel === 'OWNS') {
     return {
-      badge: '💎 INSTITUTIONAL INVESTOR',
+      badge: 'INVESTOR',
       role: node.role || 'Anchor Institutional Investor',
       borderColor: g.investorBorder,
       badgeColor: g.investorBadge,
@@ -140,7 +140,7 @@ export function determineNodeCardMeta(
 
   if (rel === 'AUDITS') {
     return {
-      badge: '📋 STATUTORY AUDITOR',
+      badge: 'STATUTORY AUDITOR',
       role: node.role || 'Statutory Auditor',
       borderColor: g.auditorBorder,
       badgeColor: g.auditorBadge,
@@ -149,7 +149,7 @@ export function determineNodeCardMeta(
 
   if (rel === 'LENDS_TO') {
     return {
-      badge: '🏦 LENDING CONSORTIUM',
+      badge: 'LENDER',
       role: node.role || 'Consortium Banker',
       borderColor: g.lenderBorder,
       badgeColor: g.lenderBadge,
@@ -157,7 +157,7 @@ export function determineNodeCardMeta(
   }
 
   return {
-    badge: '🏢 RELATED ENTITY',
+    badge: 'RELATED ENTITY',
     role: node.role || (node.cin ? `CIN: ${node.cin}` : 'Ecosystem Partner'),
     borderColor: g.defaultBorder,
     badgeColor: g.defaultBadge,
@@ -183,7 +183,7 @@ export function generateNodeCardSvg(
   const bgColor = isRoot ? g.cardBgRoot : g.cardBg;
   const textColor = g.cardText;
   const subtextColor = g.cardSubtext;
-  const strokeWidth = isRoot ? 2 : 1.5;
+  const strokeWidth = isRoot ? 2.5 : 1.5;
 
   // Escape XML characters
   const cleanLabel = (label || '')
@@ -204,9 +204,9 @@ export function generateNodeCardSvg(
   const displayLabel = cleanLabel.length > 31 ? cleanLabel.substring(0, 29) + '...' : cleanLabel;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-    <rect x="2" y="2" width="${width - 4}" height="${height - 4}" rx="10" fill="${bgColor}" stroke="${borderColor}" stroke-width="${strokeWidth}" />
+    <rect x="2" y="2" width="${width - 4}" height="${height - 4}" rx="16" fill="${bgColor}" stroke="${borderColor}" stroke-width="${strokeWidth}" />
     <!-- Category Pill Header -->
-    <text x="16" y="24" fill="${badgeColor}" font-size="10.5" font-weight="700" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" letter-spacing="0.8">${cleanBadge}</text>
+    <text x="16" y="24" fill="${badgeColor}" font-size="11" font-weight="600" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" letter-spacing="0.8">${cleanBadge}</text>
     <!-- Entity Name -->
     <text x="16" y="48" fill="${textColor}" font-size="13.5" font-weight="700" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${displayLabel}</text>
     <!-- Role / Subtitle -->

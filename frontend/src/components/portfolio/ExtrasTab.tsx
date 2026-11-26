@@ -27,7 +27,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({ portfolio, sessionId }) =>
   return (
     <div className="space-y-6">
       {/* Overview & Teacher Export Banner */}
-      <div className="bg-gradient-to-r from-surface to-surface-raised border border-border rounded-lg p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-surface border border-border rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">

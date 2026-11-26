@@ -62,3 +62,6 @@ test-results/
 scratch/
 scratch_*.py
 .ssh/
+
+# UI reference shot (third-party artwork; do not commit)
+design/reference/

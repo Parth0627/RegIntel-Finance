@@ -28,6 +28,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
 }) => {
   const { resolvedTheme } = useTheme();
   const currentTokens = (resolvedTheme === 'dark' ? darkTokens : lightTokens).colors;
+  const chartPalette = (resolvedTheme === 'dark' ? darkTokens : lightTokens).chart.palette;
 
   const [selectedSymbol, setSelectedSymbol] = useState<string>('PORTFOLIO');
   const [showTableView, setShowTableView] = useState(false);
@@ -132,8 +133,8 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
           data: firstBuysEquities,
           smooth: true,
           showSymbol: false,
-          lineStyle: { width: 2, color: '#f59e0b' },
-          itemStyle: { color: '#f59e0b' },
+          lineStyle: { width: 2, color: chartPalette[5] },
+          itemStyle: { color: chartPalette[5] },
         },
         {
           name: 'Cash Only',

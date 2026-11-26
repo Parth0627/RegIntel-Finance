@@ -8,6 +8,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        canvas: 'var(--canvas)',
         bg: 'var(--bg)',
         surface: 'var(--surface)',
         'surface-raised': 'var(--surface-raised)',
@@ -41,13 +42,54 @@ const config: Config = {
         },
         highlight: 'var(--highlight)',
         'on-highlight': 'var(--on-highlight)',
+        'accent-text': 'var(--accent-text)',
+        'focus-ring': 'var(--focus-ring)',
+        chart: {
+          1: 'var(--chart-1)',
+          2: 'var(--chart-2)',
+          3: 'var(--chart-3)',
+          4: 'var(--chart-4)',
+          5: 'var(--chart-5)',
+          6: 'var(--chart-6)',
+        },
+      },
+      // Accent-coloured TEXT uses --accent-text, which passes AA in both themes. Fills
+      // (bg-primary), borders and rings keep the lime --primary.
+      textColor: {
+        primary: {
+          DEFAULT: 'var(--accent-text)',
+          hover: 'var(--accent-text)',
+          soft: 'var(--primary-soft)',
+          contrast: 'var(--on-primary)',
+        },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
+      // Shapes (docs/UI_THEME_SPEC.md 2.4): cards 24, inner panels 16, controls 12, pills full
       borderRadius: {
-        DEFAULT: '6px',
-        badge: '4px',
+        DEFAULT: 'var(--radius-control)',
+        sm: '8px',
+        md: 'var(--radius-panel)',
+        lg: 'var(--radius-card)',
+        xl: 'var(--radius-card)',
+        '2xl': 'var(--radius-card)',
+        card: 'var(--radius-card)',
+        panel: 'var(--radius-panel)',
+        control: 'var(--radius-control)',
+        badge: '9999px',
+      },
+      // Depth comes from 1px borders and surface contrast. Only popovers, drawers and
+      // dialogs (shadow-lg and up) keep one soft shadow level.
+      boxShadow: {
+        '2xs': 'none',
+        xs: 'none',
+        sm: 'none',
+        DEFAULT: 'none',
+        md: 'none',
+        lg: '0 8px 24px rgba(0, 0, 0, 0.18)',
+        xl: '0 8px 24px rgba(0, 0, 0, 0.18)',
+        '2xl': '0 8px 24px rgba(0, 0, 0, 0.18)',
       },
     },
   },

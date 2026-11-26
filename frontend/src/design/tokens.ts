@@ -1,87 +1,85 @@
 /**
- * RegIntel Finance Design Tokens
- * Single source of truth defined in Part A7 of the Build Guide and M1.14 specification.
- * Supports both Light and Dark semantic token sets.
+ * RegIntel Finance design tokens (UI refresh, Stage 1).
+ * Values follow docs/UI_THEME_SPEC.md section 2 (adjusted for WCAG AA where noted there)
+ * and mirror the CSS variables in src/index.css. Keep the two in sync; the contrast test
+ * in backend/tests/unit/test_token_contrast.py checks the CSS values.
+ *
+ * Rules: one lime accent for interactive and brand elements only; it never means "good".
+ * Charts use flat fills; the lead series colour carries no judgement.
  */
 
 export const lightTokens = {
   colors: {
-    bg: '#FFFFFF',
-    surface: '#F7F8FA',
-    surfaceRaised: '#FFFFFF',
-    border: '#E4E7EB',
-    text: '#1F2933',
-    textMuted: '#52606D',
-    textSubtle: '#7B8794',
-    primary: '#1F4E79',
-    primaryHover: '#183D5F',
-    primarySoft: '#E8EFF6',
-    onPrimary: '#FFFFFF',
-    success: '#2E7D5B',
-    successSoft: '#E6F2EC',
-    warning: '#B7791F',
-    warningSoft: '#FBF3E2',
-    danger: '#B23A48',
-    dangerSoft: '#F9E8EA',
-    info: '#3B6EA5',
-    infoSoft: '#E8F0F8',
+    canvas: '#E9EBE4',
+    bg: '#F3F4EF',
+    surface: '#FFFFFF',
+    surfaceRaised: '#F8F9F4',
+    border: '#DDE0D6',
+    text: '#14160F',
+    textMuted: '#53584B',
+    textSubtle: '#6B7064',
+    primary: '#BFE65A',
+    primaryHover: '#B1DC47',
+    primarySoft: '#EDF6D3',
+    onPrimary: '#11140A',
+    accentText: '#4C6B12',
+    focusRing: '#4C6B12',
+    success: '#377044',
+    successSoft: '#E4F0E6',
+    warning: '#855C0F',
+    warningSoft: '#F7EEDB',
+    danger: '#A64535',
+    dangerSoft: '#F8E6E2',
+    info: '#3A6596',
+    infoSoft: '#E3ECF6',
     highlight: '#FFF3C4',
-    onHighlight: '#1F2933',
+    onHighlight: '#14160F',
   },
   chart: {
-    palette: [
-      '#2563EB', // 1. Royal Blue
-      '#D97706', // 2. Amber / Gold
-      '#059669', // 3. Emerald Green
-      '#7C3AED', // 4. Violet / Purple
-      '#DC2626', // 5. Crimson Red
-      '#0891B2', // 6. Deep Cyan
-      '#DB2777', // 7. Pink / Magenta
-      '#4F46E5', // 8. Indigo
-      '#65A30D', // 9. Lime / Olive
-      '#EA580C', // 10. Bright Orange
-      '#0D9488', // 11. Teal
-      '#9333EA', // 12. Electric Purple
-    ],
+    // Lead series first; olive family, then neutral grey and a soft blue
+    palette: ['#6E9220', '#5E7F20', '#3F5616', '#C9DCA0', '#7A7F73', '#3A6596'],
     candle: {
-      up: '#059669',
-      down: '#DC2626',
+      // Price up/down use the muted semantic tokens, not a verdict
+      up: '#377044',
+      down: '#A64535',
     },
-    textColor: '#52606D',
-    splitLine: '#E4E7EB',
+    reference: '#4C6B12',
+    textColor: '#53584B',
+    axisLabel: '#6B7064',
+    splitLine: '#DDE0D6',
     tooltipBg: '#FFFFFF',
-    tooltipBorder: '#E4E7EB',
+    tooltipBorder: '#DDE0D6',
   },
   graph: {
-    canvasBg: '#F8FAFC',
-    canvasDot: 'rgba(0, 0, 0, 0.08)',
-    primaryBorder: '#6366F1',
-    primaryBadge: '#4F46E5',
-    personBorder: '#10B981',
-    personBadge: '#059669',
-    subsidiaryBorder: '#A855F7',
-    subsidiaryBadge: '#7C3AED',
-    investorBorder: '#06B6D4',
-    investorBadge: '#0891B2',
-    auditorBorder: '#F59E0B',
-    auditorBadge: '#D97706',
-    lenderBorder: '#0284C7',
-    lenderBadge: '#0369A1',
-    defaultBorder: '#64748B',
-    defaultBadge: '#475569',
-    expanderBorder: '#3B82F6',
-    expanderBadge: '#2563EB',
+    canvasBg: '#F3F4EF',
+    canvasDot: 'rgba(20, 22, 15, 0.07)',
+    primaryBorder: '#6E9220',
+    primaryBadge: '#4C6B12',
+    personBorder: '#7A7F73',
+    personBadge: '#53584B',
+    subsidiaryBorder: '#5E7F20',
+    subsidiaryBadge: '#3F5616',
+    investorBorder: '#3A6596',
+    investorBadge: '#3A6596',
+    auditorBorder: '#C9B98A',
+    auditorBadge: '#6B5A2A',
+    lenderBorder: '#B8862B',
+    lenderBadge: '#855C0F',
+    defaultBorder: '#B5B9AE',
+    defaultBadge: '#53584B',
+    expanderBorder: '#6E9220',
+    expanderBadge: '#4C6B12',
     cardBg: '#FFFFFF',
-    cardBgRoot: '#F1F5F9',
-    cardText: '#0F172A',
-    cardSubtext: '#64748B',
-    edgeLine: '#CBD5E1',
-    edgeArrow: '#94A3B8',
+    cardBgRoot: '#F8F9F4',
+    cardText: '#14160F',
+    cardSubtext: '#53584B',
+    edgeLine: '#C6CABD',
+    edgeArrow: '#82877A',
     edgePill: '#FFFFFF',
-    edgeBorder: '#CBD5E1',
-    edgeText: '#1E293B',
-    edgeHighlight: '#6366F1',
-    edgeHighlightText: '#4F46E5',
+    edgeBorder: '#DDE0D6',
+    edgeText: '#14160F',
+    edgeHighlight: '#6E9220',
+    edgeHighlightText: '#4C6B12',
   },
   typography: {
     fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
@@ -90,90 +88,82 @@ export const lightTokens = {
 
 export const darkTokens = {
   colors: {
-    bg: '#0F1419',
-    surface: '#161B22',
-    surfaceRaised: '#1B222B',
-    border: '#2A323C',
-    text: '#E6EAF0',
-    textMuted: '#9AA5B1',
-    textSubtle: '#7B8794',
-    primary: '#6FA3D8',
-    primaryHover: '#8DB6E2',
-    primarySoft: '#1B2A3A',
-    onPrimary: '#0F1419',
-    success: '#5BB98C',
-    successSoft: '#14261F',
-    warning: '#D9A441',
-    warningSoft: '#2B2313',
-    danger: '#E07A87',
-    dangerSoft: '#2D1A1D',
-    info: '#6FA3D8',
-    infoSoft: '#1B2A3A',
+    canvas: '#0A0B0C',
+    bg: '#0F1012',
+    surface: '#17191C',
+    surfaceRaised: '#1F2226',
+    border: '#2B2E33',
+    text: '#F3F4F1',
+    textMuted: '#A2A6AB',
+    textSubtle: '#8A8F95',
+    primary: '#BFE65A',
+    primaryHover: '#CDEE78',
+    primarySoft: '#232B14',
+    onPrimary: '#11140A',
+    accentText: '#C9EE6E',
+    focusRing: '#BFE65A',
+    success: '#7DBE8A',
+    successSoft: '#1C2A20',
+    warning: '#E2B25B',
+    warningSoft: '#2E2614',
+    danger: '#E1887A',
+    dangerSoft: '#2E1C19',
+    info: '#86AEDC',
+    infoSoft: '#1A2533',
     highlight: '#6B5B00',
     onHighlight: '#FFE877',
   },
   chart: {
-    palette: [
-      '#60A5FA', // 1. Sky Blue
-      '#FBBF24', // 2. Bright Amber
-      '#34D399', // 3. Bright Emerald
-      '#A78BFA', // 4. Lavender / Purple
-      '#F87171', // 5. Coral Red
-      '#38BDF8', // 6. Electric Cyan
-      '#F472B6', // 7. Flamingo Pink
-      '#818CF8', // 8. Periwinkle Indigo
-      '#A3E635', // 9. Bright Lime
-      '#FB923C', // 10. Sunset Orange
-      '#2DD4BF', // 11. Mint Teal
-      '#C084FC', // 12. Orchid Purple
-    ],
+    palette: ['#BFE65A', '#7FA13A', '#6F8A33', '#E9F3C9', '#8A8F94', '#86AEDC'],
     candle: {
-      up: '#34D399',
-      down: '#F87171',
+      up: '#7DBE8A',
+      down: '#E1887A',
     },
-    textColor: '#9AA5B1',
-    splitLine: '#2A323C',
-    tooltipBg: '#161B22',
-    tooltipBorder: '#2A323C',
+    reference: '#BFE65A',
+    textColor: '#A2A6AB',
+    axisLabel: '#8A8F95',
+    splitLine: '#2B2E33',
+    tooltipBg: '#1F2226',
+    tooltipBorder: '#2B2E33',
   },
   graph: {
-    canvasBg: '#070B14',
-    canvasDot: 'rgba(255, 255, 255, 0.12)',
-    primaryBorder: '#6366F1',
-    primaryBadge: '#818CF8',
-    personBorder: '#10B981',
-    personBadge: '#34D399',
-    subsidiaryBorder: '#A855F7',
-    subsidiaryBadge: '#C084FC',
-    investorBorder: '#06B6D4',
-    investorBadge: '#22D3EE',
-    auditorBorder: '#F59E0B',
-    auditorBadge: '#FBBF24',
-    lenderBorder: '#38BDF8',
-    lenderBadge: '#7DD3FC',
-    defaultBorder: '#64748B',
-    defaultBadge: '#94A3B8',
-    expanderBorder: '#3B82F6',
-    expanderBadge: '#60A5FA',
-    cardBg: '#0B101D',
-    cardBgRoot: '#101626',
-    cardText: '#FFFFFF',
-    cardSubtext: '#94A3B8',
-    edgeLine: '#334155',
-    edgeArrow: '#64748B',
-    edgePill: '#0B101D',
-    edgeBorder: '#27354F',
-    edgeText: '#E2E8F0',
-    edgeHighlight: '#6366F1',
-    edgeHighlightText: '#818CF8',
+    canvasBg: '#0F1012',
+    canvasDot: 'rgba(243, 244, 241, 0.07)',
+    primaryBorder: '#BFE65A',
+    primaryBadge: '#C9EE6E',
+    personBorder: '#8A8F94',
+    personBadge: '#A2A6AB',
+    subsidiaryBorder: '#7FA13A',
+    subsidiaryBadge: '#A9C964',
+    investorBorder: '#86AEDC',
+    investorBadge: '#86AEDC',
+    auditorBorder: '#D9CDA8',
+    auditorBadge: '#D9CDA8',
+    lenderBorder: '#E2B25B',
+    lenderBadge: '#E2B25B',
+    defaultBorder: '#4A4E54',
+    defaultBadge: '#A2A6AB',
+    expanderBorder: '#7FA13A',
+    expanderBadge: '#C9EE6E',
+    cardBg: '#17191C',
+    cardBgRoot: '#1F2226',
+    cardText: '#F3F4F1',
+    cardSubtext: '#A2A6AB',
+    edgeLine: '#3A3E44',
+    edgeArrow: '#73787E',
+    edgePill: '#17191C',
+    edgeBorder: '#2B2E33',
+    edgeText: '#F3F4F1',
+    edgeHighlight: '#BFE65A',
+    edgeHighlightText: '#C9EE6E',
   },
   typography: {
     fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
   },
 } as const;
 
-// Backward-compatible default export
-export const tokens = lightTokens;
+// Backward-compatible default export (dark is the default theme)
+export const tokens = darkTokens;
 
 export type DesignTokens = typeof lightTokens;
 export type ThemeTokens = typeof lightTokens;

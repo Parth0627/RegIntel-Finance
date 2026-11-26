@@ -108,12 +108,8 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
           showSymbol: dates.length <= 15,
           lineStyle: { color: currentTokens.primary, width: 2 },
           itemStyle: { color: currentTokens.primary },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: `${currentTokens.primary}25` },
-              { offset: 1, color: `${currentTokens.primary}00` },
-            ]),
-          },
+          // Flat fill, no gradient (docs/UI_THEME_SPEC.md 2.2)
+          areaStyle: { color: currentTokens.primary, opacity: 0.08 },
         },
         {
           name: 'Cash Reserve',

@@ -2,67 +2,120 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * RegIntel Finance design tokens (UI refresh, Stage 1).
+ * Values follow docs/UI_THEME_SPEC.md section 2, with small adjustments so every
+ * text/background pair passes WCAG AA (checked by backend/tests/unit/test_token_contrast.py).
+ * Keep these in sync with src/design/tokens.ts.
+ */
 @layer base {
   :root,
-  html[data-theme="light"] {
-    --bg: #FFFFFF;
-    --surface: #F7F8FA;
-    --surface-raised: #FFFFFF;
-    --border: #E4E7EB;
-    --text: #1F2933;
-    --text-muted: #52606D;
-    --text-subtle: #7B8794;
-    --primary: #1F4E79;
-    --primary-hover: #183D5F;
-    --primary-soft: #E8EFF6;
-    --on-primary: #FFFFFF;
-    --success: #2E7D5B;
-    --success-soft: #E6F2EC;
-    --warning: #B7791F;
-    --warning-soft: #FBF3E2;
-    --danger: #B23A48;
-    --danger-soft: #F9E8EA;
-    --info: #3B6EA5;
-    --info-soft: #E8F0F8;
-    --highlight: #FFF3C4;
-    --on-highlight: #1F2933;
-  }
-
   html[data-theme="dark"] {
-    --bg: #0F1419;
-    --surface: #161B22;
-    --surface-raised: #1B222B;
-    --border: #2A323C;
-    --text: #E6EAF0;
-    --text-muted: #9AA5B1;
-    --text-subtle: #7B8794;
-    --primary: #6FA3D8;
-    --primary-hover: #8DB6E2;
-    --primary-soft: #1B2A3A;
-    --on-primary: #0F1419;
-    --success: #5BB98C;
-    --success-soft: #14261F;
-    --warning: #D9A441;
-    --warning-soft: #2B2313;
-    --danger: #E07A87;
-    --danger-soft: #2D1A1D;
-    --info: #6FA3D8;
-    --info-soft: #1B2A3A;
+    --canvas: #0A0B0C;
+    --bg: #0F1012;
+    --surface: #17191C;
+    --surface-raised: #1F2226;
+    --border: #2B2E33;
+    --text: #F3F4F1;
+    --text-muted: #A2A6AB;
+    --text-subtle: #8A8F95;
+    --primary: #BFE65A;
+    --primary-hover: #CDEE78;
+    --primary-soft: #232B14;
+    --on-primary: #11140A;
+    --accent-text: #C9EE6E;
+    --focus-ring: #BFE65A;
+    --success: #7DBE8A;
+    --success-soft: #1C2A20;
+    --warning: #E2B25B;
+    --warning-soft: #2E2614;
+    --danger: #E1887A;
+    --danger-soft: #2E1C19;
+    --info: #86AEDC;
+    --info-soft: #1A2533;
     --highlight: #6B5B00;
     --on-highlight: #FFE877;
+    --chart-1: #BFE65A;
+    --chart-2: #7FA13A;
+    --chart-3: #6F8A33;
+    --chart-4: #E9F3C9;
+    --chart-5: #8A8F94;
+    --chart-6: #86AEDC;
+    color-scheme: dark;
+  }
+
+  html[data-theme="light"] {
+    --canvas: #E9EBE4;
+    --bg: #F3F4EF;
+    --surface: #FFFFFF;
+    --surface-raised: #F8F9F4;
+    --border: #DDE0D6;
+    --text: #14160F;
+    --text-muted: #53584B;
+    --text-subtle: #6B7064;
+    --primary: #BFE65A;
+    --primary-hover: #B1DC47;
+    --primary-soft: #EDF6D3;
+    --on-primary: #11140A;
+    --accent-text: #4C6B12;
+    --focus-ring: #4C6B12;
+    --success: #377044;
+    --success-soft: #E4F0E6;
+    --warning: #855C0F;
+    --warning-soft: #F7EEDB;
+    --danger: #A64535;
+    --danger-soft: #F8E6E2;
+    --info: #3A6596;
+    --info-soft: #E3ECF6;
+    --highlight: #FFF3C4;
+    --on-highlight: #14160F;
+    --chart-1: #6E9220;
+    --chart-2: #5E7F20;
+    --chart-3: #3F5616;
+    --chart-4: #C9DCA0;
+    --chart-5: #7A7F73;
+    --chart-6: #3A6596;
+    color-scheme: light;
+  }
+
+  :root {
+    --radius-card: 24px;
+    --radius-panel: 16px;
+    --radius-control: 12px;
+    --radius-pill: 9999px;
   }
 
   body {
     background-color: var(--bg);
     color: var(--text);
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
     -webkit-font-smoothing: antialiased;
     margin: 0;
     padding: 0;
     transition: background-color 0.15s ease, color 0.15s ease;
   }
 
-  .tabular-nums {
+  /* Figures line up in columns everywhere */
+  .tabular-nums,
+  .font-mono,
+  table td,
+  table th {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* One consistent keyboard focus ring */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

@@ -124,13 +124,8 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
             showSymbol: false,
             lineStyle: { width: 2.2, color: stockColor },
             itemStyle: { color: stockColor },
-            areaStyle: {
-              opacity: 0.16,
-              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: stockColor },
-                { offset: 1, color: 'transparent' },
-              ]),
-            },
+            // Flat fill, no gradient (docs/UI_THEME_SPEC.md 2.2)
+            areaStyle: { opacity: 0.08, color: stockColor },
           };
         }
 
@@ -245,13 +240,8 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
             showSymbol: false,
             lineStyle: { width: 2.2, color: stockColor },
             itemStyle: { color: stockColor },
-            areaStyle: {
-              opacity: 0.16,
-              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: stockColor },
-                { offset: 1, color: 'transparent' },
-              ]),
-            },
+            // Flat fill, no gradient (docs/UI_THEME_SPEC.md 2.2)
+            areaStyle: { opacity: 0.08, color: stockColor },
           };
         }
 
