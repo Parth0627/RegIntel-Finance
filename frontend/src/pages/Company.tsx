@@ -58,6 +58,8 @@ export const CompanyPage: React.FC = () => {
   // Data State
   const [facts, setFacts] = useState<FactItemResponse[]>([])
   const [graphData, setGraphData] = useState<GraphSubgraphResponse | null>(null)
+  // Company the loaded graph belongs to; a graph for another company is never drawn
+  const [graphFor, setGraphFor] = useState<string | null>(null)
   const [isLoadingData, setIsLoadingData] = useState(false)
   const [dataError, setDataError] = useState<string | null>(null)
 
@@ -163,6 +165,10 @@ export const CompanyPage: React.FC = () => {
     }
 
     let cancelled = false
+    // Clear the previous company's data at once, so its graph never flashes under the new company
+    setFacts([])
+    setGraphData(null)
+    setGraphFor(null)
     setIsLoadingData(true)
     setDataError(null)
 
@@ -180,6 +186,7 @@ export const CompanyPage: React.FC = () => {
         }
         if (graphRes.data) {
           setGraphData(graphRes.data)
+          setGraphFor(selectedCompany.company_id)
         }
       } catch (err: any) {
         if (!cancelled) {
@@ -298,7 +305,11 @@ export const CompanyPage: React.FC = () => {
   }, [focusStack.length, truncateFocus])
 
   // The graph currently on screen: the company's network, or the focused node's network
-  const displayGraph = focusedNode ? focusGraph : graphData
+  const displayGraph = focusedNode
+    ? focusGraph
+    : graphData && (isFixtureMode.current || graphFor === selectedCompany?.company_id)
+      ? graphData
+      : null
 
   // Visible elements for the active view (Standard/Expert), after "+N more" collapsing.
   // Both the Cytoscape canvas and the node/edge counter read from this single source.
@@ -338,11 +349,13 @@ export const CompanyPage: React.FC = () => {
       evidence_ids: e.data.evidence_ids || [],
     }))
 
-    // View Mode Filtering: Standard limits to core ownership & subsidiaries, Expert shows full ecosystem
+    // View Mode Filtering: Standard shows ownership, subsidiaries and key management; Expert shows everything
     const activeEdges =
       graphMode === 'standard'
         ? rawEdges.filter((e) =>
-            ['PROMOTER_OF', 'SUBSIDIARY_OF'].includes(e.relation_type.toUpperCase())
+            ['PROMOTER_OF', 'SUBSIDIARY_OF', 'CEO_OF', 'CFO_OF', 'COMPANY_SECRETARY_OF'].includes(
+              e.relation_type.toUpperCase()
+            )
           )
         : rawEdges
 
@@ -1031,6 +1044,29 @@ export const CompanyPage: React.FC = () => {
                   backgroundSize: '24px 24px',
                 }}
               />
+
+              {/* Loading / empty states (the previous company's graph is never shown meanwhile) */}
+              {!focusedNode && isLoadingData && (
+                <div
+                  data-testid="graph-loading"
+                  className="absolute inset-0 flex items-center justify-center text-xs text-text-muted pointer-events-none"
+                >
+                  Loading relationship network...
+                </div>
+              )}
+              {!focusedNode && !isLoadingData && !dataError && selectedCompany && graphFor === selectedCompany.company_id &&
+                (visibleGraph?.nodes.filter((n) => !n.isExpander).length ?? 0) <= 1 && (
+                  <div
+                    data-testid="graph-empty"
+                    className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                  >
+                    <div className="max-w-sm text-center text-xs text-text-muted bg-surface/90 border border-border rounded px-4 py-3">
+                      {(displayGraph?.edges?.length ?? 0) > 0 && graphMode === 'standard'
+                        ? 'No ownership or management links recorded yet. Switch to Expert view to see auditors and lenders.'
+                        : 'No relationships recorded yet for this company. Figures from its filings are listed in the facts panel.'}
+                    </div>
+                  </div>
+                )}
 
               {/* Floating Tooltip */}
               {tooltip && (

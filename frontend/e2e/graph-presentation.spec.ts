@@ -144,14 +144,14 @@ test.describe('Graph Visual Presentation & Screenshot Verification', () => {
     await page.screenshot({ path: `test_output/2_hops_${testInfo.project.name}.png`, fullPage: false });
   });
 
-  test('live Premier Energies page renders layered knowledge graph and allows edge click', async ({ page }, testInfo) => {
+  test('live Swiggy page renders layered knowledge graph', async ({ page }, testInfo) => {
+    // (Premier Energies is hidden from the 33-company demo set: its annual report file was the wrong company)
     await page.goto('/intelligence');
     await page.waitForSelector('canvas', { timeout: 10000 });
     await page.waitForTimeout(1200);
 
-    // Click Premier Energies pilot button
-    const premierBtn = page.locator('button:has-text("Premier Energies")');
-    await premierBtn.click();
+    const swiggyBtn = page.locator('button:has-text("Swiggy")').first();
+    await swiggyBtn.click();
     await page.waitForTimeout(1500);
 
     // Counter shows the visible Standard-view network (exact numbers depend on seeded data)
@@ -162,7 +162,7 @@ test.describe('Graph Visual Presentation & Screenshot Verification', () => {
 
     // Capture official screenshot for completion report
     await page.screenshot({
-      path: `test_output/premier_energies_${testInfo.project.name}.png`,
+      path: `test_output/swiggy_${testInfo.project.name}.png`,
       fullPage: false,
     });
   });

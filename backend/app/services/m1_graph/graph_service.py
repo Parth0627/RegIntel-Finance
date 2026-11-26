@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.entities import Entity
+from app.models.entities import Entity, EntityType
 from app.models.filings import Company
 from app.models.graph import GraphProjectionMetadata
 from app.models.validation import Fact, FactStatus
@@ -123,21 +123,30 @@ class GraphService:
         comp_res = await session.execute(comp_stmt)
         company = comp_res.scalar_one_or_none()
         if company:
-            # Match entity with same canonical name or CIN
-            m_stmt = select(Entity.entity_id).where(
-                (Entity.canonical_name == company.canonical_name) | (Entity.cin == company.cin)
+            # Match the company's entity: same CIN first, then same name; prefer COMPANY-type
+            # entities (a bank can also exist as an ORG entity, e.g. as a lender to another company)
+            if company.cin:
+                cin_res = await session.execute(select(Entity.entity_id).where(Entity.cin == company.cin))
+                e_id = cin_res.scalars().first()
+                if e_id:
+                    return e_id
+            m_stmt = (
+                select(Entity.entity_id)
+                .where(Entity.canonical_name == company.canonical_name)
+                .order_by((Entity.entity_type == EntityType.COMPANY).desc())
             )
-            m_res = await session.execute(m_stmt)
-            e_id = m_res.scalar_one_or_none()
+            e_id = (await session.execute(m_stmt)).scalars().first()
             if e_id:
                 return e_id
 
-        # 3. Match by CIN or canonical name directly
-        direct_stmt = select(Entity.entity_id).where(
-            (Entity.cin == identifier) | (Entity.canonical_name.ilike(identifier))
+        # 3. Match by CIN or canonical name directly (first match, COMPANY-type preferred)
+        direct_stmt = (
+            select(Entity.entity_id)
+            .where((Entity.cin == identifier) | (Entity.canonical_name.ilike(identifier)))
+            .order_by((Entity.entity_type == EntityType.COMPANY).desc())
         )
         direct_res = await session.execute(direct_stmt)
-        return direct_res.scalar_one_or_none()
+        return direct_res.scalars().first()
 
     async def get_subgraph(
         self,

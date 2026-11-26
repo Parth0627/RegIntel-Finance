@@ -96,10 +96,25 @@ export function determineNodeCardMeta(
   const fromRoot = incidentEdges.find((e) => e.target === node.id && e.source === rootId);
   const rel = (toRoot ? toRoot.relation_type : fromRoot ? fromRoot.relation_type : node.relationType || '').toUpperCase();
 
+  // Management roles come from the signature block of the financial statements
+  const managementRole: Record<string, string> = {
+    CEO_OF: 'CEO / Managing Director',
+    CFO_OF: 'Chief Financial Officer',
+    COMPANY_SECRETARY_OF: 'Company Secretary',
+  };
+  if (rel in managementRole) {
+    return {
+      badge: '👤 KEY PERSON',
+      role: node.role || managementRole[rel],
+      borderColor: g.personBorder,
+      badgeColor: g.personBadge,
+    };
+  }
+
   if (rel === 'PROMOTER_OF' || node.type === 'PERSON') {
     return {
       badge: '👤 KEY PERSON',
-      role: node.role || 'Promoter & Chairman',
+      role: node.role || (rel === 'PROMOTER_OF' ? 'Promoter' : 'Person'),
       borderColor: g.personBorder,
       badgeColor: g.personBadge,
     };
