@@ -192,3 +192,16 @@ def test_shareholding_is_not_made_up(session):
             assert vo.value is None
             assert vo.source_name == NOT_AVAILABLE_SOURCE
             assert "NSE" not in vo.source_name
+
+
+def test_shareholding_uses_any_reported_holding_even_without_promoter(session):
+    # Banks such as HDFC Bank report FII holding but have no promoter
+    session.add(Fact(fact_id="f-fii", subject_entity_id="e-waa", relation_type="FII_HOLDING_PCT",
+                     value_numeric=Decimal("38.16"), unit="%", period="FY2026", status=FactStatus.ACCEPTED,
+                     version_id="v-1", fact_key="f-fii", extraction_run_id="run-1", created_at=NOW, updated_at=NOW))
+    session.commit()
+    item = {i.symbol: i for i in CompareService(session).get_compare_shareholding(["i-waa", "i-bank"]).items}["WAAREEENER"]
+    assert item.fii_pct.value == Decimal("38.16")
+    assert item.fii_pct.provenance_class == ProvenanceClass.FILING_VERIFIED
+    assert item.promoter_pct.value is None
+    assert item.quarter_end == "2026-03-31"

@@ -1026,8 +1026,10 @@ class CompareService:
         any_real = False
         for inst in instruments:
             periods = self._filing_figures(links.get(inst.instrument_id))
-            period = self._latest_period(periods, "PROMOTER_HOLDING_PCT")
-            figs = periods.get(period or "", {})
+            holding_relations = ("PROMOTER_HOLDING_PCT", "FII_HOLDING_PCT", "DII_HOLDING_PCT", "PUBLIC_HOLDING_PCT")
+            candidates = [self._latest_period(periods, r) for r in holding_relations]
+            period = max((c for c in candidates if c), default=None)
+            figs = {k: v for k, v in periods.get(period or "", {}).items() if k in holding_relations + ("PROMOTER_PLEDGED_PCT",)}
 
             def pick(relation: str, unit: str = "PERCENT") -> ValueObject:
                 return self._fact_value(figs[relation], unit) if relation in figs else missing(unit)

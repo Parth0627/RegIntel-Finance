@@ -65,7 +65,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
   instruments,
   metricRows,
   pricesData,
-  shareholdingData: _shareholdingData,
+  shareholdingData,
   selectedRange,
   onRangeChange,
   onAskQuestion,
@@ -313,12 +313,16 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
     const diiVals = getMetricValues('dii_holding');
     const publicVals = getMetricValues('public_holding');
 
+    // Prefer the shareholding endpoint (it carries every holding); fall back to metric rows
+    const shItems = shareholdingData?.items || [];
+    const num = (v: unknown) => (v === null || v === undefined || isNaN(Number(v)) ? null : Number(v));
     const items = instruments.map((inst) => {
+      const sh = shItems.find((i) => i.instrument_id === inst.instrument_id);
       const get = (vals: typeof promoterVals) => vals.find((v) => v.instrument_id === inst.instrument_id)?.value ?? null;
-      const p = get(promoterVals);
-      const f = get(fiiVals);
-      const d = get(diiVals);
-      const pub = get(publicVals);
+      const p = num(sh?.promoter_pct?.value) ?? get(promoterVals);
+      const f = num(sh?.fii_pct?.value) ?? get(fiiVals);
+      const d = num(sh?.dii_pct?.value) ?? get(diiVals);
+      const pub = num(sh?.public_pct?.value) ?? get(publicVals);
       // Whatever the report does not split out stays unlabelled instead of being guessed
       const known = [p, f, d, pub].reduce<number>((acc, v) => acc + (v ?? 0), 0);
       const notSplit = Math.max(0, 100 - known);
@@ -356,7 +360,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       available,
       readingLine: available ? readingLine + missingNote : '',
     };
-  }, [instruments, metricRows, stockMap]);
+  }, [instruments, metricRows, stockMap, shareholdingData]);
 
   // ---------------------------------------------------------------------------
   // Card 7: How bumpy has the price been? (Volatility + 52W Range)
