@@ -7,11 +7,11 @@ import { test, expect } from '@playwright/test';
  */
 
 const SHORT = ['Home', 'Markets', 'Companies', 'Compare', 'Terms', 'Portfolio'];
-const FULL = ['Home', 'Markets', 'Company Intelligence', 'Compare & Ask', 'Financial Terms', 'Practice Portfolio'];
+const FULL = ['Home', 'Market Overview', 'Company Intelligence', 'Compare & Ask', 'Financial Terms', 'Virtual Portfolio'];
 
 test.describe('Customer navigation capsule', () => {
-  test('all six items sit inside one capsule with short labels at 1440 px', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+  test('all six items sit inside one capsule with short labels at 1280 px', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/markets');
     const capsule = page.getByTestId('nav-capsule');
     await expect(capsule).toBeVisible();
@@ -19,16 +19,16 @@ test.describe('Customer navigation capsule', () => {
     await expect(items).toHaveCount(6);
     expect((await items.allInnerTexts()).map((t) => t.trim())).toEqual(SHORT);
     const box = await capsule.boundingBox();
-    expect(Math.round(box!.height)).toBe(56);
+    expect(Math.round(box!.height)).toBe(48);
   });
 
-  test('full labels from 1600 px, on one line', async ({ page }) => {
-    await page.setViewportSize({ width: 1700, height: 900 });
+  test('full labels from 1360 px, on one line', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/markets');
     const items = page.getByTestId('nav-capsule').locator('li button');
     expect((await items.allInnerTexts()).map((t) => t.trim())).toEqual(FULL);
     for (const b of await items.all()) {
-      expect(Math.round((await b.boundingBox())!.height)).toBe(44);
+      expect(Math.round((await b.boundingBox())!.height)).toBe(40);
     }
   });
 
@@ -51,7 +51,7 @@ test.describe('Customer navigation capsule', () => {
   });
 
   test('below 1100 px the capsule scrolls with arrow buttons', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.setViewportSize({ width: 880, height: 768 });
     await page.goto('/');
     const right = page.getByRole('button', { name: 'Scroll navigation right' });
     await expect(right).toBeVisible();
@@ -66,7 +66,7 @@ test.describe('Customer navigation capsule', () => {
     await page.getByTestId('nav-menu-button').click();
     const menu = page.locator('#mobile-nav');
     await expect(menu.locator('li button')).toHaveCount(6);
-    await expect(menu.getByRole('button', { name: 'Markets' })).toHaveAttribute('aria-current', 'page');
+    await expect(menu.getByRole('button', { name: 'Market Overview' })).toHaveAttribute('aria-current', 'page');
   });
 
   test('demo auth chip is visible and no admin links are in the customer DOM', async ({ page }) => {

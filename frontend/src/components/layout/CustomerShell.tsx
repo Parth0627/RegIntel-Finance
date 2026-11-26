@@ -3,13 +3,13 @@ import { useAuth } from '../../auth/AuthContext';
 import { PRODUCT_MODULES } from '../../features';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { LogoMark } from '../ui/LogoMark';
+import { GlobalSearch } from './GlobalSearch';
 import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   LogOut,
   Menu,
-  Search,
   ShieldAlert,
   ArrowLeft,
   X,
@@ -32,7 +32,7 @@ interface NavItem {
   also?: string[];
 }
 
-// Labels per docs/UI_THEME_SPEC.md: full from 1600 px, short from 1100 to 1599 px and below
+// Labels: full from 1360 px, short (Home, Markets, Companies, Compare, Terms, Portfolio) below
 const SHORT_LABELS: Record<string, string> = {
   markets: 'Markets',
   intelligence: 'Companies',
@@ -109,7 +109,7 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
   };
 
   const circleBtn =
-    'w-11 h-11 shrink-0 rounded-full border border-border bg-surface-raised hover:bg-surface text-text transition-colors flex items-center justify-center';
+    'w-10 h-10 shrink-0 rounded-full border border-border bg-surface-raised hover:bg-surface text-text transition-colors flex items-center justify-center';
 
   return (
     <div className="min-h-screen bg-bg flex flex-col">
@@ -133,18 +133,19 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
       {/* Top bar: logo pill, centred navigation capsule, right cluster. No heavy bottom border. */}
       <header
         data-testid="top-bar"
-        className="bg-bg px-4 md:px-6 py-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 sticky top-0 z-40"
+        className="bg-bg sticky top-0 z-40"
       >
+        <div className="w-full max-w-content mx-auto px-gutter py-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
         {/* Logo pill */}
         <button
           type="button"
           onClick={() => onNavigate('/')}
-          className="h-14 pl-2.5 pr-5 rounded-full border border-border bg-surface-raised hover:bg-surface flex items-center gap-2.5 transition-colors"
+          className="h-12 pl-2 pr-4 rounded-full border border-border bg-surface-raised hover:bg-surface flex items-center gap-2 transition-colors"
           aria-label="RegIntel Finance home"
           data-testid="logo-pill"
         >
-          <LogoMark className="w-9 h-9" />
-          <span className="text-[17px] font-medium text-text whitespace-nowrap hidden sm:inline">RegIntel Finance</span>
+          <LogoMark className="w-8 h-8" />
+          <span className="text-[16px] font-medium text-text whitespace-nowrap hidden sm:inline">RegIntel Finance</span>
         </button>
 
         {/* Navigation capsule (768 px and up) */}
@@ -152,13 +153,13 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
           <nav
             aria-label="Product modules"
             data-testid="nav-capsule"
-            className="relative h-14 p-1.5 rounded-full border border-border bg-surface-raised flex items-center min-w-0 max-w-full"
+            className="relative h-12 p-1 rounded-full border border-border bg-surface-raised flex items-center min-w-0 max-w-full"
           >
             {canScrollLeft && (
               <button
                 type="button"
                 onClick={() => scrollBy(-160)}
-                className="w-9 h-9 shrink-0 rounded-full bg-surface text-text-muted hover:text-text flex items-center justify-center mr-1"
+                className="w-8 h-8 shrink-0 rounded-full bg-surface text-text-muted hover:text-text flex items-center justify-center mr-1"
                 aria-label="Scroll navigation left"
                 tabIndex={-1}
               >
@@ -181,7 +182,7 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
                       aria-current={active ? 'page' : undefined}
                       title={item.full !== item.short ? item.full : item.description}
                       data-testid={`nav-item-${item.id}`}
-                      className={`h-11 px-5 rounded-full text-[15px] font-medium whitespace-nowrap transition-colors ${
+                      className={`h-10 px-4 rounded-full text-[14px] font-medium whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-primary text-primary-contrast'
                           : item.live
@@ -189,8 +190,8 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
                             : 'text-text-subtle cursor-not-allowed'
                       }`}
                     >
-                      <span className="hidden min-[1600px]:inline">{item.full}</span>
-                      <span className="min-[1600px]:hidden">{item.short}</span>
+                      <span className="hidden min-[1360px]:inline">{item.full}</span>
+                      <span className="min-[1360px]:hidden">{item.short}</span>
                     </button>
                   </li>
                 );
@@ -200,7 +201,7 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
               <button
                 type="button"
                 onClick={() => scrollBy(160)}
-                className="w-9 h-9 shrink-0 rounded-full bg-surface text-text-muted hover:text-text flex items-center justify-center ml-1"
+                className="w-8 h-8 shrink-0 rounded-full bg-surface text-text-muted hover:text-text flex items-center justify-center ml-1"
                 aria-label="Scroll navigation right"
                 tabIndex={-1}
               >
@@ -217,18 +218,17 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
           {isMockMode && (
             <span
               data-testid="demo-auth-chip"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface text-warning text-xs whitespace-nowrap"
-              title="Sign-in is a demo; it is not secure"
+              className="inline-flex items-center gap-1 h-8 px-2 min-[1500px]:px-2.5 rounded-full bg-surface text-warning text-[12px] whitespace-nowrap"
+              title="Demo authentication, not secure"
+              aria-label="Demo authentication, not secure"
+              role="note"
             >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Demo auth, not secure</span>
-              <span className="lg:hidden">Demo auth</span>
+              <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden min-[1500px]:inline">Demo auth, not secure</span>
             </span>
           )}
 
-          <button type="button" onClick={() => onNavigate('/intelligence')} className={circleBtn} aria-label="Search companies">
-            <Search className="w-5 h-5" strokeWidth={1.75} />
-          </button>
+          <GlobalSearch onNavigate={onNavigate} buttonClassName={circleBtn} />
 
           <ThemeToggle />
 
@@ -282,11 +282,11 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="h-11 pl-1 pr-2 rounded-full border border-border bg-surface-raised hover:bg-surface flex items-center gap-1.5 text-text transition-colors"
+                className="h-10 pl-1 pr-2 rounded-full border border-border bg-surface-raised hover:bg-surface flex items-center gap-1.5 text-text transition-colors"
                 aria-expanded={isUserMenuOpen}
                 aria-label="User account menu"
               >
-                <span className="w-9 h-9 rounded-full bg-primary-soft text-primary font-semibold text-sm flex items-center justify-center">
+                <span className="w-8 h-8 rounded-full bg-primary-soft text-primary font-semibold text-sm flex items-center justify-center">
                   {user.name.charAt(0).toUpperCase()}
                 </span>
                 <ChevronDown className="w-4 h-4 text-text-muted" />
@@ -348,16 +348,18 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
             <button
               type="button"
               onClick={() => onNavigate('/login')}
-              className="h-11 px-5 rounded-full bg-primary text-primary-contrast text-[15px] font-medium hover:bg-primary-hover transition-colors whitespace-nowrap"
+              className="h-10 px-5 rounded-full bg-primary text-primary-contrast text-[14px] font-medium hover:bg-primary-hover transition-colors whitespace-nowrap"
             >
               Sign in
             </button>
           )}
         </div>
+        </div>
       </header>
 
       {/* Main content */}
-      <main className="flex-1 flex flex-col">{children}</main>
+      {/* One page container for every customer page: same edges as the top bar */}
+      <main className="flex-1 flex flex-col w-full max-w-content mx-auto px-gutter">{children}</main>
     </div>
   );
 };

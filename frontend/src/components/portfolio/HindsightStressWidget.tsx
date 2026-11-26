@@ -59,7 +59,7 @@ export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ po
           <History className="w-5 h-5 text-primary" />
           <div>
             <h3 className="text-sm font-semibold text-text">Hindsight Stress View</h3>
-            <p className="text-[11px] text-text-muted">
+            <p className="text-[13px] text-text-muted">
               "How would this mix have behaved during past falls?" Evaluated over major historical market drawdowns.
             </p>
           </div>
@@ -122,19 +122,19 @@ export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ po
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h4 className="text-sm font-semibold text-text">{activeScenario.name}</h4>
-                <p className="text-[11px] text-text-muted">{activeScenario.description}</p>
-                <div className="text-[10px] font-mono text-text-subtle mt-0.5">
+                <p className="text-[13px] text-text-muted">{activeScenario.description}</p>
+                <div className="text-[13px] font-mono text-text-subtle mt-0.5">
                   Window: {activeScenario.period_start} to {activeScenario.period_end}
                 </div>
               </div>
 
               <div>
                 {activeScenario.data_completeness === 'FULL_DATA' ? (
-                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-medium bg-success/10 text-success border border-success/20">
+                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[13px] font-medium bg-success/10 text-success border border-success/20">
                     <span>Complete Historical Data</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                  <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[13px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                     <AlertTriangle className="w-3 h-3" />
                     <span>Incomplete Data ({activeScenario.missing_symbols.join(', ')})</span>
                   </span>
@@ -145,15 +145,15 @@ export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ po
             {/* Performance Comparison KPI Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-border/60">
               <div className="p-3 rounded bg-surface border border-border">
-                <span className="text-[10px] text-text-subtle uppercase tracking-wider block">Nifty 50 Index</span>
+                <span className="text-[13px] text-text-subtle uppercase tracking-wider block">Nifty 50 Index</span>
                 <span className="text-base font-bold font-mono text-danger">
                   {activeScenario.market_return_pct > 0 ? '+' : ''}{activeScenario.market_return_pct.toFixed(1)}%
                 </span>
-                <span className="text-[10px] text-text-muted block mt-0.5">Market drawdown</span>
+                <span className="text-[13px] text-text-muted block mt-0.5">Market drawdown</span>
               </div>
 
               <div className="p-3 rounded bg-surface border border-border">
-                <span className="text-[10px] text-text-subtle uppercase tracking-wider block">Your Exact Mix</span>
+                <span className="text-[13px] text-text-subtle uppercase tracking-wider block">Your Exact Mix</span>
                 <span
                   className={`text-base font-bold font-mono ${
                     activeScenario.portfolio_return_pct === null
@@ -167,11 +167,11 @@ export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ po
                     ? `${(activeScenario.portfolio_return_pct || 0) > 0 ? '+' : ''}${(activeScenario.portfolio_return_pct || 0).toFixed(1)}%`
                     : 'N/A (Missing data)'}
                 </span>
-                <span className="text-[10px] text-text-muted block mt-0.5">Holding-weighted replay</span>
+                <span className="text-[13px] text-text-muted block mt-0.5">Holding-weighted replay</span>
               </div>
 
               <div className="p-3 rounded bg-surface border border-border">
-                <span className="text-[10px] text-text-subtle uppercase tracking-wider block">Relative Difference</span>
+                <span className="text-[13px] text-text-subtle uppercase tracking-wider block">Relative Difference</span>
                 <span
                   className={`text-base font-bold font-mono ${
                     activeScenario.difference_pct === null
@@ -185,7 +185,7 @@ export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ po
                     ? `${(activeScenario.difference_pct || 0) > 0 ? '+' : ''}${(activeScenario.difference_pct || 0).toFixed(1)} pts`
                     : '-'}
                 </span>
-                <span className="text-[10px] text-text-muted block mt-0.5">Relative cushion vs benchmark</span>
+                <span className="text-[13px] text-text-muted block mt-0.5">Relative cushion vs benchmark</span>
               </div>
             </div>
 
@@ -205,7 +205,7 @@ export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ po
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-border text-[11px] text-text-subtle">
+                      <tr className="border-b border-border text-[13px] text-text-subtle">
                         <th className="py-1.5 px-2">Symbol</th>
                         <th className="py-1.5 px-2 text-right">Current Weight</th>
                         <th className="py-1.5 px-2 text-right">Window Return</th>
@@ -228,7 +228,7 @@ export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ po
                           >
                             {h.return_pct !== null ? `${(h.return_pct || 0) > 0 ? '+' : ''}${h.return_pct.toFixed(1)}%` : '-'}
                           </td>
-                          <td className="py-1.5 px-2 font-sans text-[11px]">
+                          <td className="py-1.5 px-2 font-sans text-[13px]">
                             {h.data_available ? (
                               <span className="text-success">Available</span>
                             ) : (

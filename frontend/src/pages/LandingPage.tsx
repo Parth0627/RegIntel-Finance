@@ -11,7 +11,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const isAdmin = role === 'ADMIN';
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-12 space-y-10">
+    <div className="w-full py-4 space-y-4">
       {/* Admin Quick Banner */}
       {isAdmin && (
         <div className="p-4 rounded border border-primary/30 bg-primary-soft flex items-center justify-between shadow-2xs">
@@ -21,7 +21,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </div>
             <div>
               <div className="text-xs font-semibold text-text">Administrator Console Available</div>
-              <div className="text-[11px] text-text-muted">
+              <div className="text-[13px] text-text-muted">
                 You are authenticated as a platform operator with access to pipeline controls and review queues.
               </div>
             </div>
@@ -36,23 +36,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       )}
 
+      {/* Primary card: hero and the three product cards, filling the viewport */}
+      <section
+        data-primary-card
+        className="rounded-card border border-border bg-surface p-card flex flex-col justify-center gap-10 min-h-[max(560px,calc(100vh-104px))]"
+      >
       {/* Hero Section */}
-      <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono bg-surface border border-border text-primary font-medium">
+      <div className="text-center space-y-4 max-w-3xl mx-auto">
+        <div className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[13px] font-mono bg-surface border border-border text-primary font-medium">
           <Sparkles className="w-3 h-3" />
           <span>SEBI Regulatory Filing Intelligence &amp; Market Analytics</span>
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-text">
+        <h1 className="text-[40px] leading-[48px] font-semibold tracking-tight text-text">
           Institutional Corporate Intelligence
         </h1>
-        <p className="text-xs text-text-muted leading-relaxed">
+        <p className="text-base text-text-muted leading-relaxed">
           Ground-truth extraction engine for Indian public offerings. High-precision corporate ownership graphs, financial performance metrics, verifiable document citations, and objective market benchmarks.
         </p>
       </div>
 
       {/* Three Live Product Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Card 1: Markets Overview */}
+        {/* Card 1: Market Overview */}
         <div className="rounded border border-border bg-surface-raised p-6 shadow-xs flex flex-col justify-between space-y-6 hover:border-primary/40 transition-colors">
           <div className="space-y-3">
             <div className="w-10 h-10 rounded bg-primary-soft text-primary flex items-center justify-center">
@@ -60,8 +65,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h2 className="text-base font-bold text-text">Markets Overview</h2>
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-success-soft text-success font-semibold">
+                <h2 className="text-base font-bold text-text">Market Overview</h2>
+                <span className="px-1.5 py-0.2 rounded text-[13px] font-mono bg-success-soft text-success font-semibold">
                   LIVE
                 </span>
               </div>
@@ -91,7 +96,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             <div>
               <div className="flex items-center space-x-2">
                 <h2 className="text-base font-bold text-text">Company Intelligence</h2>
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-success-soft text-success font-semibold">
+                <span className="px-1.5 py-0.2 rounded text-[13px] font-mono bg-success-soft text-success font-semibold">
                   LIVE
                 </span>
               </div>
@@ -121,7 +126,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             <div>
               <div className="flex items-center space-x-2">
                 <h2 className="text-base font-bold text-text">Compare &amp; Ask</h2>
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-success-soft text-success font-semibold">
+                <span className="px-1.5 py-0.2 rounded text-[13px] font-mono bg-success-soft text-success font-semibold">
                   LIVE
                 </span>
               </div>
@@ -142,6 +147,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
           </div>
         </div>
       </div>
+      </section>
     </div>
   );
 };

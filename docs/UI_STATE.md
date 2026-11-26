@@ -11,9 +11,10 @@
 | UI-1 Foundations: tokens, shapes, chart and graph themes, contrast test, fonts | Done |
 | UI-2 Shell and shared components | Not started (the navigation capsule was done first as UI-2a) |
 | UI-2a Navigation capsule | Done |
+| UI-2c Proportion and layout pass | Done |
 | UI-3 Overview, Markets, landing, auth | Not started |
 | UI-4 Company Intelligence, Stock page, Compare | Not started |
-| UI-5 Financial Terms, Practice Portfolio | Not started |
+| UI-5 Financial Terms, Virtual Portfolio | Not started |
 | UI-6 Admin and remaining pages | Not started |
 | UI-7 QA and polish | Not started |
 
@@ -49,15 +50,15 @@
   Sign in pill or the initials avatar menu.
 
 **Responsive labels:**
-- Full labels from 1600 px.
-- Short labels below 1600 px.
+- Full labels from 1600 px (changed to 1360 px in UI-2c).
+- Short labels below 1600 px (1100–1359 px since UI-2c).
 - Below 1100 px the capsule scrolls, with arrow buttons.
 - Below 768 px a menu button opens the same items.
 
 **Behaviour:**
 - `aria-current="page"` works on nested routes (`/compare?ids=...`; `/stock/...` counts as Markets).
-- "Markets Overview" is now "Markets" (`features.ts`). Routes are unchanged.
-- The search button opens the company search on `/intelligence`; there is no global search yet.
+- Module titles are "Market Overview" and "Virtual Portfolio" since UI-2c (`features.ts`). Routes are unchanged.
+- The search button opens a global search since UI-2c (see below).
 
 **Tests and screenshots:**
 - Tests: `frontend/e2e/nav-capsule.spec.ts` (7). `auth-roles.spec.ts` now accepts the short or
@@ -68,3 +69,47 @@
 `docs/UI_THEME_SPEC.md` is still the earlier version; save the revised file over it. Its new
 items are not implemented yet: the type-scale tokens, the revised spacing (24 px side
 padding, 16 px rhythm) and Stage UI-2b.
+
+## UI-2c notes (proportion and layout pass)
+
+**Container and top bar:**
+- One container for the top bar and all pages: max 1440 px, side padding 24 px (16 px at 1024 px
+  and below). Admin, auth and the design-system page use it too.
+- Top bar 72 px: logo pill 48, capsule 48 with 40 px items at 14 px, icon buttons 40.
+- Demo notice: text from 1500 px, otherwise an icon with "Demo authentication, not secure".
+- Renamed in visible text and docs: "Practice Portfolio" to "Virtual Portfolio", "Markets
+  Overview" to "Market Overview". Routes unchanged.
+- Global search (`frontend/src/components/layout/GlobalSearch.tsx`): companies go to
+  `/intelligence?company=<id>`, stocks to `/stock/<symbol>`.
+
+**Company Intelligence:**
+- The search bar and the long company chip strip are gone. Sector capsules with counts wrap; the
+  selected sector's companies appear as a second wrapping row, folded behind "More" after two rows
+  (`frontend/src/components/ui/WrappingCapsules.tsx`).
+- Default company: `?company=` (id or name), then the last viewed company (localStorage
+  `regintel_last_company`), then the first covered company. Selecting a company updates the URL.
+- Compact header row, slim review strip, then graph (two thirds) and facts (one third) filling the
+  viewport height, minimum 560 px; facts scroll inside their card.
+- Graph: larger node cards and labels, more spacing, merged parallel edges, CEO/CFO kept in capitals.
+
+**Virtual Portfolio:** tabs are a wrapping pill row (Holdings & Orders, Decisions, Analytics,
+Behaviour, Return, Debrief) with a More menu (Goals & Stress, Report). The return formula moved
+from visible text into a plain-words tooltip. KPI values are 32 px.
+
+**Other pages:** Markets title is "Market Overview"; the three index cards share one height and the
+"Not available" cards keep the same layout. The home hero is one primary card filling the
+viewport. Financial Terms sits in a bordered card.
+
+**Tests:**
+- `frontend/e2e/proportions.spec.ts` (12 checks); `npm run verify` = build + proportions.
+- Updated: `nav-capsule.spec.ts` (14 px items; the arrow test now uses 880 px because the six
+  short labels fit at 1024 px), `graph-presentation.spec.ts` (live tests use `?company=`),
+  `m4_4c_portfolio.spec.ts` (new tab names; order-ticket placeholder, which was already stale
+  before UI-2c).
+- Screenshots: `docs/screenshots/ui-2c/` (six pages, dark and light, 1440, 1280 and 1024).
+
+**Open items:**
+- Body text measures 13 px by character count on every page, so the navigation was set to 14 px
+  to keep nav ≤ body + 1. Raising body text to 14 px would be a separate pass.
+- At "fit" zoom the graph draws below 1:1, so graph text renders smaller than its 13–16 px design
+  size on dense networks.

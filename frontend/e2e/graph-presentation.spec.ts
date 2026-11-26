@@ -146,12 +146,10 @@ test.describe('Graph Visual Presentation & Screenshot Verification', () => {
 
   test('live Swiggy page renders layered knowledge graph', async ({ page }, testInfo) => {
     // (Premier Energies is hidden from the 33-company demo set: its annual report file was the wrong company)
-    await page.goto('/intelligence');
+    // UI-2c: companies are chosen through sector capsules; the page is deep-linkable by name or id
+    await page.goto('/intelligence?company=Swiggy');
     await page.waitForSelector('canvas', { timeout: 10000 });
-    await page.waitForTimeout(1200);
-
-    const swiggyBtn = page.locator('button:has-text("Swiggy")').first();
-    await swiggyBtn.click();
+    await expect(page.getByTestId('company-header')).toContainText('Swiggy');
     await page.waitForTimeout(1500);
 
     // Counter shows the visible Standard-view network (exact numbers depend on seeded data)
@@ -168,13 +166,9 @@ test.describe('Graph Visual Presentation & Screenshot Verification', () => {
   });
 
   test('live Waaree Energies page renders layered knowledge graph', async ({ page }, testInfo) => {
-    await page.goto('/intelligence');
+    await page.goto('/intelligence?company=Waaree Energies');
     await page.waitForSelector('canvas', { timeout: 10000 });
-    await page.waitForTimeout(1200);
-
-    // Click Waaree Energies pilot button
-    const waareeBtn = page.locator('button:has-text("Waaree Energies")');
-    await waareeBtn.click();
+    await expect(page.getByTestId('company-header')).toContainText('Waaree Energies');
     await page.waitForTimeout(1500);
 
     // Capture official screenshot for completion report

@@ -73,7 +73,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
   return (
     <div className="min-h-screen bg-bg flex flex-col justify-between p-6">
       {/* Header bar */}
-      <div className="flex items-center justify-between max-w-6xl w-full mx-auto">
+      <div className="flex items-center justify-between max-w-content w-full mx-auto">
         <div className="flex items-center space-x-2.5">
           <div className="w-6 h-6 rounded bg-primary flex items-center justify-center text-primary-contrast text-xs font-semibold">
             R
@@ -203,21 +203,21 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
           {/* Quick Mock Dev Sign-In Selector */}
           {isMockMode && (
             <div className="mt-6 pt-4 border-t border-border">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-text-muted block mb-2">
+              <span className="text-[13px] font-mono uppercase tracking-wider text-text-muted block mb-2">
                 Dev Mock Sign In As:
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => handleQuickSignIn('USER')}
-                  className="py-1.5 px-2 rounded border border-border bg-surface hover:bg-surface-raised text-[11px] font-medium text-text text-center transition-colors"
+                  className="py-1.5 px-2 rounded border border-border bg-surface hover:bg-surface-raised text-[13px] font-medium text-text text-center transition-colors"
                 >
                   Customer (Jane)
                 </button>
                 <button
                   type="button"
                   onClick={() => handleQuickSignIn('ADMIN')}
-                  className="py-1.5 px-2 rounded border border-border bg-surface hover:bg-surface-raised text-[11px] font-medium text-text text-center transition-colors"
+                  className="py-1.5 px-2 rounded border border-border bg-surface hover:bg-surface-raised text-[13px] font-medium text-text text-center transition-colors"
                 >
                   Admin (Operator)
                 </button>
@@ -239,7 +239,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="text-center text-[11px] text-text-muted max-w-md mx-auto">
+      <div className="text-center text-[13px] text-text-muted max-w-md mx-auto">
         RegIntel Finance — SEBI Regulatory Intelligence Engine.
       </div>
     </div>

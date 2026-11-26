@@ -261,7 +261,7 @@
 | **DEF-07** | Sev3 | M1 Coverage Schema | `AdminCompanyCoverageItem` lacked `candidate_count` / `accepted_count` aliases | Schema used plural forms (`candidates_count`, `accepted_facts_count`) | Added singular alias fields to schema and repository data dictionary | **PASS** (`test_admin_coverage_endpoint`) |
 | **DEF-08** | Sev2 | M2 RAG Retrieval | Narrative questions mentioning single brand name ("Waaree") returned unanswerable | `company_resolver` only checked full name without matching approved entity aliases | Added approved `EntityAlias` matching against query text | **PASS** (`test_m2_5_chat.py`) |
 | **DEF-09** | Sev3 | Design System Lint | `MarketsPage.tsx` contained raw hex colors | Hardcoded hex strings used in ECharts configuration | Replaced with semantic tokens from `lightTokens` / `darkTokens` in `tokens.ts` | **PASS** (`test_raw_color_lint.py`) |
-| **DEF-10** | Sev3 | E2E Auth Roles Test | `auth-roles.spec.ts` tripped on "Markets Overview" | Assertion checked `not.toContain('Overview')` against entire page body | Scoped check to navigation buttons and exact link paths | **PASS** (`auth-roles.spec.ts`) |
+| **DEF-10** | Sev3 | E2E Auth Roles Test | `auth-roles.spec.ts` tripped on "Market Overview" | Assertion checked `not.toContain('Overview')` against entire page body | Scoped check to navigation buttons and exact link paths | **PASS** (`auth-roles.spec.ts`) |
 
 ---
 

@@ -65,37 +65,37 @@ export const TermsUsageAdminPage: React.FC = () => {
       {/* Primary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="p-4 rounded-lg bg-surface border border-border space-y-1">
-          <span className="text-[11px] font-mono uppercase text-text-muted">Total Conversations</span>
+          <span className="text-[13px] font-mono uppercase text-text-muted">Total Conversations</span>
           <div className="text-2xl font-bold font-mono text-text">
             {usage?.total_sessions ?? '—'}
           </div>
-          <span className="text-[10px] text-text-subtle">Aggregated learner threads</span>
+          <span className="text-[13px] text-text-subtle">Aggregated learner threads</span>
         </div>
 
         <div className="p-4 rounded-lg bg-surface border border-border space-y-1">
-          <span className="text-[11px] font-mono uppercase text-text-muted">Total Messages Exchanged</span>
+          <span className="text-[13px] font-mono uppercase text-text-muted">Total Messages Exchanged</span>
           <div className="text-2xl font-bold font-mono text-text">
             {usage?.total_messages ?? '—'}
           </div>
-          <span className="text-[10px] text-text-subtle">User prompts and assistant answers</span>
+          <span className="text-[13px] text-text-subtle">User prompts and assistant answers</span>
         </div>
 
         <div className="p-4 rounded-lg bg-surface border border-border space-y-1">
-          <span className="text-[11px] font-mono uppercase text-success">Cache Hit Rate</span>
+          <span className="text-[13px] font-mono uppercase text-success">Cache Hit Rate</span>
           <div className="text-2xl font-bold font-mono text-success">
             {usage?.estimated_cache_hit_rate_pct ?? 0}%
           </div>
-          <span className="text-[10px] text-text-subtle">
+          <span className="text-[13px] text-text-subtle">
             {usage?.cache_entries ?? 0} hot in-memory cached responses
           </span>
         </div>
 
         <div className="p-4 rounded-lg bg-surface border border-border space-y-1">
-          <span className="text-[11px] font-mono uppercase text-primary">Hourly User Budget</span>
+          <span className="text-[13px] font-mono uppercase text-primary">Hourly User Budget</span>
           <div className="text-2xl font-bold font-mono text-primary">
             {usage?.caps.chat_per_user_per_hour ?? 60}
           </div>
-          <span className="text-[10px] text-text-subtle">Queries allowed per user / hour</span>
+          <span className="text-[13px] text-text-subtle">Queries allowed per user / hour</span>
         </div>
       </div>
 
@@ -206,13 +206,13 @@ export const TermsUsageAdminPage: React.FC = () => {
             </div>
             <div className="py-2.5 flex items-center justify-between">
               <span className="text-text">Configured Primary Engine</span>
-              <span className="font-mono px-2 py-0.5 rounded bg-primary-soft text-primary font-semibold uppercase text-[10px]">
+              <span className="font-mono px-2 py-0.5 rounded bg-primary-soft text-primary font-semibold uppercase text-[13px]">
                 {usage?.caps.llm_primary || 'groq'}
               </span>
             </div>
             <div className="py-2.5 flex items-center justify-between">
               <span className="text-text">Configured Fallback Engine</span>
-              <span className="font-mono px-2 py-0.5 rounded bg-surface-raised border border-border text-text-muted font-semibold uppercase text-[10px]">
+              <span className="font-mono px-2 py-0.5 rounded bg-surface-raised border border-border text-text-muted font-semibold uppercase text-[13px]">
                 {usage?.caps.llm_fallback || 'gemini'}
               </span>
             </div>

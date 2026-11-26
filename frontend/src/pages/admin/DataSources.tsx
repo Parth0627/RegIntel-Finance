@@ -76,7 +76,7 @@ export const AdminDataSourcesPage: React.FC = () => {
   };
 
   return (
-    <div className="p-6 space-y-5 max-w-5xl">
+    <div className="w-full max-w-content mx-auto px-gutter py-4 space-y-4">
       <div className="flex items-center space-x-2">
         <Database className="w-5 h-5 text-primary" />
         <h1 className="text-lg font-semibold text-text">Market Data Sources</h1>
@@ -116,7 +116,7 @@ export const AdminDataSourcesPage: React.FC = () => {
             <div key={p.name} className="p-3 flex flex-wrap items-center gap-3" data-testid={`admin-provider-${p.name}`}>
               <span className={`w-2 h-2 rounded-full ${STATE_DOT[p.state]}`} />
               <span className="font-semibold text-text">{p.label}</span>
-              <span className="text-text-subtle uppercase text-[10px]">{p.role}</span>
+              <span className="text-text-subtle uppercase text-[13px]">{p.role}</span>
               <span className="text-text-muted">{p.reason}</span>
               <span className="ml-auto text-text-subtle font-mono">
                 {p.last_success_at ? `last success ${new Date(p.last_success_at).toLocaleString('en-IN')}` : 'no successful run'}

@@ -13,7 +13,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({ onNavigate }
   return (
     <div className="min-h-screen bg-bg flex flex-col justify-between p-6">
       {/* Top Bar */}
-      <div className="flex items-center justify-between max-w-6xl w-full mx-auto">
+      <div className="flex items-center justify-between max-w-content w-full mx-auto">
         <div
           onClick={() => onNavigate('/')}
           className="flex items-center space-x-2.5 cursor-pointer"
@@ -34,7 +34,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({ onNavigate }
           </div>
 
           <div>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-surface border border-border text-danger font-medium uppercase">
+            <span className="px-2 py-0.5 rounded text-[13px] font-mono bg-surface border border-border text-danger font-medium uppercase">
               HTTP 403 Forbidden
             </span>
             <h1 className="text-xl font-bold tracking-tight text-text mt-2">
@@ -79,7 +79,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({ onNavigate }
           <div className="pt-2 border-t border-border">
             <button
               onClick={() => onNavigate('/admin/login')}
-              className="text-[11px] text-primary hover:underline font-medium"
+              className="text-[13px] text-primary hover:underline font-medium"
             >
               Administrator? Sign in to Admin Console &rarr;
             </button>
@@ -88,7 +88,7 @@ export const AccessDeniedPage: React.FC<AccessDeniedPageProps> = ({ onNavigate }
       </div>
 
       {/* Footer */}
-      <div className="text-center text-[11px] text-text-muted max-w-md mx-auto">
+      <div className="text-center text-[13px] text-text-muted max-w-md mx-auto">
         If you require operator privileges, contact your organization&apos;s system administrator.
       </div>
     </div>

@@ -34,11 +34,11 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
       <div className="px-5 py-3 border-b border-border bg-surface-raised flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <h3 className="text-sm font-semibold text-text">Active Equity Holdings</h3>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface border border-border text-text-muted">
+          <span className="text-[13px] font-mono px-2 py-0.5 rounded bg-surface border border-border text-text-muted">
             {holdings.length} {holdings.length === 1 ? 'position' : 'positions'}
           </span>
         </div>
-        <div className="flex items-center space-x-2 text-[11px] text-text-subtle">
+        <div className="flex items-center space-x-2 text-[13px] text-text-subtle">
           <span>Weighted-Average Cost Accounting</span>
           <button
             onClick={() => onOpenExplain('realized-and-unrealized-profit', 'Unrealized P/L')}
@@ -54,7 +54,7 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-border bg-surface text-text-muted text-[11px]">
+            <tr className="border-b border-border bg-surface text-text-muted text-[13px]">
               <th scope="col" className="px-5 py-2.5 font-medium">Security</th>
               <th scope="col" className="px-4 py-2.5 font-medium text-right">Shares</th>
               <th scope="col" className="px-4 py-2.5 font-medium text-right">Avg Cost</th>
@@ -103,13 +103,13 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
                       <div>
                         <span>₹{Number(h.last_price).toFixed(2)}</span>
                         {h.quote_date && (
-                          <span className="text-[10px] text-text-subtle font-sans block">
+                          <span className="text-[13px] text-text-subtle font-sans block">
                             {h.quote_date}
                           </span>
                         )}
                       </div>
                     ) : (
-                      <span className="text-text-subtle text-[11px] font-sans">Unavailable</span>
+                      <span className="text-text-subtle text-[13px] font-sans">Unavailable</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right font-semibold text-text">
@@ -122,7 +122,7 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({
                     <span className={isProfit ? 'text-success' : 'text-danger'}>
                       {isProfit ? '+' : ''}₹{Math.abs(pnl).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
-                    <span className={`text-[10px] block ${isProfit ? 'text-success' : 'text-danger'}`}>
+                    <span className={`text-[13px] block ${isProfit ? 'text-success' : 'text-danger'}`}>
                       {isProfit ? '+' : ''}{pnlPct.toFixed(2)}%
                     </span>
                   </td>

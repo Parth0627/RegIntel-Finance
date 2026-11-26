@@ -17,7 +17,7 @@ export const AdminUsersPage: React.FC = () => {
         </div>
 
         <div>
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-surface border border-border text-primary font-semibold uppercase">
+          <span className="px-2 py-0.5 rounded text-[13px] font-mono bg-surface border border-border text-primary font-semibold uppercase">
             Phase 2 Roadmap Feature
           </span>
           <h2 className="text-base font-bold text-text mt-2">
@@ -34,7 +34,7 @@ export const AdminUsersPage: React.FC = () => {
               <Shield className="w-3.5 h-3.5 text-primary" />
               <span>RBAC Matrix</span>
             </div>
-            <p className="text-[11px] text-text-muted">Customer vs Operator role assignments</p>
+            <p className="text-[13px] text-text-muted">Customer vs Operator role assignments</p>
           </div>
 
           <div className="p-3 rounded border border-border bg-surface space-y-1">
@@ -42,7 +42,7 @@ export const AdminUsersPage: React.FC = () => {
               <Lock className="w-3.5 h-3.5 text-primary" />
               <span>SSO / SAML</span>
             </div>
-            <p className="text-[11px] text-text-muted">Enterprise identity provider sync</p>
+            <p className="text-[13px] text-text-muted">Enterprise identity provider sync</p>
           </div>
 
           <div className="p-3 rounded border border-border bg-surface space-y-1">
@@ -50,7 +50,7 @@ export const AdminUsersPage: React.FC = () => {
               <Clock className="w-3.5 h-3.5 text-primary" />
               <span>Audit Trails</span>
             </div>
-            <p className="text-[11px] text-text-muted">Historical sign-in and action logs</p>
+            <p className="text-[13px] text-text-muted">Historical sign-in and action logs</p>
           </div>
         </div>
       </div>

@@ -147,7 +147,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
           </div>
           <div>
             <h3 className="text-xs font-semibold text-text">Comparison Summary</h3>
-            <span className="text-[10px] text-text-subtle">
+            <span className="text-[13px] text-text-subtle">
               Objective parameter comparison • Non-advisory educational analysis
             </span>
           </div>
@@ -218,7 +218,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
         {!isLoading && summaryData && (
           <div className="space-y-4">
             {/* Wording Honesty Status Banner */}
-            <div className="flex flex-wrap items-center justify-between text-[11px] text-text-subtle border-b border-border/60 pb-2">
+            <div className="flex flex-wrap items-center justify-between text-[13px] text-text-subtle border-b border-border/60 pb-2">
               <div className="flex items-center space-x-2">
                 <span>
                   {isAiWritten
@@ -228,7 +228,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
               </div>
               <div className="flex items-center space-x-2">
                 {summaryData.data_origin === 'DEMO' && (
-                  <span className="px-1.5 py-0.2 rounded bg-warning-soft text-warning border border-warning/30 text-[9px] font-semibold tracking-wider uppercase">
+                  <span className="px-1.5 py-0.2 rounded bg-warning-soft text-warning border border-warning/30 text-[13px] font-semibold tracking-wider uppercase">
                     Demo data
                   </span>
                 )}
@@ -278,12 +278,12 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
 
                         {/* Plain meaning description & Explain on tap */}
                         {takeaway.plain_meaning && (
-                          <div className="pl-3.5 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
+                          <div className="pl-3.5 flex flex-wrap items-center gap-1.5 text-[13px] text-text-muted">
                             <span>{takeaway.plain_meaning}</span>
                             <button
                               type="button"
                               onClick={() => setActiveExplainId(isExpanded ? null : `takeaway-${idx}`)}
-                              className="text-[10px] text-primary hover:underline font-medium inline-flex items-center space-x-0.5"
+                              className="text-[13px] text-primary hover:underline font-medium inline-flex items-center space-x-0.5"
                             >
                               <HelpCircle className="w-2.5 h-2.5" />
                               <span>{isExpanded ? 'Hide explanation' : 'Explain term'}</span>
@@ -293,8 +293,8 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
 
                         {/* On-Tap Explain Popover */}
                         {isExpanded && takeaway.plain_meaning && (
-                          <div className="ml-3.5 p-2 rounded bg-surface-raised border border-border text-[11px] text-text space-y-1">
-                            <div className="font-semibold text-primary text-[11px]">
+                          <div className="ml-3.5 p-2 rounded bg-surface-raised border border-border text-[13px] text-text space-y-1">
+                            <div className="font-semibold text-primary text-[13px]">
                               {takeaway.metric_id ? takeaway.metric_id.replace('_', ' ').toUpperCase() : 'Financial Term'}
                             </div>
                             <p className="text-text-muted leading-relaxed">{takeaway.plain_meaning}</p>
@@ -302,7 +302,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onAskQuestion(`What does ${takeaway.metric_id || 'this parameter'} mean in finance?`)}
-                                className="text-[10px] text-primary hover:underline flex items-center space-x-1 mt-1 font-medium"
+                                className="text-[13px] text-primary hover:underline flex items-center space-x-1 mt-1 font-medium"
                               >
                                 <MessageSquare className="w-2.5 h-2.5" />
                                 <span>Ask chatbot about this measure &rarr;</span>
@@ -318,7 +318,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                 {/* 3. Want to understand more? Suggested Questions */}
                 {suggestedQuestions.length > 0 && (
                   <div className="pt-2 border-t border-border/70 flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold text-text flex items-center space-x-1">
+                    <span className="text-[13px] font-semibold text-text flex items-center space-x-1">
                       <HelpCircle className="w-3 h-3 text-text-muted" />
                       <span>Want to understand more?</span>
                     </span>
@@ -328,7 +328,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                           key={qIdx}
                           type="button"
                           onClick={() => onAskQuestion?.(q)}
-                          className="px-2 py-1 rounded-full bg-surface-raised border border-border text-[11px] text-primary font-medium hover:border-primary hover:bg-primary-soft transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded-full bg-surface-raised border border-border text-[13px] text-primary font-medium hover:border-primary hover:bg-primary-soft transition-colors cursor-pointer"
                         >
                           {q}
                         </button>
@@ -344,7 +344,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-semibold text-text">In-Depth Parameter Analysis</div>
-                  <span className="text-[10px] text-text-subtle font-mono">Detailed Analytical View</span>
+                  <span className="text-[13px] text-text-subtle font-mono">Detailed Analytical View</span>
                 </div>
 
                 {/* Render sections directly without repeating in a separate boxed list */}
@@ -369,11 +369,11 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
             {/* Data Gaps (filtered of banking exemptions) */}
             {visibleDataGaps.length > 0 && (
               <div data-testid="data-gaps-box" className="p-3 rounded bg-surface-raised border border-border text-xs text-text-subtle space-y-1">
-                <div className="font-semibold text-text text-[11px] flex items-center space-x-1">
+                <div className="font-semibold text-text text-[13px] flex items-center space-x-1">
                   <Info className="w-3 h-3 text-text-muted" />
                   <span>Not available or not applicable</span>
                 </div>
-                <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+                <ul className="list-disc list-inside space-y-0.5 text-[13px]">
                   {visibleDataGaps.map((gap, idx) => (
                     <li key={idx}>{gap}</li>
                   ))}
@@ -388,7 +388,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                   <FileText className="w-3.5 h-3.5 text-text-muted" />
                   <span>Data sources:</span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]" data-testid="data-sources">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[13px]" data-testid="data-sources">
                   {instruments.map((inst) => {
                     const sources = new Set<string>();
                     let latestAsOf: string | null = null;
@@ -408,10 +408,10 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                         <div className="font-semibold text-text truncate">
                           {inst.name} <span className="font-mono text-text-subtle">({inst.symbol})</span>
                         </div>
-                        <div className="text-[10px] text-text-muted">
+                        <div className="text-[13px] text-text-muted">
                           {sources.size > 0 ? Array.from(sources).join(' · ') : 'No source recorded'}
                         </div>
-                        <div className="text-[10px] text-text-subtle">As of {latestAsOf ?? 'not recorded'}</div>
+                        <div className="text-[13px] text-text-subtle">As of {latestAsOf ?? 'not recorded'}</div>
                       </div>
                     );
                   })}
@@ -431,12 +431,12 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
       </div>
 
       {/* Mandatory Statutory Footer Notices */}
-      <div className="px-5 py-3 border-t border-border bg-surface-raised flex flex-col space-y-1 text-[11px] text-text-subtle">
+      <div className="px-5 py-3 border-t border-border bg-surface-raised flex flex-col space-y-1 text-[13px] text-text-subtle">
         <div className="flex items-center space-x-1.5 text-text-muted font-medium">
           <ShieldAlert className="w-3.5 h-3.5 text-warning" />
           <span>{summaryData?.ai_notice || 'Educational information from standardized parameters, non-advisory.'}</span>
         </div>
-        <div className="font-mono text-[10px]">
+        <div className="font-mono text-[13px]">
           {summaryData?.disclaimer ||
             'Educational information, not investment advice. Not a SEBI-registered adviser or research analyst. Data may be delayed or incomplete.'}
         </div>

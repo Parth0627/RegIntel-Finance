@@ -104,7 +104,7 @@ export const ValueMarker: React.FC<ValueMarkerProps> = ({ valueId, valueRef, onH
     return (
       <span
         data-testid={`marker-${valueId}`}
-        className="px-1.5 rounded bg-surface-raised border border-border text-[9px] font-mono text-text-subtle"
+        className="px-1.5 rounded bg-surface-raised border border-border text-[13px] font-mono text-text-subtle"
         title="Source details are not available for this marker."
       >
         [{valueId}]
@@ -130,7 +130,7 @@ export const ValueMarker: React.FC<ValueMarkerProps> = ({ valueId, valueRef, onH
         onBlur={() => onHoverValueId?.(null)}
         onMouseEnter={() => onHoverValueId?.(hoverTarget)}
         onMouseLeave={() => onHoverValueId?.(null)}
-        className="px-1.5 rounded bg-surface-raised border border-border text-[9px] font-mono text-primary font-semibold hover:border-primary hover:bg-primary-soft cursor-pointer transition-colors"
+        className="px-1.5 rounded bg-surface-raised border border-border text-[13px] font-mono text-primary font-semibold hover:border-primary hover:bg-primary-soft cursor-pointer transition-colors"
       >
         [{valueId}]
       </button>
@@ -142,7 +142,7 @@ export const ValueMarker: React.FC<ValueMarkerProps> = ({ valueId, valueRef, onH
           aria-label={`${valueRef.metric_name} for ${valueRef.company}`}
           data-testid="value-popover"
           data-value-id={valueId}
-          className="absolute z-50 left-0 top-full mt-1 w-72 rounded border border-border bg-surface shadow-md p-3 text-[11px] text-text space-y-1.5 text-left normal-case font-sans"
+          className="absolute z-50 left-0 top-full mt-1 w-72 rounded border border-border bg-surface shadow-md p-3 text-[13px] text-text space-y-1.5 text-left normal-case font-sans"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="font-semibold text-text" data-testid="popover-metric">
@@ -180,7 +180,7 @@ export const ValueMarker: React.FC<ValueMarkerProps> = ({ valueId, valueRef, onH
           <div className="flex items-center gap-2 pt-1">
             <span
               data-testid="popover-provenance"
-              className="px-1.5 py-0.5 rounded border border-border bg-surface-raised font-mono text-[10px]"
+              className="px-1.5 py-0.5 rounded border border-border bg-surface-raised font-mono text-[13px]"
             >
               {prov.label}
             </span>

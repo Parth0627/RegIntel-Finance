@@ -26,11 +26,11 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ orders }) => {
       <div className="px-5 py-3 border-b border-border bg-surface-raised flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <h3 className="text-sm font-semibold text-text">Order Execution Audit Log</h3>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface border border-border text-text-muted">
+          <span className="text-[13px] font-mono px-2 py-0.5 rounded bg-surface border border-border text-text-muted">
             {orders.length} {orders.length === 1 ? 'order' : 'orders'}
           </span>
         </div>
-        <div className="text-[11px] text-text-subtle">
+        <div className="text-[13px] text-text-subtle">
           Append-Only Transaction Records (M4.1 Invariants)
         </div>
       </div>
@@ -38,7 +38,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ orders }) => {
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-border bg-surface text-text-muted text-[11px]">
+            <tr className="border-b border-border bg-surface text-text-muted text-[13px]">
               <th scope="col" className="px-5 py-2.5 font-medium">Order / Time</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Security</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Action</th>
@@ -57,10 +57,10 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ orders }) => {
               return (
                 <tr key={o.order_id} className="hover:bg-surface-raised transition-colors">
                   <td className="px-5 py-3 font-sans">
-                    <span className="font-mono text-[11px] text-text font-medium block">
+                    <span className="font-mono text-[13px] text-text font-medium block">
                       {o.order_id.slice(0, 8)}...
                     </span>
-                    <span className="text-[10px] text-text-subtle block">
+                    <span className="text-[13px] text-text-subtle block">
                       {new Date(o.created_at).toLocaleTimeString('en-IN', {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -71,7 +71,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ orders }) => {
                   <td className="px-4 py-3 font-sans font-semibold text-text">{o.symbol}</td>
                   <td className="px-4 py-3 font-sans">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide ${
+                      className={`px-2 py-0.5 rounded text-[13px] font-semibold tracking-wide ${
                         isBuy
                           ? 'bg-primary-soft text-primary'
                           : 'bg-surface-raised border border-border text-text'
@@ -90,18 +90,18 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({ orders }) => {
                   <td className="px-4 py-3 text-text-muted">{o.quote_date}</td>
                   <td className="px-5 py-3 font-sans">
                     {isFilled ? (
-                      <span className="inline-flex items-center space-x-1 text-success font-medium text-[11px]">
+                      <span className="inline-flex items-center space-x-1 text-success font-medium text-[13px]">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         <span>FILLED</span>
                       </span>
                     ) : (
                       <div className="space-y-0.5">
-                        <span className="inline-flex items-center space-x-1 text-danger font-medium text-[11px]">
+                        <span className="inline-flex items-center space-x-1 text-danger font-medium text-[13px]">
                           <AlertCircle className="w-3.5 h-3.5" />
                           <span>REJECTED</span>
                         </span>
                         {o.reject_reason && (
-                          <p className="text-[10px] text-danger/90 font-mono truncate max-w-xs" title={o.reject_reason}>
+                          <p className="text-[13px] text-danger/90 font-mono truncate max-w-xs" title={o.reject_reason}>
                             {o.reject_reason}
                           </p>
                         )}

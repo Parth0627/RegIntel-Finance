@@ -74,6 +74,12 @@ const config: Config = {
       maxWidth: {
         content: 'var(--content-max-width)',
       },
+      // Type scale (UI-2c): body 16, labels 14, nothing under 13 except chart ticks
+      fontSize: {
+        xs: ['13px', '18px'],
+        sm: ['14px', '20px'],
+        base: ['16px', '24px'],
+      },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },

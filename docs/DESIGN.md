@@ -95,7 +95,9 @@ Light series 1 and dark series 3 were adjusted from the spec to reach 3:1 agains
 - Card padding 24 px (`p-card`)
 - Gaps between cards 16 px and 24 px (`gap-card-gap`, `gap-card-gap-lg`)
 - Content max width 1440 px (`max-w-content`)
-- Side padding 32 px, 24 px at 1024 px and below (`px-gutter`)
+- Side padding 24 px, 16 px at 1024 px and below (`px-gutter`)
+- One page container for the top bar and every page, customer and admin: `w-full max-w-content mx-auto px-gutter`.
+  The top bar and the page content therefore share their left and right edges.
 
 **Shadows:**
 - `shadow-xs`, `shadow-sm`, `shadow` and `shadow-md` render nothing, so cards are flat.
@@ -103,19 +105,31 @@ Light series 1 and dark series 3 were adjusted from the spec to reach 3:1 agains
 
 **Type:** Inter, bundled through `@fontsource/inter` (400, 500, 600) with no external font
 request.
-- Page title 32 px / 500
-- Card title 20 px / 500
-- KPI 32–36 px / 600
-- Body 15 px
-- Label 13–14 px
-- Micro 12 px
+- Tailwind sizes: `text-xs` 13 px, `text-sm` 14 px, `text-base` 16 px.
+- Page title 24 px / 600 (the home hero 40 px)
+- Card title 16–20 px / 600
+- KPI 32 px / 600, marked `data-kpi`
+- Body 13–14 px; nothing visible under 13 px (chart ticks on canvas excepted)
+- Navigation 14 px, at most body + 1 px
 
 **Focus and motion:**
 - One global `:focus-visible` ring: 2 px `--focus-ring` with a 2 px offset.
 - Reduced motion is respected.
 
+**Top bar (max 72 px):** logo pill 48 px, navigation capsule 48 px with 40 px items, icon buttons
+and Sign in 40 px. Full labels from 1360 px, short labels from 1100 px, a scrolling capsule with
+arrows when the items overflow, a menu button below 768 px. The demo notice shows its text from
+1500 px and an icon with a tooltip below that.
+
+**Page proportions:** each main page marks its primary card with `data-primary-card`; it is at
+least 560 px high and fills the viewport where the page allows. Cards in one row share a height.
+
 **Graph nodes:**
-- Rounded 16 px cards on the surface colour.
+- Cards 320 × 96 graph units (`NODE_CARD_WIDTH`, `NODE_CARD_HEIGHT` in `graphStyle.ts`), name 16,
+  type and role 13; edge labels 13 px. Text is clipped to the card.
+- Parallel edges between the same two nodes are merged into one edge with a combined label
+  (for example "Promoter / CEO of"); the evidence ids of both are kept.
+- Rounded cards on the surface colour.
 - The primary entity has an accent border, drawn thicker.
 - Borders by type: companies olive, people grey, investors blue, lenders amber, auditors cream.
 - Each node shows a plain type label (no emoji), so colour is never the only cue.
@@ -125,6 +139,7 @@ request.
 | Test | What it checks |
 |---|---|
 | `backend/tests/unit/test_token_contrast.py` | Reads `index.css` and checks every text pair at 4.5:1 and graphic pairs (focus ring, chart series) at 3:1, in both themes. 82 checks. |
+| `frontend/e2e/proportions.spec.ts` | Six main pages, dark and light, 1440 × 900 at scale 1: top bar ≤ 72 px, top bar edges = content edges (±1 px), no text under 13 px, nav font ≤ body + 1, KPI ≥ 32 px, no horizontal scroll, primary card ≥ 560 px. `npm run verify` runs the build and then these checks. |
 | `backend/tests/unit/test_raw_color_lint.py` | No raw hex colours outside `tokens.ts`, `echartsTheme.ts` and `DesignSystem.tsx` |
 
 `/design-system` shows the contrast table, swatches, chart palette, type scale, shapes and

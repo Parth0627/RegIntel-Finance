@@ -138,7 +138,7 @@ export const GlossaryAdminPage: React.FC = () => {
   const approvedCount = terms.filter((t) => t.status === 'APPROVED').length;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="w-full max-w-content mx-auto px-gutter py-4 space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-4">
         <div>
@@ -248,7 +248,7 @@ export const GlossaryAdminPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-xs text-text">{t.canonical_term}</span>
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded font-mono uppercase tracking-wider ${
+                      className={`text-[13px] px-2 py-0.5 rounded font-mono uppercase tracking-wider ${
                         t.status === 'APPROVED'
                           ? 'bg-success/15 text-success'
                           : 'bg-warning/15 text-warning font-semibold'
@@ -257,12 +257,12 @@ export const GlossaryAdminPage: React.FC = () => {
                       {t.status}
                     </span>
                   </div>
-                  <div className="flex items-center space-x-2 mt-1 text-[11px] text-text-muted">
+                  <div className="flex items-center space-x-2 mt-1 text-[13px] text-text-muted">
                     <span className="capitalize">{t.category}</span>
                     <span>•</span>
                     <span className="capitalize">{t.difficulty}</span>
                     <span>•</span>
-                    <span className="font-mono text-[10px]">{t.term_id}</span>
+                    <span className="font-mono text-[13px]">{t.term_id}</span>
                   </div>
                 </div>
               ))
@@ -377,7 +377,7 @@ export const GlossaryAdminPage: React.FC = () => {
                   <div className="p-2.5 bg-bg border border-border rounded space-y-1">
                     {selectedTerm.source_refs && selectedTerm.source_refs.length > 0 ? (
                       selectedTerm.source_refs.map((ref, idx) => (
-                        <div key={idx} className="text-[11px] text-text-muted flex items-start space-x-1">
+                        <div key={idx} className="text-[13px] text-text-muted flex items-start space-x-1">
                           <span className="font-mono text-primary">•</span>
                           <span>
                             {ref.citation} {ref.document_title ? `(${ref.document_title})` : ''}
@@ -401,18 +401,18 @@ export const GlossaryAdminPage: React.FC = () => {
                       selectedTerm.audit_log.map((entry, idx) => (
                         <div
                           key={idx}
-                          className="p-2 bg-bg border border-border rounded text-[11px] flex items-center justify-between"
+                          className="p-2 bg-bg border border-border rounded text-[13px] flex items-center justify-between"
                         >
                           <div>
                             <span className="font-semibold font-mono text-text">{entry.action}</span>
                             <span className="text-text-muted ml-2">by {entry.reviewed_by || 'system_curator'}</span>
-                            {entry.note && <p className="text-text-muted italic text-[10px] mt-0.5">{entry.note}</p>}
+                            {entry.note && <p className="text-text-muted italic text-[13px] mt-0.5">{entry.note}</p>}
                           </div>
-                          <span className="text-[10px] text-text-muted font-mono">{entry.timestamp}</span>
+                          <span className="text-[13px] text-text-muted font-mono">{entry.timestamp}</span>
                         </div>
                       ))
                     ) : (
-                      <div className="text-text-muted italic text-[11px]">No audit entries recorded yet.</div>
+                      <div className="text-text-muted italic text-[13px]">No audit entries recorded yet.</div>
                     )}
                   </div>
                 </div>

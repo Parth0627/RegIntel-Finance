@@ -35,7 +35,7 @@ export const AdminHealthPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="p-8 max-w-5xl mx-auto w-full space-y-6">
+    <div className="w-full max-w-content mx-auto px-gutter py-4 space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-text">System Infrastructure Status</h1>
@@ -89,11 +89,11 @@ export const AdminHealthPage: React.FC = () => {
               <Database className="w-4 h-4 text-text-muted" />
               <div>
                 <div className="text-xs font-medium text-text">PostgreSQL</div>
-                <div className="text-[10px] text-text-muted font-mono">pgvector</div>
+                <div className="text-[13px] text-text-muted font-mono">pgvector</div>
               </div>
             </div>
             <span
-              className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
+              className={`text-[13px] font-mono uppercase px-1.5 py-0.5 rounded ${
                 healthEnvelope?.data?.services.database === 'up'
                   ? 'bg-success-soft text-success'
                   : 'bg-danger-soft text-danger'
@@ -109,11 +109,11 @@ export const AdminHealthPage: React.FC = () => {
               <Server className="w-4 h-4 text-text-muted" />
               <div>
                 <div className="text-xs font-medium text-text">Redis</div>
-                <div className="text-[10px] text-text-muted font-mono">Celery Broker</div>
+                <div className="text-[13px] text-text-muted font-mono">Celery Broker</div>
               </div>
             </div>
             <span
-              className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
+              className={`text-[13px] font-mono uppercase px-1.5 py-0.5 rounded ${
                 healthEnvelope?.data?.services.redis === 'up'
                   ? 'bg-success-soft text-success'
                   : 'bg-danger-soft text-danger'
@@ -129,11 +129,11 @@ export const AdminHealthPage: React.FC = () => {
               <Layers className="w-4 h-4 text-text-muted" />
               <div>
                 <div className="text-xs font-medium text-text">Neo4j</div>
-                <div className="text-[10px] text-text-muted font-mono">Knowledge Graph</div>
+                <div className="text-[13px] text-text-muted font-mono">Knowledge Graph</div>
               </div>
             </div>
             <span
-              className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
+              className={`text-[13px] font-mono uppercase px-1.5 py-0.5 rounded ${
                 healthEnvelope?.data?.services.neo4j === 'up'
                   ? 'bg-success-soft text-success'
                   : 'bg-danger-soft text-danger'
@@ -153,21 +153,21 @@ export const AdminHealthPage: React.FC = () => {
           </span>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div>
-              <span className="text-[10px] text-text-muted block">Schema Version</span>
+              <span className="text-[13px] text-text-muted block">Schema Version</span>
               <span className="font-mono font-medium text-text">{healthEnvelope.schema_version}</span>
             </div>
             <div>
-              <span className="text-[10px] text-text-muted block">Corpus Version</span>
+              <span className="text-[13px] text-text-muted block">Corpus Version</span>
               <span className="font-mono font-medium text-text">{healthEnvelope.corpus_version}</span>
             </div>
             <div>
-              <span className="text-[10px] text-text-muted block">Request ID</span>
+              <span className="text-[13px] text-text-muted block">Request ID</span>
               <span className="font-mono font-medium text-text truncate block" title={healthEnvelope.request_id}>
                 {healthEnvelope.request_id}
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-text-muted block">As Of (UTC)</span>
+              <span className="text-[13px] text-text-muted block">As Of (UTC)</span>
               <span className="font-mono font-medium text-text">
                 {new Date(healthEnvelope.as_of).toLocaleTimeString()}
               </span>
@@ -178,7 +178,7 @@ export const AdminHealthPage: React.FC = () => {
             <div className="mt-4 p-3 rounded bg-warning-soft border border-warning/30 text-text text-xs space-y-1">
               <span className="font-semibold text-warning block">Warnings</span>
               {healthEnvelope.warnings.map((w: any, idx: number) => (
-                <div key={idx} className="font-mono text-[11px] text-text-muted">
+                <div key={idx} className="font-mono text-[13px] text-text-muted">
                   [{typeof w === 'string' ? 'WARN' : w.code}]: {typeof w === 'string' ? w : w.message}
                 </div>
               ))}

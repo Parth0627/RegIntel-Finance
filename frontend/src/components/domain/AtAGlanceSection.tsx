@@ -426,14 +426,15 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
   return (
     <section
       data-testid="at-a-glance-section"
-      className="space-y-4 pt-2"
+      data-primary-card
+      className="space-y-4 pt-2 min-h-[560px]"
       aria-label="At a glance visual comparison cards"
     >
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base font-bold text-text flex items-center space-x-2">
             <span>At a Glance</span>
-            <span className="text-[11px] font-normal text-text-subtle px-2 py-0.5 rounded bg-surface border border-border">
+            <span className="text-[13px] font-normal text-text-subtle px-2 py-0.5 rounded bg-surface border border-border">
               Visual Quick Read
             </span>
           </h2>
@@ -455,7 +456,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-sm font-semibold text-text">How big is it?</h3>
-              <p className="text-[11px] text-text-subtle">Total Market Capitalization (Crore)</p>
+              <p className="text-[13px] text-text-subtle">Total Market Capitalization (Crore)</p>
             </div>
             <div className="flex items-center space-x-1.5">
               <button
@@ -476,7 +477,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                  <tr className="border-b border-border text-[13px] text-text-subtle">
                     <th className="py-1">Company</th>
                     <th className="py-1 text-right">Market Cap (₹ Cr)</th>
                   </tr>
@@ -510,7 +511,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                       <div className="flex items-center space-x-1.5">
                         <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
                         <span className="font-semibold text-text">{item.symbol}</span>
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-surface-raised border border-border text-text-subtle font-mono">
+                        <span className="text-[13px] px-1.5 py-0.2 rounded bg-surface-raised border border-border text-text-subtle font-mono">
                           {sizeLabel}
                         </span>
                       </div>
@@ -529,7 +530,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{mcapData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is market capitalization?')}
@@ -551,7 +552,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-sm font-semibold text-text">How has the price moved?</h3>
-              <p className="text-[11px] text-text-subtle">
+              <p className="text-[13px] text-text-subtle">
                 Adjusted closing price performance ({selectedRange})
               </p>
             </div>
@@ -560,7 +561,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                 <button
                   key={r}
                   onClick={() => onRangeChange(r)}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors ${
+                  className={`px-1.5 py-0.5 rounded text-[13px] font-mono transition-colors ${
                     selectedRange === r ? 'bg-primary text-primary-contrast' : 'text-text-muted hover:text-text'
                   }`}
                 >
@@ -583,7 +584,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                  <tr className="border-b border-border text-[13px] text-text-subtle">
                     <th className="py-1">Company</th>
                     <th className="py-1 text-right">{selectedRange} Move</th>
                     <th className="py-1 text-right">Latest Price</th>
@@ -620,7 +621,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] text-text-subtle font-mono text-right" data-testid="price-adjustment-note">
+              <p className="text-[13px] text-text-subtle font-mono text-right" data-testid="price-adjustment-note">
                 {pricesData?.adjusted === false
                   ? '* Some prices are from Angel One and not adjusted for splits or bonus issues'
                   : '* Prices adjusted for corporate actions & splits'}
@@ -629,7 +630,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{priceMoveData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('How are stock returns calculated?')}
@@ -653,7 +654,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               <h3 className="text-sm font-semibold text-text">
                 What do you pay for each ₹1 of yearly profit?
               </h3>
-              <p className="text-[11px] text-text-subtle">Price-to-Earnings Ratio (P/E)</p>
+              <p className="text-[13px] text-text-subtle">Price-to-Earnings Ratio (P/E)</p>
             </div>
             <button
               onClick={() => toggleTableView('pe-ratio')}
@@ -672,7 +673,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                  <tr className="border-b border-border text-[13px] text-text-subtle">
                     <th className="py-1">Company</th>
                     <th className="py-1 text-right">P/E Ratio</th>
                     <th className="py-1 text-right">Cost per ₹1 Profit</th>
@@ -711,14 +712,14 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                           className="w-3.5 h-3.5 rounded-full border-2 border-surface shadow-xs transition-transform hover:scale-125"
                           style={{ backgroundColor: item.color }}
                         />
-                        <span className="text-[10px] font-mono font-semibold text-text mt-0.5 whitespace-nowrap">
+                        <span className="text-[13px] font-mono font-semibold text-text mt-0.5 whitespace-nowrap">
                           {item.symbol} (₹{formatDecimal(item.value, 1)})
                         </span>
                       </div>
                     );
                   })}
                 </div>
-                <div className="flex justify-between text-[10px] text-text-subtle px-1 font-mono">
+                <div className="flex justify-between text-[13px] text-text-subtle px-1 font-mono">
                   <span>Lower price per ₹1 profit ←</span>
                   <span>→ Higher price per ₹1 profit</span>
                 </div>
@@ -726,7 +727,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
 
               {/* Loss-making note if any */}
               {peData.lossMaking.length > 0 && (
-                <div className="p-2 rounded bg-surface-raised border border-border text-[11px] text-text-muted">
+                <div className="p-2 rounded bg-surface-raised border border-border text-[13px] text-text-muted">
                   <strong>Loss notice:</strong> {peData.lossMaking.map((l) => l.name).join(', ')} reported negative earnings (net loss), so P/E is not meaningful.
                 </div>
               )}
@@ -734,7 +735,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{peData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What does P/E mean?')}
@@ -758,7 +759,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               <h3 className="text-sm font-semibold text-text">
                 How much profit does it keep from sales?
               </h3>
-              <p className="text-[11px] text-text-subtle">Net Profit Margin (₹ kept of every ₹100 revenue)</p>
+              <p className="text-[13px] text-text-subtle">Net Profit Margin (₹ kept of every ₹100 revenue)</p>
             </div>
             <button
               onClick={() => toggleTableView('net-margin')}
@@ -777,7 +778,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                  <tr className="border-b border-border text-[13px] text-text-subtle">
                     <th className="py-1">Company</th>
                     <th className="py-1 text-right">Net Margin (%)</th>
                     <th className="py-1 text-right">Kept per ₹100 Sales</th>
@@ -824,7 +825,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{marginData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('Why do profit margins matter?')}
@@ -846,7 +847,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-sm font-semibold text-text">How much debt?</h3>
-              <p className="text-[11px] text-text-subtle">
+              <p className="text-[13px] text-text-subtle">
                 {debtData.isLender ? 'Institutional Banking Measure' : 'Total Debt-to-Equity Ratio'}
               </p>
             </div>
@@ -879,7 +880,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                  <tr className="border-b border-border text-[13px] text-text-subtle">
                     <th className="py-1">Company</th>
                     <th className="py-1 text-right">Debt-to-Equity</th>
                   </tr>
@@ -922,7 +923,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{debtData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is debt to equity ratio?')}
@@ -944,7 +945,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-sm font-semibold text-text">Who owns it?</h3>
-              <p className="text-[11px] text-text-subtle">Shareholding Pattern (Latest Public Filing)</p>
+              <p className="text-[13px] text-text-subtle">Shareholding Pattern (Latest Public Filing)</p>
             </div>
             <button
               onClick={() => toggleTableView('ownership')}
@@ -963,7 +964,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                  <tr className="border-b border-border text-[13px] text-text-subtle">
                     <th className="py-1">Company</th>
                     <th className="py-1 text-right">Promoter</th>
                     <th className="py-1 text-right">FII</th>
@@ -993,7 +994,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                       <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
                       <span className="font-semibold text-text">{item.symbol}</span>
                     </div>
-                    <span className="text-[11px] text-text-muted font-mono">
+                    <span className="text-[13px] text-text-muted font-mono">
                       Promoter: {item.promoter !== null ? `${formatDecimal(item.promoter, 1)}%` : '—'} | FII:{' '}
                       {item.fii !== null ? `${formatDecimal(item.fii, 1)}%` : '—'}
                     </span>
@@ -1023,7 +1024,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                   </div>
                 </div>
               ))}
-              <div className="flex items-center justify-between text-[10px] text-text-subtle pt-1 font-mono">
+              <div className="flex items-center justify-between text-[13px] text-text-subtle pt-1 font-mono">
                 <span className="flex items-center space-x-1">
                   <span className="w-2 h-2 rounded-xs bg-primary inline-block" />
                   <span>Promoter</span>
@@ -1049,7 +1050,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{ownershipData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('Who are promoters and FIIs?')}
@@ -1071,7 +1072,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-sm font-semibold text-text">How bumpy has the price been?</h3>
-              <p className="text-[11px] text-text-subtle">Annualized Volatility &amp; 52-Week Range Position</p>
+              <p className="text-[13px] text-text-subtle">Annualized Volatility &amp; 52-Week Range Position</p>
             </div>
             <button
               onClick={() => toggleTableView('volatility')}
@@ -1088,7 +1089,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                  <tr className="border-b border-border text-[13px] text-text-subtle">
                     <th className="py-1">Company</th>
                     <th className="py-1 text-right">Volatility (1Y)</th>
                     <th className="py-1 text-right">Beta to Nifty</th>
@@ -1135,7 +1136,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
                       />
                     )}
                   </div>
-                  <div className="flex justify-between text-[9px] text-text-subtle font-mono">
+                  <div className="flex justify-between text-[13px] text-text-subtle font-mono">
                     <span>52W Low</span>
                     <span>52W High</span>
                   </div>
@@ -1145,7 +1146,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{volatilityData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is stock volatility and beta?')}
@@ -1167,7 +1168,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-sm font-semibold text-text">Does it pay dividends?</h3>
-              <p className="text-[11px] text-text-subtle">Annual Dividend Yield (%)</p>
+              <p className="text-[13px] text-text-subtle">Annual Dividend Yield (%)</p>
             </div>
             <button
               onClick={() => toggleTableView('dividends')}
@@ -1186,7 +1187,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
             <div className="overflow-x-auto text-xs font-mono py-1">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-subtle">
+                  <tr className="border-b border-border text-[13px] text-text-subtle">
                     <th className="py-1">Company</th>
                     <th className="py-1 text-right">Dividend Yield</th>
                   </tr>
@@ -1233,7 +1234,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           )}
 
           {/* Reading line & Action Footer */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
             <span className="leading-relaxed pr-2">{dividendData.readingLine}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is dividend yield?')}

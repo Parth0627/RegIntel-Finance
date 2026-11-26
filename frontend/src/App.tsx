@@ -149,7 +149,7 @@ const RouterApp: React.FC = () => {
         ) : currentPath.startsWith('/terms') ? (
           <TermsPage onNavigate={navigate} />
         ) : currentPath.startsWith('/intelligence') ? (
-          <CompanyPage />
+          <CompanyPage routeKey={currentPath} />
         ) : currentPath.startsWith('/design-system') ? (
           <DesignSystemPage />
         ) : (

@@ -107,12 +107,12 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
               <BookOpen className="w-4 h-4 text-primary" />
               <span>Decision Journal & Point-in-Time Snapshots</span>
             </h3>
-            <p className="text-[11px] text-text-muted mt-0.5">
+            <p className="text-[13px] text-text-muted mt-0.5">
               Immutable records of your reasons, thesis, and visible market context at the moment each order was executed.
             </p>
           </div>
           <div className="flex items-center space-x-2">
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-primary-soft text-primary border border-primary/20">
+            <span className="px-2.5 py-1 rounded-full text-[13px] font-medium bg-primary-soft text-primary border border-primary/20">
               {totalDecisions} {totalDecisions === 1 ? 'Decision' : 'Decisions'} Captured
             </span>
           </div>
@@ -121,7 +121,7 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
         {/* Reason Frequency Chips */}
         {Object.keys(reasonFrequency).length > 0 && (
           <div className="pt-1">
-            <span className="text-[11px] font-medium text-text-muted block mb-2">
+            <span className="text-[13px] font-medium text-text-muted block mb-2">
               Most frequently cited reasons in this portfolio:
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -130,10 +130,10 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
                 .map(([reasonKey, count]) => (
                   <span
                     key={reasonKey}
-                    className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-surface-raised border border-border text-[11px] text-text"
+                    className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-surface-raised border border-border text-[13px] text-text"
                   >
                     <span>{REASON_LABELS[reasonKey] || reasonKey}</span>
-                    <span className="text-[10px] text-text-subtle font-mono font-semibold bg-surface px-1.5 py-0.2 rounded-full">
+                    <span className="text-[13px] text-text-subtle font-mono font-semibold bg-surface px-1.5 py-0.2 rounded-full">
                       {count}
                     </span>
                   </span>
@@ -148,7 +148,7 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
         <div className="p-8 text-center bg-surface border border-dashed border-border rounded-lg space-y-3">
           <BookOpen className="w-8 h-8 text-text-subtle mx-auto" />
           <h4 className="text-xs font-semibold text-text">No Decisions Recorded Yet</h4>
-          <p className="text-[11px] text-text-muted max-w-md mx-auto">
+          <p className="text-[13px] text-text-muted max-w-md mx-auto">
             When placing virtual orders in the Order Ticket, you can optionally capture why you made the decision,
             your expected holding horizon, and a private reflection note.
           </p>
@@ -179,7 +179,7 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-border">
                   <div className="flex items-center space-x-2">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
+                      className={`px-2 py-0.5 rounded text-[13px] font-semibold uppercase ${
                         isBuy
                           ? 'bg-success-soft text-success border border-success/20'
                           : 'bg-primary-soft text-primary border border-primary/20'
@@ -193,12 +193,12 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex items-center space-x-3 text-[11px] text-text-subtle">
+                  <div className="flex items-center space-x-3 text-[13px] text-text-subtle">
                     <span className="flex items-center space-x-1">
                       <Calendar className="w-3.5 h-3.5" />
                       <span>{decision.as_of_date}</span>
                     </span>
-                    <span className="text-[10px] font-mono text-text-subtle">
+                    <span className="text-[13px] font-mono text-text-subtle">
                       Snapshot: {decision.snapshot_id.slice(0, 8)}...
                     </span>
                   </div>
@@ -211,19 +211,19 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
                       decision.reasons.map((r) => (
                         <span
                           key={r}
-                          className="px-2.5 py-0.5 rounded-full bg-primary-soft text-primary font-medium text-[11px] border border-primary/20"
+                          className="px-2.5 py-0.5 rounded-full bg-primary-soft text-primary font-medium text-[13px] border border-primary/20"
                         >
                           {REASON_LABELS[r] || r}
                         </span>
                       ))
                     ) : (
-                      <span className="text-text-subtle italic text-[11px]">
+                      <span className="text-text-subtle italic text-[13px]">
                         No specific reason tags selected
                       </span>
                     )}
 
                     {horizonLabel && (
-                      <span className="px-2 py-0.5 rounded-full bg-surface-raised border border-border text-text font-medium text-[10px] flex items-center space-x-1">
+                      <span className="px-2 py-0.5 rounded-full bg-surface-raised border border-border text-text font-medium text-[13px] flex items-center space-x-1">
                         <Clock className="w-3 h-3 text-text-subtle" />
                         <span>Planned horizon: {horizonLabel}</span>
                       </span>
@@ -232,7 +232,7 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
                 </div>
 
                 {/* Allocation Shift & Visible Metrics Snapshot */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-[11px]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-[13px]">
                   {/* Allocation Impact */}
                   <div className="p-2.5 rounded bg-surface-raised border border-border space-y-1.5">
                     <div className="flex items-center justify-between text-text-muted">
@@ -258,7 +258,7 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
                       <Activity className="w-3.5 h-3.5 text-text-subtle" />
                       <span>Context Knowable at Order Time:</span>
                     </span>
-                    <div className="grid grid-cols-3 gap-1 font-mono text-[10px]">
+                    <div className="grid grid-cols-3 gap-1 font-mono text-[13px]">
                       {preview.high_52w != null && preview.low_52w != null && (
                         <div>
                           <span className="text-text-subtle block">52W Range</span>
@@ -284,7 +284,7 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
                       )}
                     </div>
                     {Boolean(preview.fundamentals_note) && (
-                      <div className="text-[10px] text-text-subtle italic">
+                      <div className="text-[13px] text-text-subtle italic">
                         {String(preview.fundamentals_note)}
                       </div>
                     )}
@@ -294,11 +294,11 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
                 {/* Private Reflection Note */}
                 {decision.private_note && (
                   <div className="p-2.5 rounded bg-surface border border-border/70 space-y-1">
-                    <div className="flex items-center space-x-1 text-[10px] text-text-subtle font-medium">
+                    <div className="flex items-center space-x-1 text-[13px] text-text-subtle font-medium">
                       <Lock className="w-3 h-3 text-text-subtle" />
                       <span>Private Note (Not sent to AI unless opted in):</span>
                     </div>
-                    <p className="text-text text-[11px] italic bg-surface-raised/40 p-2 rounded">
+                    <p className="text-text text-[13px] italic bg-surface-raised/40 p-2 rounded">
                       "{decision.private_note}"
                     </p>
                   </div>

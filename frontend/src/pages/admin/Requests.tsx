@@ -30,7 +30,7 @@ export const AdminRequestsPage: React.FC<AdminRequestsPageProps> = ({ onNavigate
   }, [adminToken]);
 
   return (
-    <div className="p-8 max-w-6xl mx-auto w-full space-y-6">
+    <div className="w-full max-w-content mx-auto px-gutter py-4 space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-text">Customer Ingestion Requests</h1>
@@ -59,7 +59,7 @@ export const AdminRequestsPage: React.FC<AdminRequestsPageProps> = ({ onNavigate
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-border bg-surface text-text-muted text-[11px] uppercase font-semibold">
+              <tr className="border-b border-border bg-surface text-text-muted text-[13px] uppercase font-semibold">
                 <th className="px-4 py-3">Company</th>
                 <th className="px-4 py-3">CIN</th>
                 <th className="px-4 py-3">Requester</th>
@@ -89,7 +89,7 @@ export const AdminRequestsPage: React.FC<AdminRequestsPageProps> = ({ onNavigate
                     <td className="px-4 py-3 text-text-muted">{req.requested_by}</td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
+                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[13px] font-mono font-medium ${
                           req.status === 'FULFILLED'
                             ? 'bg-success-soft text-success'
                             : 'bg-warning-soft text-warning'
@@ -103,14 +103,14 @@ export const AdminRequestsPage: React.FC<AdminRequestsPageProps> = ({ onNavigate
                         <span>{req.status}</span>
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-text-muted font-mono text-[11px]">
+                    <td className="px-4 py-3 text-text-muted font-mono text-[13px]">
                       {new Date(req.created_at).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3 text-right">
                       {onNavigate && (
                         <button
                           onClick={() => onNavigate('/admin/ingest')}
-                          className="px-2 py-1 rounded bg-primary-soft text-primary hover:bg-primary hover:text-primary-contrast transition-colors text-[11px] font-medium inline-flex items-center space-x-1"
+                          className="px-2 py-1 rounded bg-primary-soft text-primary hover:bg-primary hover:text-primary-contrast transition-colors text-[13px] font-medium inline-flex items-center space-x-1"
                         >
                           <UploadCloud className="w-3 h-3" />
                           <span>Ingest</span>

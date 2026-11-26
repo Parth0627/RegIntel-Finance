@@ -37,6 +37,10 @@ export interface GraphNodePayload {
   svgImage?: string;
 }
 
+/** Node card size in graph units (UI-2c: larger cards, labels 13–16 px at zoom 1). */
+export const NODE_CARD_WIDTH = 320;
+export const NODE_CARD_HEIGHT = 96;
+
 export interface GraphEdgePayload {
   id: string;
   source: string;
@@ -45,6 +49,41 @@ export interface GraphEdgePayload {
   label?: string;
   evidence_ids?: string[];
   document_version_id?: string | null;
+  /** All relation types when parallel edges were merged into this one */
+  relation_types?: string[];
+}
+
+/**
+ * Merges parallel edges (same source and target) into one edge with a combined label, for
+ * example "Promoter of" + "CEO of" becomes "Promoter / CEO of". Evidence ids are kept together.
+ */
+export function mergeParallelEdges(edges: GraphEdgePayload[]): GraphEdgePayload[] {
+  const groups = new Map<string, GraphEdgePayload[]>();
+  for (const e of edges) {
+    const k = `${e.source}|${e.target}`;
+    const g = groups.get(k);
+    if (g) g.push(e);
+    else groups.set(k, [e]);
+  }
+  const out: GraphEdgePayload[] = [];
+  for (const g of groups.values()) {
+    if (g.length === 1) {
+      out.push(g[0]);
+      continue;
+    }
+    const labels = [...new Set(g.map((e) => e.label || toSentenceCase(e.relation_type)))];
+    const allOf = labels.every((l) => / of$/i.test(l));
+    const label = allOf
+      ? labels.map((l, i) => (i === labels.length - 1 ? l : l.replace(/ of$/i, ''))).join(' / ')
+      : labels.join(' / ');
+    out.push({
+      ...g[0],
+      label,
+      relation_types: g.map((e) => e.relation_type),
+      evidence_ids: [...new Set(g.flatMap((e) => e.evidence_ids || []))],
+    });
+  }
+  return out;
 }
 
 /**
@@ -54,7 +93,9 @@ export interface GraphEdgePayload {
 export function toSentenceCase(rel: string): string {
   if (!rel) return '';
   const cleaned = rel.replace(/_/g, ' ').toLowerCase();
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  const sentence = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  // Keep well-known role acronyms in capitals (CEO of, CFO of, KMP)
+  return sentence.replace(/\b(ceo|cfo|coo|cto|md|kmp|llp)\b/gi, (m) => m.toUpperCase());
 }
 
 /**
@@ -178,8 +219,8 @@ export function generateNodeCardSvg(
   isDark: boolean = true
 ): string {
   const g = isDark ? darkTokens.graph : lightTokens.graph;
-  const width = 290;
-  const height = 86;
+  const width = NODE_CARD_WIDTH;
+  const height = NODE_CARD_HEIGHT;
   const bgColor = isRoot ? g.cardBgRoot : g.cardBg;
   const textColor = g.cardText;
   const subtextColor = g.cardSubtext;
@@ -200,17 +241,20 @@ export function generateNodeCardSvg(
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-  // Truncate long title gracefully
-  const displayLabel = cleanLabel.length > 31 ? cleanLabel.substring(0, 29) + '...' : cleanLabel;
+  // Truncate long text on a word-safe character budget; the clip path is the final guard
+  const clip = (t: string, max: number) => (t.length > max ? t.substring(0, max - 1).trimEnd() + '…' : t);
+  const displayLabel = clip(cleanLabel, 32);
+  const displayRole = clip(cleanRole, 40);
+  const font = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-    <rect x="2" y="2" width="${width - 4}" height="${height - 4}" rx="16" fill="${bgColor}" stroke="${borderColor}" stroke-width="${strokeWidth}" />
-    <!-- Category Pill Header -->
-    <text x="16" y="24" fill="${badgeColor}" font-size="11" font-weight="600" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" letter-spacing="0.8">${cleanBadge}</text>
-    <!-- Entity Name -->
-    <text x="16" y="48" fill="${textColor}" font-size="13.5" font-weight="700" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${displayLabel}</text>
-    <!-- Role / Subtitle -->
-    <text x="16" y="68" fill="${subtextColor}" font-size="11" font-weight="400" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${cleanRole}</text>
+    <defs><clipPath id="c"><rect x="16" y="0" width="${width - 32}" height="${height}" /></clipPath></defs>
+    <rect x="2" y="2" width="${width - 4}" height="${height - 4}" rx="18" fill="${bgColor}" stroke="${borderColor}" stroke-width="${strokeWidth}" />
+    <g clip-path="url(#c)">
+      <text x="18" y="27" fill="${badgeColor}" font-size="13" font-weight="600" font-family="${font}" letter-spacing="0.4">${cleanBadge}</text>
+      <text x="18" y="54" fill="${textColor}" font-size="16" font-weight="700" font-family="${font}">${displayLabel}</text>
+      <text x="18" y="78" fill="${subtextColor}" font-size="13" font-weight="400" font-family="${font}">${displayRole}</text>
+    </g>
   </svg>`;
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -303,9 +347,10 @@ export function computeDeterministicPositions(
   otherNodes.sort(sortFn);
 
   // 3. Layout geometry specifications (scaled for 290px card width)
-  const HORIZONTAL_SPACING = 340;
-  const RANK_Y_SPACING = 175;
-  const SIDE_OFFSET_X = 380;
+  const HORIZONTAL_SPACING = NODE_CARD_WIDTH + 70;
+  const RANK_Y_SPACING = 240;
+  const SIDE_OFFSET_X = NODE_CARD_WIDTH + 140;
+  const SIDE_Y_SPACING = NODE_CARD_HEIGHT + 34;
 
   // Root company placed at center (0, 0)
   positions[rootId] = { x: 0, y: 0 };
@@ -327,10 +372,10 @@ export function computeDeterministicPositions(
   // Place Side Rank (Suppliers, Auditors, Lenders)
   const sideCount = sideNodes.length;
   sideNodes.forEach((node, idx) => {
-    const y = (idx - (sideCount - 1) / 2) * 95;
+    const y = (idx - (sideCount - 1) / 2) * SIDE_Y_SPACING;
     const maxTopX = topCount > 0 ? ((topCount - 1) / 2) * HORIZONTAL_SPACING : 0;
     const maxBottomX = bottomCount > 0 ? ((bottomCount - 1) / 2) * HORIZONTAL_SPACING : 0;
-    const x = Math.max(SIDE_OFFSET_X, maxTopX + 220, maxBottomX + 220);
+    const x = Math.max(SIDE_OFFSET_X, maxTopX + NODE_CARD_WIDTH + 60, maxBottomX + NODE_CARD_WIDTH + 60);
     positions[node.id] = { x, y };
   });
 
@@ -343,16 +388,16 @@ export function computeDeterministicPositions(
 
     if (parentPos.y < 0) {
       positions[node.id] = {
-        x: parentPos.x + (idx % 2 === 0 ? -120 : 120),
+        x: parentPos.x + (idx % 2 === 0 ? -(NODE_CARD_WIDTH / 2 + 30) : NODE_CARD_WIDTH / 2 + 30),
         y: parentPos.y - RANK_Y_SPACING * 0.9,
       };
     } else if (parentPos.y > 0) {
       positions[node.id] = {
-        x: parentPos.x + (idx % 2 === 0 ? -120 : 120),
+        x: parentPos.x + (idx % 2 === 0 ? -(NODE_CARD_WIDTH / 2 + 30) : NODE_CARD_WIDTH / 2 + 30),
         y: parentPos.y + RANK_Y_SPACING * 0.9,
       };
     } else {
-      const y = (idx - (otherCount - 1) / 2) * 95;
+      const y = (idx - (otherCount - 1) / 2) * SIDE_Y_SPACING;
       positions[node.id] = { x: -SIDE_OFFSET_X, y };
     }
   });
@@ -456,8 +501,8 @@ export function getCytoscapeStylesheet(theme: 'light' | 'dark' = 'dark'): any[] 
     {
       selector: 'node',
       style: {
-        width: 290,
-        height: 86,
+        width: NODE_CARD_WIDTH,
+        height: NODE_CARD_HEIGHT,
         shape: 'roundrectangle',
         'background-image': 'data(svgImage)',
         'background-fit': 'contain',
@@ -484,13 +529,15 @@ export function getCytoscapeStylesheet(theme: 'light' | 'dark' = 'dark'): any[] 
         'arrow-scale': 0.85,
         'edge-text-rotation': 'none',
         'font-family': 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        'font-size': '10.5px',
+        'font-size': '13px',
+        'text-wrap': 'ellipsis',
+        'text-max-width': '220px',
         'font-weight': 600,
         color: g.edgeText,
         // Opaque pill background with border: line NEVER passes through text
         'text-background-opacity': 1,
         'text-background-color': g.edgePill,
-        'text-background-padding': '5px',
+        'text-background-padding': '6px',
         'text-background-shape': 'roundrectangle',
         'text-border-color': g.edgeBorder,
         'text-border-width': 1,

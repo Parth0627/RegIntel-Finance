@@ -313,7 +313,7 @@ export const ReviewPage: React.FC = () => {
       </header>
 
       {/* Main Review Dashboard */}
-      <div className="flex-1 flex flex-col px-6 py-4 max-w-7xl mx-auto w-full">
+      <div className="flex-1 flex flex-col px-gutter py-4 max-w-content mx-auto w-full">
         {/* Progress & Stats Bar */}
         <div className="bg-surface border border-border rounded p-4 mb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -380,14 +380,14 @@ export const ReviewPage: React.FC = () => {
           </div>
 
           {/* Keyboard Helper Badge */}
-          <div className="hidden lg:flex items-center space-x-2 text-text-muted text-[11px]">
+          <div className="hidden lg:flex items-center space-x-2 text-text-muted text-[13px]">
             <Keyboard className="w-3.5 h-3.5" />
             <span>Shortcuts:</span>
-            <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[10px] font-mono">A</kbd>
+            <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[13px] font-mono">A</kbd>
             <span>Accept</span>
-            <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[10px] font-mono">R</kbd>
+            <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[13px] font-mono">R</kbd>
             <span>Reject</span>
-            <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[10px] font-mono">N/P</kbd>
+            <kbd className="px-1.5 py-0.5 bg-surface border border-border rounded text-[13px] font-mono">N/P</kbd>
             <span>Next/Prev</span>
           </div>
         </div>
@@ -398,7 +398,7 @@ export const ReviewPage: React.FC = () => {
           <div className="border border-border rounded bg-surface-raised overflow-hidden shadow-sm flex-1 flex flex-col">
             <div className="overflow-x-auto flex-1">
               <table className="w-full text-left text-xs">
-                <thead className="bg-surface border-b border-border text-text-muted uppercase text-[10px] tracking-wider font-medium">
+                <thead className="bg-surface border-b border-border text-text-muted uppercase text-[13px] tracking-wider font-medium">
                   <tr>
                     <th className="py-2.5 px-3">Priority</th>
                     <th className="py-2.5 px-3">Type</th>
@@ -430,7 +430,7 @@ export const ReviewPage: React.FC = () => {
                       >
                         <td className="py-2.5 px-3">
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${
+                            className={`px-1.5 py-0.5 rounded text-[13px] font-mono font-semibold ${
                               it.priority === 1
                                 ? 'bg-danger-soft text-danger border border-danger/30'
                                 : 'bg-surface text-text-muted border border-border'
@@ -440,7 +440,7 @@ export const ReviewPage: React.FC = () => {
                           </span>
                         </td>
                         <td className="py-2.5 px-3">
-                          <span className="font-mono text-[11px] text-text-muted font-medium">
+                          <span className="font-mono text-[13px] text-text-muted font-medium">
                             {it.item_type}
                           </span>
                         </td>
@@ -449,19 +449,19 @@ export const ReviewPage: React.FC = () => {
                             {it.reason_codes.map((rc, idx) => (
                               <span
                                 key={idx}
-                                className="px-2 py-0.5 rounded bg-warning-soft text-warning text-[10px] font-mono border border-warning/20 font-medium"
+                                className="px-2 py-0.5 rounded bg-warning-soft text-warning text-[13px] font-mono border border-warning/20 font-medium"
                               >
                                 {rc}
                               </span>
                             ))}
-                            <span className="text-text font-mono text-[11px] truncate max-w-xs">
+                            <span className="text-text font-mono text-[13px] truncate max-w-xs">
                               {it.fact_id ? `Fact: ${it.fact_id.substring(0, 8)}...` : it.decision_id}
                             </span>
                           </div>
                         </td>
                         <td className="py-2.5 px-3">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                            className={`px-2 py-0.5 rounded text-[13px] font-medium ${
                               it.status === 'RESOLVED'
                                 ? 'bg-success-soft text-success border border-success/30'
                                 : 'bg-surface text-text-muted border border-border'
@@ -470,7 +470,7 @@ export const ReviewPage: React.FC = () => {
                             {it.status}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-text-subtle text-[11px]">
+                        <td className="py-2.5 px-3 font-mono text-text-subtle text-[13px]">
                           v{it.version}
                         </td>
                         <td className="py-2.5 px-3 text-right">
@@ -565,7 +565,7 @@ export const ReviewPage: React.FC = () => {
                         href={`/v1/filings/${detail.fact.version_id}/pdf`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-primary hover:underline flex items-center space-x-1 font-mono"
+                        className="text-[13px] text-primary hover:underline flex items-center space-x-1 font-mono"
                       >
                         <span>Open PDF</span>
                         <ExternalLink className="w-3 h-3" />
@@ -580,7 +580,7 @@ export const ReviewPage: React.FC = () => {
                         Page {detail.fact?.evidence_page ?? 'N/A'}
                       </span>
                       {detail.fact?.evidence_bbox && (
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface border border-border">
+                        <span className="font-mono text-[13px] px-1.5 py-0.5 rounded bg-surface border border-border">
                           BBox: [{detail.fact.evidence_bbox.join(', ')}]
                         </span>
                       )}
@@ -597,9 +597,9 @@ export const ReviewPage: React.FC = () => {
 
                   {/* Embedded PDF/Page Frame */}
                   <div className="flex-1 border border-border rounded bg-surface-raised overflow-hidden min-h-[360px] flex flex-col">
-                    <div className="bg-surface px-3 py-1.5 border-b border-border text-[11px] text-text-muted flex items-center justify-between">
+                    <div className="bg-surface px-3 py-1.5 border-b border-border text-[13px] text-text-muted flex items-center justify-between">
                       <span>Source View: Page {detail.fact?.evidence_page ?? 1}</span>
-                      <span className="font-mono text-[10px] text-text-subtle">Content Addressed</span>
+                      <span className="font-mono text-[13px] text-text-subtle">Content Addressed</span>
                     </div>
                     {detail.fact?.version_id ? (
                       <iframe
@@ -622,7 +622,7 @@ export const ReviewPage: React.FC = () => {
                     <div className="flex items-center justify-between pb-2 border-b border-border">
                       <span className="text-xs font-semibold text-text">Candidate Proposition</span>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded font-mono font-medium ${
+                        className={`text-[13px] px-2 py-0.5 rounded font-mono font-medium ${
                           detail.fact?.status === 'ACCEPTED'
                             ? 'bg-success-soft text-success border border-success/30'
                             : detail.fact?.status === 'REJECTED'
@@ -636,19 +636,19 @@ export const ReviewPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
                       <div className="bg-surface-raised p-2 rounded border border-border">
-                        <div className="text-[10px] text-text-muted uppercase">Subject</div>
+                        <div className="text-[13px] text-text-muted uppercase">Subject</div>
                         <div className="font-medium text-text mt-0.5 truncate" title={detail.fact?.subject_mention || ''}>
                           {detail.fact?.subject_mention || 'N/A'}
                         </div>
                       </div>
                       <div className="bg-surface-raised p-2 rounded border border-border">
-                        <div className="text-[10px] text-text-muted uppercase">Relation</div>
-                        <div className="font-mono text-[11px] font-semibold text-primary mt-0.5">
+                        <div className="text-[13px] text-text-muted uppercase">Relation</div>
+                        <div className="font-mono text-[13px] font-semibold text-primary mt-0.5">
                           {detail.fact?.relation_type || 'N/A'}
                         </div>
                       </div>
                       <div className="bg-surface-raised p-2 rounded border border-border">
-                        <div className="text-[10px] text-text-muted uppercase">Object</div>
+                        <div className="text-[13px] text-text-muted uppercase">Object</div>
                         <div className="font-medium text-text mt-0.5 truncate" title={detail.fact?.object_mention || ''}>
                           {detail.fact?.object_mention || 'N/A'}
                         </div>
@@ -657,19 +657,19 @@ export const ReviewPage: React.FC = () => {
 
                     <div className="grid grid-cols-3 gap-2 text-xs">
                       <div className="bg-surface-raised p-2 rounded border border-border">
-                        <div className="text-[10px] text-text-muted uppercase">Numeric Value</div>
+                        <div className="text-[13px] text-text-muted uppercase">Numeric Value</div>
                         <div className="font-mono font-medium text-text mt-0.5">
                           {detail.fact?.value_numeric ? `${detail.fact.value_numeric} ${detail.fact.unit || ''}` : 'N/A'}
                         </div>
                       </div>
                       <div className="bg-surface-raised p-2 rounded border border-border">
-                        <div className="text-[10px] text-text-muted uppercase">Period</div>
+                        <div className="text-[13px] text-text-muted uppercase">Period</div>
                         <div className="font-mono font-medium text-text mt-0.5">
                           {detail.fact?.period || 'N/A'}
                         </div>
                       </div>
                       <div className="bg-surface-raised p-2 rounded border border-border">
-                        <div className="text-[10px] text-text-muted uppercase">Basis</div>
+                        <div className="text-[13px] text-text-muted uppercase">Basis</div>
                         <div className="text-text mt-0.5 truncate">
                           {detail.fact?.basis || 'N/A'}
                         </div>
@@ -706,18 +706,18 @@ export const ReviewPage: React.FC = () => {
                                 <XCircle className="w-3.5 h-3.5 text-danger shrink-0 mt-0.5" />
                               )}
                               <div>
-                                <span className="font-mono font-medium text-[11px] text-text">
+                                <span className="font-mono font-medium text-[13px] text-text">
                                   {vr.check_name}
                                 </span>
                                 {vr.detail_json?.reason && (
-                                  <div className="text-[10px] text-text-muted mt-0.5">
+                                  <div className="text-[13px] text-text-muted mt-0.5">
                                     Reason: {vr.detail_json.reason}
                                   </div>
                                 )}
                               </div>
                             </div>
                             <span
-                              className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold ${
+                              className={`text-[13px] font-mono px-1.5 py-0.5 rounded font-semibold ${
                                 vr.passed ? 'text-success' : 'text-danger'
                               }`}
                             >
@@ -736,7 +736,7 @@ export const ReviewPage: React.FC = () => {
                         <AlertTriangle className="w-3.5 h-3.5" />
                         <span>Conflicting Observations Detected</span>
                       </div>
-                      <p className="text-[11px] text-text-muted">
+                      <p className="text-[13px] text-text-muted">
                         Select which fact should prevail or choose to keep both observations across versions.
                       </p>
                       <div className="space-y-1.5">
@@ -746,16 +746,16 @@ export const ReviewPage: React.FC = () => {
                             className="bg-surface-raised p-2 rounded border border-border flex items-center justify-between"
                           >
                             <div>
-                              <div className="font-mono text-[11px]">
+                              <div className="font-mono text-[13px]">
                                 Value: {cf.value_numeric ?? 'None'} {cf.unit} ({cf.period})
                               </div>
-                              <div className="text-[10px] text-text-muted">
+                              <div className="text-[13px] text-text-muted">
                                 Version: {cf.version_id?.substring(0, 8)}...
                               </div>
                             </div>
                             <button
                               onClick={() => handleDecision('PICK_CONFLICT_WINNER', { winner_fact_id: cf.fact_id })}
-                              className="px-2 py-1 text-[10px] bg-primary text-primary-contrast rounded font-medium hover:bg-primary-hover"
+                              className="px-2 py-1 text-[13px] bg-primary text-primary-contrast rounded font-medium hover:bg-primary-hover"
                             >
                               Pick Winner
                             </button>
@@ -783,13 +783,13 @@ export const ReviewPage: React.FC = () => {
                           >
                             <div>
                               <div className="font-medium text-text">{ent.canonical_name}</div>
-                              <div className="text-[10px] font-mono text-text-muted">
+                              <div className="text-[13px] font-mono text-text-muted">
                                 {ent.cin || ent.entity_type}
                               </div>
                             </div>
                             <button
                               onClick={() => handleDecision('MERGE_ENTITY', { target_entity_id: ent.entity_id })}
-                              className="px-2 py-1 text-[10px] rounded bg-primary text-primary-contrast font-medium hover:bg-primary-hover"
+                              className="px-2 py-1 text-[13px] rounded bg-primary text-primary-contrast font-medium hover:bg-primary-hover"
                             >
                               Merge
                             </button>
@@ -805,7 +805,7 @@ export const ReviewPage: React.FC = () => {
                       <span className="font-semibold text-text">Edit Candidate Fields Before Acceptance</span>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] text-text-muted">Relation</label>
+                          <label className="text-[13px] text-text-muted">Relation</label>
                           <input
                             type="text"
                             value={editRelation}
@@ -814,7 +814,7 @@ export const ReviewPage: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] text-text-muted">Value Numeric</label>
+                          <label className="text-[13px] text-text-muted">Value Numeric</label>
                           <input
                             type="text"
                             value={editValue}
@@ -823,7 +823,7 @@ export const ReviewPage: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] text-text-muted">Unit</label>
+                          <label className="text-[13px] text-text-muted">Unit</label>
                           <input
                             type="text"
                             value={editUnit}
@@ -832,7 +832,7 @@ export const ReviewPage: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="text-[10px] text-text-muted">Period</label>
+                          <label className="text-[13px] text-text-muted">Period</label>
                           <input
                             type="text"
                             value={editPeriod}
@@ -846,7 +846,7 @@ export const ReviewPage: React.FC = () => {
 
                   {/* Reviewer Note Input */}
                   <div>
-                    <label className="text-[11px] font-medium text-text-muted block mb-1">
+                    <label className="text-[13px] font-medium text-text-muted block mb-1">
                       Reviewer Note (Audit Trail)
                     </label>
                     <textarea

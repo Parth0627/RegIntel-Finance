@@ -563,7 +563,7 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
                 <button
                   type="button"
                   onClick={() => setScaleMode('percent')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                  className={`px-2 py-0.5 rounded text-[13px] font-medium transition-colors ${
                     scaleMode === 'percent'
                       ? 'bg-primary text-primary-contrast shadow-xs font-semibold'
                       : 'text-text-muted hover:text-text'
@@ -575,7 +575,7 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
                 <button
                   type="button"
                   onClick={() => setScaleMode('actual')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                  className={`px-2 py-0.5 rounded text-[13px] font-medium transition-colors ${
                     scaleMode === 'actual'
                       ? 'bg-primary text-primary-contrast shadow-xs font-semibold'
                       : 'text-text-muted hover:text-text'
@@ -699,7 +699,7 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
                   <button
                     key={r}
                     onClick={() => onRangeChange(r)}
-                    className={`px-2 py-0.5 rounded text-[11px] font-mono font-medium transition-colors ${
+                    className={`px-2 py-0.5 rounded text-[13px] font-mono font-medium transition-colors ${
                       selectedRange === r
                         ? 'bg-primary text-primary-contrast'
                         : 'text-text-muted hover:text-text'
@@ -747,12 +747,12 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
                 />
                 <span className="font-semibold text-text">{inst.symbol}</span>
                 {pct !== undefined && (
-                  <span className={`text-[11px] font-bold ${pct >= 0 ? 'text-success' : 'text-danger'}`}>
+                  <span className={`text-[13px] font-bold ${pct >= 0 ? 'text-success' : 'text-danger'}`}>
                     {pct >= 0 ? '+' : ''}{pct.toFixed(2)}%
                   </span>
                 )}
                 {price !== undefined && (
-                  <span className="text-text-muted text-[11px]">
+                  <span className="text-text-muted text-[13px]">
                     (₹{price.toFixed(1)})
                   </span>
                 )}
@@ -877,7 +877,7 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
       )}
 
       {/* Chart Footer Notice */}
-      <div className="flex flex-wrap items-center justify-between text-[11px] text-text-subtle border-t border-border pt-2 gap-2">
+      <div className="flex flex-wrap items-center justify-between text-[13px] text-text-subtle border-t border-border pt-2 gap-2">
         <div>
           {activeTab === 'prices' ? (
             <span>

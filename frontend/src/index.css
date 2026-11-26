@@ -90,12 +90,12 @@
     --space-card-gap: 16px;
     --space-card-gap-lg: 24px;
     --content-max-width: 1440px;
-    --page-gutter: 32px;
+    --page-gutter: 24px;
   }
 
   @media (max-width: 1024px) {
     :root {
-      --page-gutter: 24px;
+      --page-gutter: 16px;
     }
   }
 
@@ -103,7 +103,7 @@
     background-color: var(--bg);
     color: var(--text);
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    font-size: 15px;
+    font-size: 16px;
     -webkit-font-smoothing: antialiased;
     margin: 0;
     padding: 0;

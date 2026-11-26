@@ -250,11 +250,11 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
           <div>
             <h3 id="order-ticket-title" className="text-sm font-semibold text-text flex items-center space-x-2">
               <span>Simulated Order Ticket</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-primary-soft text-primary font-normal">
+              <span className="text-[13px] font-mono px-2 py-0.5 rounded bg-primary-soft text-primary font-normal">
                 Whole Shares Only
               </span>
             </h3>
-            <p className="text-[11px] text-text-muted">
+            <p className="text-[13px] text-text-muted">
               Virtual execution against verified closing quotes (M4.2 Deterministic Engine)
             </p>
           </div>
@@ -275,7 +275,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">Order Rejected</p>
-                <p className="text-[11px] mt-0.5">{submitError}</p>
+                <p className="text-[13px] mt-0.5">{submitError}</p>
               </div>
             </div>
           )}
@@ -338,7 +338,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                 autoComplete="off"
               />
               {isSearching && (
-                <span className="absolute right-3 top-2.5 text-[10px] text-text-subtle animate-pulse">
+                <span className="absolute right-3 top-2.5 text-[13px] text-text-subtle animate-pulse">
                   Searching...
                 </span>
               )}
@@ -356,10 +356,10 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                   >
                     <div>
                       <span className="font-semibold text-text uppercase">{item.symbol}</span>
-                      <span className="text-text-muted text-[11px] ml-2">{item.name}</span>
+                      <span className="text-text-muted text-[13px] ml-2">{item.name}</span>
                     </div>
                     {item.sector && (
-                      <span className="text-[10px] text-text-subtle font-mono">{item.sector}</span>
+                      <span className="text-[13px] text-text-subtle font-mono">{item.sector}</span>
                     )}
                   </button>
                 ))}
@@ -383,7 +383,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                 className="w-full px-3 py-2 rounded bg-surface border border-border text-text focus:outline-none focus:ring-1 focus:ring-primary text-xs font-mono"
                 required
               />
-              <span className="text-[10px] text-text-subtle mt-1 block">
+              <span className="text-[13px] text-text-subtle mt-1 block">
                 Currently held: <strong className="font-mono text-text">{heldQty}</strong> shares
               </span>
             </div>
@@ -400,7 +400,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                 className="w-full px-3 py-2 rounded bg-surface border border-border text-text focus:outline-none focus:ring-1 focus:ring-primary text-xs font-mono"
                 required
               />
-              <span className="text-[10px] text-text-subtle mt-1 block">
+              <span className="text-[13px] text-text-subtle mt-1 block">
                 Historical snapshot date
               </span>
             </div>
@@ -414,26 +414,26 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                 <span>Pre-Execution Preview</span>
               </span>
               {isLoadingPreview ? (
-                <span className="text-[11px] text-text-subtle animate-pulse">Calculating quote...</span>
+                <span className="text-[13px] text-text-subtle animate-pulse">Calculating quote...</span>
               ) : preview?.is_executable ? (
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-success-soft text-success">
+                <span className="text-[13px] font-mono px-1.5 py-0.5 rounded bg-success-soft text-success">
                   Quote Verified
                 </span>
               ) : (
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-danger-soft text-danger">
+                <span className="text-[13px] font-mono px-1.5 py-0.5 rounded bg-danger-soft text-danger">
                   Quote Required
                 </span>
               )}
             </div>
 
             {preview?.price !== null && preview?.price !== undefined ? (
-              <div className="space-y-1.5 text-[11px]">
+              <div className="space-y-1.5 text-[13px]">
                 <div className="flex justify-between items-center">
                   <span className="text-text-muted">Closing Price Quote:</span>
                   <span className="font-mono font-medium text-text">
                     ₹{Number(preview.price).toFixed(2)}
                     {preview.quote_date && (
-                      <span className="text-text-subtle text-[10px] ml-1">({preview.quote_date})</span>
+                      <span className="text-text-subtle text-[13px] ml-1">({preview.quote_date})</span>
                     )}
                   </span>
                 </div>
@@ -452,7 +452,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                   </span>
                 </div>
 
-                <div className="pt-2 border-t border-border grid grid-cols-2 gap-2 text-[10px]">
+                <div className="pt-2 border-t border-border grid grid-cols-2 gap-2 text-[13px]">
                   <div className="p-2 rounded bg-surface-raised border border-border">
                     <span className="text-text-subtle block">Projected Cash Balance</span>
                     <span className={`font-mono font-semibold ${preview.cash_after < 0 ? 'text-danger' : 'text-text'}`}>
@@ -468,14 +468,14 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                 </div>
 
                 {preview.is_stale && (
-                  <div className="p-2 rounded bg-warning-soft border border-warning/20 text-warning text-[10px] flex items-center space-x-1.5">
+                  <div className="p-2 rounded bg-warning-soft border border-warning/20 text-warning text-[13px] flex items-center space-x-1.5">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>Quote is from a prior trading day (holiday/weekend allowable staleness).</span>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="py-3 text-center text-text-subtle text-[11px]">
+              <div className="py-3 text-center text-text-subtle text-[13px]">
                 {preview?.reject_reason ? (
                   <span className="text-danger font-medium">{preview.reject_reason}</span>
                 ) : (
@@ -486,7 +486,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
 
             {/* Rejection Alert if not executable */}
             {preview && !preview.is_executable && preview.reject_reason && (
-              <div className="p-2.5 rounded bg-danger-soft border border-danger/30 text-danger text-[11px] flex items-start space-x-1.5">
+              <div className="p-2.5 rounded bg-danger-soft border border-danger/30 text-danger text-[13px] flex items-start space-x-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
                   <strong className="block">Simulation Rule Violation:</strong>
@@ -505,11 +505,11 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
             >
               <div className="flex items-center space-x-2">
                 <span className="font-semibold text-text text-xs">Why this order?</span>
-                <span className="text-[10px] text-text-subtle bg-surface-raised px-1.5 py-0.5 rounded border border-border">
+                <span className="text-[13px] text-text-subtle bg-surface-raised px-1.5 py-0.5 rounded border border-border">
                   Optional • 1 tap
                 </span>
                 {selectedReasons.length > 0 && (
-                  <span className="text-[10px] text-primary font-medium bg-primary-soft px-1.5 py-0.5 rounded">
+                  <span className="text-[13px] text-primary font-medium bg-primary-soft px-1.5 py-0.5 rounded">
                     {selectedReasons.length} reason{selectedReasons.length > 1 ? 's' : ''}
                   </span>
                 )}
@@ -523,7 +523,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
               <div className="p-3.5 pt-1 space-y-3 border-t border-border bg-surface-raised/30">
                 {/* Reason Chips */}
                 <div>
-                  <label className="block text-[11px] font-medium text-text-muted mb-1.5">
+                  <label className="block text-[13px] font-medium text-text-muted mb-1.5">
                     Select reasons for your decision:
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -534,7 +534,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                           key={opt.id}
                           type="button"
                           onClick={() => toggleReason(opt.id)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] transition-all font-medium border ${
+                          className={`px-2.5 py-1 rounded-full text-[13px] transition-all font-medium border ${
                             isSelected
                               ? 'bg-primary text-primary-contrast border-primary shadow-xs'
                               : 'bg-surface border-border text-text hover:bg-surface-raised hover:border-text-muted'
@@ -549,7 +549,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
 
                 {/* Horizon Selection */}
                 <div>
-                  <label className="block text-[11px] font-medium text-text-muted mb-1.5">
+                  <label className="block text-[13px] font-medium text-text-muted mb-1.5">
                     How long do you plan to hold?
                   </label>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -560,7 +560,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                           key={opt.id}
                           type="button"
                           onClick={() => setPlannedHorizon(isSelected ? null : opt.id)}
-                          className={`py-1 px-2 rounded text-center text-[11px] font-medium transition-all border ${
+                          className={`py-1 px-2 rounded text-center text-[13px] font-medium transition-all border ${
                             isSelected
                               ? 'bg-primary text-primary-contrast border-primary shadow-xs'
                               : 'bg-surface border-border text-text hover:bg-surface-raised'
@@ -575,7 +575,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
 
                 {/* Reflection Note */}
                 <div>
-                  <label className="block text-[11px] font-medium text-text-muted mb-1">
+                  <label className="block text-[13px] font-medium text-text-muted mb-1">
                     Private reflection note (optional)
                   </label>
                   <textarea
@@ -585,7 +585,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
                     placeholder="Capture your thesis, risk hypothesis, or what caught your attention..."
                     className="w-full px-2.5 py-1.5 rounded border border-border bg-surface text-text text-xs placeholder:text-text-subtle focus:outline-hidden focus:border-primary resize-none"
                   />
-                  <div className="mt-1 flex items-center space-x-1 text-[10px] text-text-subtle">
+                  <div className="mt-1 flex items-center space-x-1 text-[13px] text-text-subtle">
                     <Lock className="w-3 h-3 text-text-subtle shrink-0" />
                     <span>Stays private by default and is never sent to AI unless you opt in during debrief.</span>
                   </div>
@@ -595,7 +595,7 @@ export const OrderTicketModal: React.FC<OrderTicketModalProps> = ({
           </div>
 
           {/* Idempotent Client Order ID display */}
-          <div className="flex items-center justify-between text-[10px] text-text-subtle font-mono">
+          <div className="flex items-center justify-between text-[13px] text-text-subtle font-mono">
             <span>Idempotency Key:</span>
             <span className="truncate max-w-[200px]" title={clientOrderId}>
               {clientOrderId}

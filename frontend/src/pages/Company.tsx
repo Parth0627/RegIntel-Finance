@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import {
-  Search,
-  Building2,
   Share2,
   FileText,
   ExternalLink,
@@ -33,23 +31,34 @@ import {
   generateNodeCardSvg,
   GraphNodePayload,
   GraphEdgePayload,
+  mergeParallelEdges,
 } from '../design/graphStyle'
 import { lightTokens, darkTokens } from '../design/tokens'
 import { useTheme } from '../design/theme'
 import { MOCK_FIXTURES } from './fixtures'
 import { OTHER_SECTOR_GROUP, presentSectorGroups } from '../config/sectorGroups'
+import { WrappingCapsules } from '../components/ui/WrappingCapsules'
 
 
-export const CompanyPage: React.FC = () => {
+const LAST_COMPANY_KEY = 'regintel_last_company'
+
+/** Finds a company by id, then by exact or partial name (deep links may use either). */
+function findCompany(list: CompanySearchItem[], key: string | null): CompanySearchItem | undefined {
+  if (!key) return undefined
+  const k = key.trim().toLowerCase()
+  return (
+    list.find((c) => c.company_id === key) ||
+    list.find((c) => c.canonical_name.toLowerCase() === k) ||
+    list.find((c) => c.canonical_name.toLowerCase().includes(k))
+  )
+}
+
+export const CompanyPage: React.FC<{ routeKey?: string }> = ({ routeKey }) => {
   const { resolvedTheme } = useTheme()
 
   // Search & Company State
-  const [searchQuery, setSearchQuery] = useState('')
-  const [isSearching, setIsSearching] = useState(false)
-  const [searchResults, setSearchResults] = useState<CompanySearchItem[]>([])
   const [allRegistryCompanies, setAllRegistryCompanies] = useState<CompanySearchItem[]>([])
   const [selectedCompany, setSelectedCompany] = useState<CompanySearchItem | null>(null)
-  const [hasSearched, setHasSearched] = useState(false)
   const [selectedSectorFilter, setSelectedSectorFilter] = useState<string | null>(null)
 
   // Ingestion Request State
@@ -90,6 +99,35 @@ export const CompanyPage: React.FC = () => {
   const cyContainerRef = useRef<HTMLDivElement>(null)
   const cyInstanceRef = useRef<CyCore | null>(null)
 
+  // The graph and facts area fills the viewport below its own top edge (minimum 560 px)
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const [workspaceHeight, setWorkspaceHeight] = useState(560)
+  useEffect(() => {
+    const fit = () => {
+      const el = workspaceRef.current
+      if (!el) return
+      const top = el.getBoundingClientRect().top + window.scrollY
+      setWorkspaceHeight(Math.max(560, Math.round(window.innerHeight - top - 16)))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    const ro = new ResizeObserver(fit)
+    if (workspaceRef.current?.parentElement) ro.observe(workspaceRef.current.parentElement)
+    return () => {
+      window.removeEventListener('resize', fit)
+      ro.disconnect()
+    }
+  }, [selectedCompany?.company_id, selectedSectorFilter])
+
+  // Re-fit the graph when its card changes height
+  useEffect(() => {
+    const cy = cyInstanceRef.current
+    if (!cy) return
+    cy.resize()
+    cy.fit(undefined, 50)
+    if (cy.zoom() > 1.2) cy.zoom(1.0)
+  }, [workspaceHeight])
+
   // 1. Check for automated test fixture URL param (?fixture=3_nodes | 10_nodes | 40_nodes | 2_hops)
   const isFixtureMode = useRef(false)
   useEffect(() => {
@@ -104,53 +142,35 @@ export const CompanyPage: React.FC = () => {
     }
   }, [])
 
-  // Initial load: fetch all companies from registry
+  // Initial load: fetch all companies from the registry
   useEffect(() => {
     if (isFixtureMode.current) return
     apiClient.searchCompanies('')
       .then((res) => {
-        if (res.data?.companies) {
-          setAllRegistryCompanies(res.data.companies)
-          if (!selectedCompany && res.data.companies.length > 0) {
-            // Default to first ingested company or first company
-            const firstIngested = res.data.companies.find((c) => c.coverage_state !== 'NOT_INGESTED') || res.data.companies[0]
-            setSelectedCompany(firstIngested)
-          }
-        }
+        if (res.data?.companies) setAllRegistryCompanies(res.data.companies)
       })
       .catch((err) => console.error('Failed to load initial company registry:', err))
   }, [])
 
-  // Search handler
-  const handleSearch = useCallback(async (query: string) => {
-    if (isFixtureMode.current) return
-    setIsSearching(true)
-    setHasSearched(true)
-    try {
-      const res = await apiClient.searchCompanies(query)
-      if (res.data) {
-        setSearchResults(res.data.companies)
-      }
-    } catch (err) {
-      console.error('Search failed:', err)
-      setSearchResults([])
-    } finally {
-      setIsSearching(false)
-    }
-  }, [])
-
-  // Debounced search when query changes
+  // Selection: ?company= (id or name) first, then the last viewed company, then the first covered one.
+  // Runs again when the route changes (the top-bar search navigates to /intelligence?company=...).
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([])
-      setHasSearched(false)
-      return
+    if (isFixtureMode.current || allRegistryCompanies.length === 0) return
+    const list = allRegistryCompanies
+    const wanted = new URLSearchParams(window.location.search).get('company')
+    let last: string | null = null
+    try {
+      last = localStorage.getItem(LAST_COMPANY_KEY)
+    } catch {
+      last = null
     }
-    const timer = setTimeout(() => {
-      handleSearch(searchQuery)
-    }, 250)
-    return () => clearTimeout(timer)
-  }, [searchQuery, handleSearch])
+    const pick =
+      findCompany(list, wanted) ||
+      (selectedCompany ? undefined : findCompany(list, last)) ||
+      (selectedCompany ? undefined : list.find((c) => c.coverage_state !== 'NOT_INGESTED') || list[0])
+    if (pick && pick.company_id !== selectedCompany?.company_id) selectCompany(pick, false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allRegistryCompanies, routeKey])
 
   // Load facts & graph when the selected company changes (UI always shows 1 hop; the API default)
   useEffect(() => {
@@ -244,14 +264,23 @@ export const CompanyPage: React.FC = () => {
   }, [])
 
   // Selection handlers
-  const handleSelectCompany = (c: CompanySearchItem) => {
+  function selectCompany(c: CompanySearchItem, updateUrl = true) {
     setSelectedCompany(c)
-    setSearchQuery('')
-    setSearchResults([])
-    setHasSearched(false)
+    setSelectedSectorFilter(c.sector_group || OTHER_SECTOR_GROUP)
     setFocusStack([])
     setExpandedRelations(new Set())
+    try {
+      localStorage.setItem(LAST_COMPANY_KEY, c.company_id)
+    } catch {
+      /* storage unavailable: the default selection still works */
+    }
+    if (updateUrl) {
+      const url = new URL(window.location.href)
+      url.searchParams.set('company', c.company_id)
+      window.history.replaceState(window.history.state, '', url.pathname + url.search)
+    }
   }
+  const handleSelectCompany = (c: CompanySearchItem) => selectCompany(c)
 
   const handleSelectGraphMode = (mode: 'standard' | 'expert') => {
     setGraphMode(mode)
@@ -350,7 +379,8 @@ export const CompanyPage: React.FC = () => {
     }))
 
     // View Mode Filtering: Standard shows ownership, subsidiaries and key management; Expert shows everything
-    const activeEdges =
+    // Parallel edges between the same two nodes are drawn as one edge with a combined label
+    const activeEdges = mergeParallelEdges(
       graphMode === 'standard'
         ? rawEdges.filter((e) =>
             ['PROMOTER_OF', 'SUBSIDIARY_OF', 'CEO_OF', 'CFO_OF', 'COMPANY_SECRETARY_OF'].includes(
@@ -358,6 +388,7 @@ export const CompanyPage: React.FC = () => {
             )
           )
         : rawEdges
+    )
 
     const activeNodeIds = new Set<string>([rootId])
     activeEdges.forEach((e) => {
@@ -563,21 +594,21 @@ export const CompanyPage: React.FC = () => {
     switch (state) {
       case 'VERIFIED':
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-semibold font-mono bg-success-soft text-success border border-success/30 flex items-center space-x-1">
+          <span className="px-2 py-0.5 rounded text-[13px] font-semibold font-mono bg-success-soft text-success border border-success/30 flex items-center space-x-1">
             <CheckCircle2 className="w-3 h-3" />
             <span>VERIFIED</span>
           </span>
         )
       case 'AUTO_EXTRACTED':
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-semibold font-mono bg-warning-soft text-warning border border-warning/30 flex items-center space-x-1">
+          <span className="px-2 py-0.5 rounded text-[13px] font-semibold font-mono bg-warning-soft text-warning border border-warning/30 flex items-center space-x-1">
             <AlertTriangle className="w-3 h-3" />
             <span>AUTO EXTRACTED</span>
           </span>
         )
       case 'INGESTING':
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-semibold font-mono bg-primary-soft text-primary border border-primary/30 flex items-center space-x-1">
+          <span className="px-2 py-0.5 rounded text-[13px] font-semibold font-mono bg-primary-soft text-primary border border-primary/30 flex items-center space-x-1">
             <RotateCcw className="w-3 h-3 animate-spin" />
             <span>INGESTING</span>
           </span>
@@ -585,7 +616,7 @@ export const CompanyPage: React.FC = () => {
       case 'NOT_INGESTED':
       default:
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-semibold font-mono bg-surface text-text-muted border border-border">
+          <span className="px-2 py-0.5 rounded text-[13px] font-semibold font-mono bg-surface text-text-muted border border-border">
             NOT INGESTED
           </span>
         )
@@ -635,207 +666,87 @@ export const CompanyPage: React.FC = () => {
     return { text, title }
   }, [visibleGraph])
 
+  const sectorCompanies = selectedSectorFilter ? companiesBySector[selectedSectorFilter] || [] : []
+  const coverageDot = (state?: string) =>
+    state === 'VERIFIED' ? 'bg-success' : state === 'AUTO_EXTRACTED' ? 'bg-warning' : 'bg-border'
+
   return (
-    <div className="flex flex-col h-[calc(100vh-53px)] bg-bg">
-      {/* Search Bar & Registry Quick-Pills Header */}
-      <div className="border-b border-border bg-surface px-6 py-3 flex flex-col space-y-2.5 shadow-2xs">
-        <div className="flex items-center space-x-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-text-muted absolute left-3 top-2.5" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${allRegistryCompanies.length ? `${allRegistryCompanies.length} ` : ''}registry companies by name, alias, CIN, or sector...`}
-              className="w-full pl-9 pr-8 py-1.5 text-xs rounded border border-border bg-surface-raised text-text placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => {
-                  setSearchQuery('')
-                  setSearchResults([])
-                  setHasSearched(false)
-                }}
-                className="absolute right-2.5 top-2.5 text-text-muted hover:text-text"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-
-            {/* Autocomplete Dropdown */}
-            {searchQuery.trim().length > 0 && searchResults.length > 0 && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-surface-raised rounded border border-border shadow-lg z-50 max-h-72 overflow-y-auto divide-y divide-border">
-                {searchResults.map((c) => (
-                  <div
-                    key={c.company_id}
-                    onClick={() => handleSelectCompany(c)}
-                    className="px-3.5 py-2.5 text-xs hover:bg-surface cursor-pointer flex items-center justify-between"
-                  >
-                    <div>
-                      <div className="font-semibold text-text">{c.canonical_name}</div>
-                      <div className="text-[10px] text-text-muted font-mono flex items-center space-x-2 mt-0.5">
-                        <span>CIN: {c.cin || 'null'}</span>
-                        <span>•</span>
-                        <span className="font-sans">{c.sector_group || c.sector}</span>
-                      </div>
-                    </div>
-                    <div>{getCoverageBadge(c.coverage_state)}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {isSearching && <span className="text-[11px] text-text-muted animate-pulse">Searching...</span>}
-
-          <div className="text-[11px] text-text-muted flex items-center space-x-2 ml-auto">
-            <span data-testid="registry-company-count">
-              Registry: <strong>{allRegistryCompanies.length} Companies</strong>
-            </span>
-            <span>•</span>
-            <span className="text-primary font-medium" data-testid="registry-sector-count">
-              {sectorGroups.length} Sectors
-            </span>
+    <div className="flex flex-col py-4 gap-3" data-testid="companies-page">
+      {/* Selection: sector capsules, then the selected sector's companies */}
+      <section className="flex flex-col gap-2" aria-label="Choose a company">
+        <div className="flex items-baseline justify-between gap-4">
+          <h1 className="text-sm font-medium text-text-muted">Sectors</h1>
+          <div className="text-[13px] text-text-subtle shrink-0">
+            <span data-testid="registry-company-count">{allRegistryCompanies.length} companies</span>
+            {' · '}
+            <span data-testid="registry-sector-count">{sectorGroups.length} sectors</span>
           </div>
         </div>
-
-        {/* Sector-Grouped Registry Pills */}
-        <div className="flex items-center space-x-2 overflow-x-auto pb-1 text-xs">
-          <span className="text-[11px] text-text-muted font-semibold whitespace-nowrap">Registry Sectors:</span>
-          {sectorGroups.map((sec) => {
-            const isFilterActive = selectedSectorFilter === sec
-            return (
-              <button
-                key={sec}
-                onClick={() => setSelectedSectorFilter(isFilterActive ? null : sec)}
-                className={`px-2.5 py-1 text-[11px] rounded-full border transition-colors whitespace-nowrap flex items-center space-x-1.5 ${
-                  isFilterActive
-                    ? 'bg-primary text-primary-contrast border-primary font-semibold shadow-xs'
-                    : 'bg-surface-raised text-text-muted border-border hover:bg-surface hover:text-text'
-                }`}
-              >
+        <WrappingCapsules
+          ariaLabel="Sectors"
+          testId="sector-capsules"
+          items={sectorGroups.map((sec) => ({
+            key: sec,
+            active: selectedSectorFilter === sec,
+            onClick: () => setSelectedSectorFilter(selectedSectorFilter === sec ? null : sec),
+            label: (
+              <>
                 <span>{sec}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isFilterActive ? 'bg-primary-hover/30 text-primary-contrast' : 'bg-surface text-text-subtle'}`}>
-                  {companiesBySector[sec]?.length || 0}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+                <span className="text-[13px] tabular-nums opacity-80">{companiesBySector[sec]?.length || 0}</span>
+              </>
+            ),
+          }))}
+        />
+        {sectorCompanies.length > 0 && (
+          <WrappingCapsules
+            ariaLabel={`Companies in ${selectedSectorFilter}`}
+            testId="company-capsules"
+            maxRows={2}
+            items={sectorCompanies.map((comp) => ({
+              key: comp.company_id,
+              title: comp.canonical_name,
+              active: selectedCompany?.company_id === comp.company_id,
+              onClick: () => handleSelectCompany(comp),
+              label: (
+                <>
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${coverageDot(comp.coverage_state)}`} aria-hidden="true" />
+                  <span className="truncate max-w-[220px]">{comp.canonical_name.replace(/ Limited$/, '')}</span>
+                </>
+              ),
+            }))}
+          />
+        )}
+      </section>
 
-        {/* Filtered Company Pills Strip */}
-        <div className="flex items-center space-x-1.5 overflow-x-auto text-xs py-0.5">
-          {(selectedSectorFilter
-            ? companiesBySector[selectedSectorFilter] || []
-            : allRegistryCompanies
-          ).map((comp) => {
-            const isSelected = selectedCompany?.company_id === comp.company_id
-            return (
-              <button
-                key={comp.company_id}
-                onClick={() => handleSelectCompany(comp)}
-                className={`px-2.5 py-1 text-xs rounded border transition-colors whitespace-nowrap flex items-center space-x-1.5 ${
-                  isSelected
-                    ? 'bg-primary text-primary-contrast border-primary font-medium shadow-sm'
-                    : 'bg-surface-raised text-text-muted border-border hover:bg-surface hover:text-text'
-                }`}
-                title={comp.canonical_name}
-              >
-                <span className="truncate max-w-[150px]">{comp.canonical_name.replace(/ Limited$/, '')}</span>
-                {comp.coverage_state === 'VERIFIED' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" title="Verified" />
-                )}
-                {comp.coverage_state === 'AUTO_EXTRACTED' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" title="Auto-extracted" />
-                )}
-                {comp.coverage_state === 'NOT_INGESTED' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-border shrink-0" title="Not Ingested" />
-                )}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Honest No-Match Empty State (When search yields 0 results) */}
-      {hasSearched && searchQuery.trim().length > 0 && searchResults.length === 0 && !isSearching && (
-        <div className="p-8 max-w-2xl mx-auto my-8 bg-surface-raised border border-border rounded shadow-2xs text-center space-y-4">
-          <div className="w-10 h-10 rounded-full bg-surface text-text-muted flex items-center justify-center mx-auto">
-            <Search className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-text">No Matching Company in Registry</h2>
-            <p className="text-xs text-text-muted mt-1 max-w-md mx-auto">
-              RegIntel covers companies that have SEBI offer documents in our registry. No match for &ldquo;{searchQuery}&rdquo;.
-            </p>
-          </div>
-          <div className="pt-2 border-t border-border">
-            <div className="text-[11px] font-semibold text-text uppercase tracking-wider mb-2">
-              Browse RegIntel Registered Sectors
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {sectorGroups.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => {
-                    setSelectedSectorFilter(s)
-                    setSearchQuery('')
-                    setHasSearched(false)
-                  }}
-                  className="px-3 py-1 text-xs rounded border border-border bg-surface hover:bg-surface-raised text-primary font-medium hover:underline"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Selected Company Header Card */}
+      {/* Compact company header row */}
       {selectedCompany && (
-        <div className="border-b border-border bg-surface px-6 py-3 flex items-center justify-between shadow-xs">
-          <div className="flex items-center space-x-4">
-            <div className="w-9 h-9 rounded bg-primary-soft text-primary flex items-center justify-center font-bold">
-              <Building2 className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-sm font-semibold tracking-tight text-text">
-                  {selectedCompany.canonical_name}
-                </h1>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-surface-raised border border-border text-text-muted">
-                  CIN: {selectedCompany.cin || 'null'}
-                </span>
-                {selectedCompany.isin && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-surface-raised border border-border text-text-muted">
-                    ISIN: {selectedCompany.isin}
-                  </span>
-                )}
-                {getCoverageBadge(selectedCompany.coverage_state)}
-              </div>
-              <div className="text-[11px] text-text-muted flex items-center space-x-3 mt-0.5">
-                <span>Sector: <strong>{selectedCompany.sector_group || selectedCompany.sector || 'General'}</strong></span>
-                <span>•</span>
-                <span>{selectedCompany.filing_count || selectedCompany.covered_filings?.length || 0} Covered Regulatory Filings</span>
-                {selectedCompany.coverage_state === 'VERIFIED' && selectedCompany.verification_date && (
-                  <>
-                    <span>•</span>
-                    <span className="text-success font-medium">
-                      Verified on {new Date(selectedCompany.verification_date).toLocaleDateString()}
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="company-header">
+          <h2 className="text-2xl font-semibold tracking-tight text-text">{selectedCompany.canonical_name}</h2>
+          <span className="h-7 px-3 inline-flex items-center rounded-full text-[13px] font-mono bg-surface-raised border border-border text-text-muted">
+            CIN {selectedCompany.cin || 'not on record'}
+          </span>
+          {selectedCompany.isin && (
+            <span className="h-7 px-3 inline-flex items-center rounded-full text-[13px] font-mono bg-surface-raised border border-border text-text-muted">
+              ISIN {selectedCompany.isin}
+            </span>
+          )}
+          {getCoverageBadge(selectedCompany.coverage_state)}
+          <span className="text-sm text-text-muted">
+            {selectedCompany.filing_count || selectedCompany.covered_filings?.length || 0} filings
+            {' · '}
+            {selectedCompany.sector_group || selectedCompany.sector || 'General'}
+          </span>
+          {selectedCompany.coverage_state === 'VERIFIED' && selectedCompany.verification_date && (
+            <span className="text-sm text-success">
+              Verified {new Date(selectedCompany.verification_date).toLocaleDateString()}
+            </span>
+          )}
         </div>
       )}
 
       {/* Error Alert */}
       {dataError && (
-        <div className="bg-danger-soft border-b border-danger/30 text-danger px-6 py-2 text-xs flex items-center justify-between">
+        <div className="bg-danger-soft border border-danger/30 rounded-control text-danger px-4 py-1.5 text-sm flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{dataError}</span>
@@ -848,14 +759,14 @@ export const CompanyPage: React.FC = () => {
 
       {/* AUTO_EXTRACTED Banner: Not Manually Reviewed */}
       {selectedCompany && selectedCompany.coverage_state === 'AUTO_EXTRACTED' && (
-        <div className="bg-warning-soft border-b border-warning/30 px-6 py-2 text-xs flex items-center justify-between text-warning">
+        <div className="bg-warning-soft border border-warning/30 rounded-control px-4 py-1.5 text-sm flex items-center justify-between gap-3 text-warning" data-testid="review-strip">
           <div className="flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span className="font-medium">
-              Not manually reviewed: Facts extracted deterministically from SEBI filings. Review in progress.
+              Not manually reviewed yet: facts were extracted automatically from SEBI filings.
             </span>
           </div>
-          <a href="#review" className="text-xs font-semibold underline hover:text-warning-dark">
+          <a href="#review" className="text-sm font-medium underline hover:text-warning-dark shrink-0">
             Open Review Queue
           </a>
         </div>
@@ -863,7 +774,7 @@ export const CompanyPage: React.FC = () => {
 
       {/* NOT_INGESTED State Banner & Intake Request */}
       {selectedCompany && selectedCompany.coverage_state === 'NOT_INGESTED' && (
-        <div className="p-12 max-w-xl mx-auto my-auto text-center bg-surface-raised border border-border rounded shadow-2xs space-y-4">
+        <div className="p-8 max-w-xl mx-auto text-center bg-surface border border-border rounded-card space-y-4">
           <div className="w-12 h-12 rounded-full bg-surface text-text-muted flex items-center justify-center mx-auto">
             <Inbox className="w-6 h-6" />
           </div>
@@ -895,7 +806,7 @@ export const CompanyPage: React.FC = () => {
               </button>
             )}
           </div>
-          <div className="text-[10px] text-text-subtle font-mono">
+          <div className="text-[13px] text-text-subtle font-mono">
             CIN: {selectedCompany.cin || 'Pending verification'} • SEBI Offer Document Track
           </div>
         </div>
@@ -903,24 +814,33 @@ export const CompanyPage: React.FC = () => {
 
       {/* Main Workspace Layout (Cytoscape Graph + Accepted Facts Table) */}
       {selectedCompany && selectedCompany.coverage_state !== 'NOT_INGESTED' && (
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-          {/* Left: Cytoscape Deterministic Graph (7 cols) */}
-          <div className="lg:col-span-7 border-r border-border flex flex-col bg-surface relative overflow-hidden">
-            <div className="border-b border-border bg-surface px-4 py-2 flex items-center justify-between text-xs">
+        <div
+          ref={workspaceRef}
+          className="grid grid-cols-1 lg:grid-cols-3 gap-card-gap lg:h-[var(--workspace-h)]"
+          style={{ ['--workspace-h' as string]: `${workspaceHeight}px` } as React.CSSProperties}
+          data-testid="company-workspace"
+        >
+          {/* Left: knowledge graph (two thirds) */}
+          <div
+            className="lg:col-span-2 h-[560px] lg:h-auto border border-border rounded-card flex flex-col bg-surface relative overflow-hidden"
+            data-testid="graph-card"
+            data-primary-card
+          >
+            <div className="border-b border-border bg-surface px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs whitespace-nowrap">
               <div className="flex items-center space-x-2 text-text font-medium">
                 <Share2 className="w-3.5 h-3.5 text-primary" />
                 <span>Corporate Knowledge Graph</span>
                 {graphCountLabel && (
                   <span
                     data-testid="graph-count"
-                    className="text-[11px] font-mono text-text-muted"
+                    className="text-[13px] font-mono text-text-muted"
                     title={graphCountLabel.title}
                   >
                     {graphCountLabel.text}
                   </span>
                 )}
                 {isLoadingFocus && (
-                  <span className="text-[11px] text-text-muted">Loading connections…</span>
+                  <span className="text-[13px] text-text-muted">Loading connections…</span>
                 )}
               </div>
 
@@ -930,7 +850,7 @@ export const CompanyPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleSelectGraphMode('standard')}
-                    className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                    className={`px-2 py-0.5 rounded text-[13px] font-medium transition-colors ${
                       graphMode === 'standard'
                         ? 'bg-primary text-primary-contrast font-semibold shadow-2xs'
                         : 'text-text-muted hover:text-text'
@@ -942,7 +862,7 @@ export const CompanyPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleSelectGraphMode('expert')}
-                    className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                    className={`px-2 py-0.5 rounded text-[13px] font-medium transition-colors ${
                       graphMode === 'expert'
                         ? 'bg-primary text-primary-contrast font-semibold shadow-2xs'
                         : 'text-text-muted hover:text-text'
@@ -983,7 +903,7 @@ export const CompanyPage: React.FC = () => {
                 </button>
                 <button
                   onClick={handleResetView}
-                  className="px-2 py-1 rounded hover:bg-surface-raised text-text-muted hover:text-primary border border-border flex items-center space-x-1 text-[11px] font-medium"
+                  className="px-2 py-1 rounded hover:bg-surface-raised text-text-muted hover:text-primary border border-border flex items-center space-x-1 text-[13px] font-medium"
                   title="Reset View"
                 >
                   <RotateCcw className="w-3 h-3" />
@@ -1002,7 +922,7 @@ export const CompanyPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => truncateFocus(focusStack.length - 1)}
-                  className="text-[10px] text-text-muted hover:text-text px-2 py-0.5 rounded border border-border bg-surface"
+                  className="text-[13px] text-text-muted hover:text-text px-2 py-0.5 rounded border border-border bg-surface"
                 >
                   ← Back
                 </button>
@@ -1071,21 +991,21 @@ export const CompanyPage: React.FC = () => {
               {/* Floating Tooltip */}
               {tooltip && (
                 <div
-                  className="absolute z-40 bg-surface-raised text-text border border-border text-[11px] rounded px-2.5 py-1.5 shadow-md pointer-events-none -translate-x-1/2 -translate-y-full whitespace-nowrap animate-in fade-in duration-100"
+                  className="absolute z-40 bg-surface-raised text-text border border-border text-[13px] rounded px-2.5 py-1.5 shadow-md pointer-events-none -translate-x-1/2 -translate-y-full whitespace-nowrap animate-in fade-in duration-100"
                   style={{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }}
                 >
                   <div className="font-semibold">{tooltip.label}</div>
                   {tooltip.type && (
-                    <div className="text-[10px] text-border font-mono">{tooltip.type}</div>
+                    <div className="text-[13px] text-border font-mono">{tooltip.type}</div>
                   )}
                   {tooltip.cin && (
-                    <div className="text-[10px] text-border font-mono">CIN: {tooltip.cin}</div>
+                    <div className="text-[13px] text-border font-mono">CIN: {tooltip.cin}</div>
                   )}
                 </div>
               )}
 
               {/* Dynamic Legend */}
-              <div className="absolute bottom-3 left-3 bg-surface-raised/95 backdrop-blur-xs border border-border rounded px-3 py-1.5 text-[10px] text-text-muted shadow-xs flex items-center space-x-3 pointer-events-none">
+              <div className="absolute bottom-3 left-3 bg-surface-raised/95 backdrop-blur-xs border border-border rounded px-3 py-1.5 text-[13px] text-text-muted shadow-xs flex items-center space-x-3 pointer-events-none">
                 {presentTypes.hasPerson && (
                   <span className="flex items-center space-x-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
@@ -1117,17 +1037,20 @@ export const CompanyPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right: Accepted Facts & Metrics (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col bg-surface overflow-hidden">
-            <div className="border-b border-border bg-surface px-4 py-2 flex items-center justify-between text-xs">
+          {/* Right: accepted facts (one third), scrolling inside the card */}
+          <div
+            className="h-[560px] lg:h-auto lg:min-h-0 border border-border rounded-card flex flex-col bg-surface overflow-hidden"
+            data-testid="facts-card"
+          >
+            <div className="border-b border-border bg-surface px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs whitespace-nowrap">
               <div className="flex items-center space-x-2 text-text font-medium">
                 <FileCheck className="w-3.5 h-3.5 text-success" />
                 <span>Accepted Regulatory Facts</span>
-                <span className="px-1.5 py-0.2 rounded-full bg-success-soft text-success font-semibold text-[10px]">
+                <span className="px-1.5 py-0.2 rounded-full bg-success-soft text-success font-semibold text-[13px]">
                   {facts.length}
                 </span>
               </div>
-              <span className="text-[11px] text-text-muted font-medium">Accepted facts only</span>
+              <span className="text-[13px] text-text-muted font-medium">Accepted facts only</span>
             </div>
 
             <div className="flex-1 overflow-y-auto divide-y divide-border">
@@ -1147,7 +1070,7 @@ export const CompanyPage: React.FC = () => {
                       <span className="font-semibold text-text tracking-tight">
                         {fact.relation.replace(/_/g, ' ')}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-success-soft text-success font-medium">
+                      <span className="px-1.5 py-0.5 rounded text-[13px] font-mono bg-success-soft text-success font-medium">
                         ACCEPTED
                       </span>
                     </div>
@@ -1165,7 +1088,7 @@ export const CompanyPage: React.FC = () => {
                             <span className="px-2 py-0.5 rounded bg-surface border border-border font-semibold text-text">
                               {fact.subject}
                             </span>
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary-soft text-primary font-bold tracking-wide">
+                            <span className="px-1.5 py-0.5 rounded text-[13px] font-mono bg-primary-soft text-primary font-bold tracking-wide">
                               {fact.relation}
                             </span>
                             <span className="px-2 py-0.5 rounded bg-surface border border-border font-semibold text-text">
@@ -1173,7 +1096,7 @@ export const CompanyPage: React.FC = () => {
                             </span>
                           </div>
                           {(fact.subject_mention || fact.object_mention) && (
-                            <div className="text-[10px] text-text-muted font-mono flex items-center space-x-1 pl-0.5">
+                            <div className="text-[13px] text-text-muted font-mono flex items-center space-x-1 pl-0.5">
                               <span className="text-text-subtle font-sans">Evidence mentions:</span>
                               <span className="italic">&ldquo;{fact.subject_mention || fact.subject}&rdquo;</span>
                               <span className="text-primary font-bold">&rarr;</span>
@@ -1185,19 +1108,19 @@ export const CompanyPage: React.FC = () => {
                     </div>
 
                     {/* Context & Provenance */}
-                    <div className="flex items-center justify-between text-[11px] text-text-muted pt-1">
+                    <div className="flex items-center justify-between text-[13px] text-text-muted pt-1">
                       <div className="flex items-center space-x-2">
                         <span className="px-1.5 py-0.5 rounded bg-surface border border-border">
                           {fact.period || 'General'}
                         </span>
                         {fact.basis && (
-                          <span className="capitalize text-text-subtle font-mono text-[10px]">
+                          <span className="capitalize text-text-subtle font-mono text-[13px]">
                             ({fact.basis})
                           </span>
                         )}
                         <a
                           href={`/terms?term=${encodeURIComponent(fact.relation)}&company_id=${encodeURIComponent(selectedCompany?.company_id || '')}&period=${encodeURIComponent(fact.period || '')}&evidence_id=${encodeURIComponent(fact.evidence_ids?.[0] || '')}`}
-                          className="text-text-subtle hover:text-primary hover:underline flex items-center space-x-1 font-medium font-mono text-[10px]"
+                          className="text-text-subtle hover:text-primary hover:underline flex items-center space-x-1 font-medium font-mono text-[13px]"
                           title="Explain definition and worked example in chat"
                         >
                           <span>Explain in Chat &rarr;</span>
@@ -1249,30 +1172,30 @@ export const CompanyPage: React.FC = () => {
             ) : evidenceDetail ? (
               <>
                 <div>
-                  <label className="text-[10px] uppercase font-semibold text-text-muted block mb-1">
+                  <label className="text-[13px] uppercase font-semibold text-text-muted block mb-1">
                     Document Source
                   </label>
                   <div className="font-semibold text-text">
                     {evidenceDetail.document_title || 'SEBI Regulatory Filing'}
                   </div>
-                  <div className="text-[11px] text-text-muted font-mono mt-0.5">
+                  <div className="text-[13px] text-text-muted font-mono mt-0.5">
                     Version: {evidenceDetail.version_label || evidenceDetail.version_id} • Page {evidenceDetail.page}
                   </div>
                 </div>
 
                 {evidenceDetail.section_path && (
                   <div>
-                    <label className="text-[10px] uppercase font-semibold text-text-muted block mb-1">
+                    <label className="text-[13px] uppercase font-semibold text-text-muted block mb-1">
                       Section Hierarchy
                     </label>
-                    <div className="p-2 rounded bg-surface border border-border font-mono text-[11px] text-text">
+                    <div className="p-2 rounded bg-surface border border-border font-mono text-[13px] text-text">
                       {evidenceDetail.section_path}
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label className="text-[10px] uppercase font-semibold text-text-muted block mb-1">
+                  <label className="text-[13px] uppercase font-semibold text-text-muted block mb-1">
                     Verbatim Document Passage
                   </label>
                   <div className="p-3 rounded bg-primary-soft/30 border border-primary/20 text-text leading-relaxed font-sans italic">
@@ -1280,14 +1203,14 @@ export const CompanyPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-1.5 text-[11px] text-text-muted">
+                <div className="flex items-center space-x-1.5 text-[13px] text-text-muted">
                   <CheckCircle2 className="w-3.5 h-3.5 text-success flex-shrink-0" />
                   <span>Verified Document Disclosure Coordinates (Reconciled)</span>
                 </div>
 
                 {/* Embedded Document Page Scan Preview */}
                 <div className="border border-border rounded overflow-hidden bg-surface-raised">
-                  <div className="px-3 py-1.5 bg-surface border-b border-border text-[10px] font-mono text-text-muted flex items-center justify-between">
+                  <div className="px-3 py-1.5 bg-surface border-b border-border text-[13px] font-mono text-text-muted flex items-center justify-between">
                     <span className="font-semibold text-text">SEBI Regulatory Document Page Scan</span>
                     <span className="text-primary font-bold">Page {evidenceDetail.page}</span>
                   </div>

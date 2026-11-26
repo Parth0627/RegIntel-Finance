@@ -228,16 +228,16 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
               <div className="text-xl font-semibold font-mono text-text">
                 {Number(volatility.value).toFixed(2)}%
               </div>
-              <div className="text-[11px] text-text-muted mt-1">
+              <div className="text-[13px] text-text-muted mt-1">
                 Sample standard deviation annualized across 252 trading days
               </div>
             </div>
           ) : (
             <div className="space-y-1">
-              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-mono bg-surface-raised border border-border text-text-subtle font-medium">
+              <span className="inline-block px-2 py-0.5 rounded text-[13px] font-mono bg-surface-raised border border-border text-text-subtle font-medium">
                 UNAVAILABLE
               </span>
-              <p className="text-[11px] text-text-muted leading-tight">
+              <p className="text-[13px] text-text-muted leading-tight">
                 {volatility?.reason || 'Requires at least 3 daily return observations to compute.'}
               </p>
             </div>
@@ -260,7 +260,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
             <div className="text-xl font-semibold font-mono text-text">
               {Number(analytics?.max_drawdown_pct || 0).toFixed(2)}%
             </div>
-            <div className="text-[11px] text-text-muted mt-1">
+            <div className="text-[13px] text-text-muted mt-1">
               Largest historical peak-to-trough decline in simulated equity
             </div>
           </div>
@@ -284,7 +284,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
             </div>
             <span className="text-xs text-text-subtle">in equities</span>
           </div>
-          <div className="text-[11px] text-text-muted">
+          <div className="text-[13px] text-text-muted">
             ₹{Number(analytics?.current_cash || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })} unallocated cash
           </div>
         </div>
@@ -297,7 +297,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
           <div className="space-y-0.5">
             <strong className="block">Analytics Disclosures:</strong>
             {analytics.warnings.map((w, idx) => (
-              <p key={idx} className="text-[11px]">{w}</p>
+              <p key={idx} className="text-[13px]">{w}</p>
             ))}
           </div>
         </div>
@@ -310,7 +310,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
           <div className="flex items-center justify-between pb-2 border-b border-border">
             <div>
               <h3 className="text-sm font-semibold text-text">Equity Valuation Curve</h3>
-              <p className="text-[11px] text-text-muted">
+              <p className="text-[13px] text-text-muted">
                 Dated daily mark-to-market trajectory (M4.3 deterministic series)
               </p>
             </div>
@@ -336,7 +336,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
             <div className="max-h-[300px] overflow-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-border text-text-muted text-[11px] bg-surface-raised">
+                  <tr className="border-b border-border text-text-muted text-[13px] bg-surface-raised">
                     <th scope="col" className="px-3 py-2 font-medium">Quote Date</th>
                     <th scope="col" className="px-3 py-2 font-medium text-right">Total Equity</th>
                     <th scope="col" className="px-3 py-2 font-medium text-right">Cash</th>
@@ -384,7 +384,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ analytics, onOpenExp
         <div className="bg-surface border border-border rounded-lg p-5 shadow-sm space-y-3">
           <div className="pb-2 border-b border-border">
             <h3 className="text-sm font-semibold text-text">Portfolio Breakdown</h3>
-            <p className="text-[11px] text-text-muted">
+            <p className="text-[13px] text-text-muted">
               Allocation weights summing strictly to 100%
             </p>
           </div>

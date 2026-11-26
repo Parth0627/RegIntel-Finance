@@ -9,7 +9,7 @@ Read section 1 first. It explains what we copy, what we change and why.
 # 1. Verdict and decisions
 
 ## 1.1 Does it look good, and does it suit us?
-Yes. The dark canvas with one accent colour, big rounded cards and a pill navigation is clean, modern and calm, and it fits a data-heavy product. It also maps well to your modules: Overview, Markets Overview, Company Intelligence, Compare and Ask, Financial Terms, Practice Portfolio. A pill navigation with these six items looks like the reference.
+Yes. The dark canvas with one accent colour, big rounded cards and a pill navigation is clean, modern and calm, and it fits a data-heavy product. It also maps well to your modules: Overview, Market Overview, Company Intelligence, Compare and Ask, Financial Terms, Virtual Portfolio. A pill navigation with these six items looks like the reference.
 
 ## 1.2 What we adapt (so it stays professional and original)
 | Reference element | Decision | Reason |
@@ -96,7 +96,7 @@ Rules: flat fills, no gradients; always direct labels or a legend with values; n
 |---|---|
 | Top bar | Left: logo pill (rounded container with the RegIntel mark and name). Centre: pill navigation capsule (height 56, radius full, 1 px border, `--surface` background). Right: search icon button, theme toggle, user avatar menu (initials). On tablet the navigation collapses into a scrollable pill row; below 768 px it becomes a menu button. |
 | Navigation item | 15 px medium, padding 10 x 20. Active item: `--primary` fill with `--on-primary` text, radius full. Inactive: `--text-muted`, hover `--text`. Focus ring 2 px `--primary` with offset. |
-| Customer nav items | Overview, Markets, Company Intelligence, Compare and Ask, Financial Terms, Practice Portfolio |
+| Customer nav items | Overview, Markets, Company Intelligence, Compare and Ask, Financial Terms, Virtual Portfolio |
 | Admin shell | Same top bar with an "Administrator" badge, plus a left circular icon rail (44 px buttons, active = accent fill, tooltip labels) for: Overview, Review queue, Ingestion, Coverage, Requests, Data sources and health, Users, Glossary, Unknown terms, Feedback, Usage. Customer pages never contain admin items. |
 | KPI card | `--surface`, radius 24, padding 24. Label 14 px muted; value 32 to 36 px semibold; one muted line below ("4.3% from last month" in plain text with a small arrow glyph in text colour, no green or red); a 40 px circular arrow button top right that links to the detail page. |
 | Chart card | Title 20 px, a dropdown pill (for range or period) on the right, small segmented toggle chips under the title (selected chip = accent fill), chart below with light grid lines in `--border`, axis labels `--text-subtle`. |
@@ -120,12 +120,12 @@ Rules: flat fills, no gradients; always direct labels or a legend with values; n
 
 | Page | Layout |
 |---|---|
-| Overview (signed-in home) | Title "Overview" and a plain greeting (no emoji). Row of 4 KPI cards: Nifty 50, Nifty Smallcap 250, Practice portfolio value, Companies with verified filings. Two chart cards: "Market overview" (index chart with range dropdown) and "Sector mix" donut (share of the companies you track, descriptive only). Bottom row: "Continue where you left off" list (last comparison, last company, last chat topic), "Portfolio snapshot" card, "Terms to explore" chips. Data source and as-of line under the title. |
+| Overview (signed-in home) | Title "Overview" and a plain greeting (no emoji). Row of 4 KPI cards: Nifty 50, Nifty Smallcap 250, Virtual portfolio value, Companies with verified filings. Two chart cards: "Market overview" (index chart with range dropdown) and "Sector mix" donut (share of the companies you track, descriptive only). Bottom row: "Continue where you left off" list (last comparison, last company, last chat topic), "Portfolio snapshot" card, "Terms to explore" chips. Data source and as-of line under the title. |
 | Markets | KPI row (indices, market status, last data date), sector bars card, movers lists (gainers and decliners with liquidity note), market status strip. |
 | Company Intelligence | Header card with company name, CIN and ISIN chips, coverage badge; large graph card (view toggle chips: Standard, Expert); right column facts list card (rows with period, basis, "Inspect evidence"); evidence drawer. |
 | Compare and Ask | Picker bar in a card; "At a glance" row of cards; summary card with Simple/Detailed segmented control; comparison table card; Ask panel. |
 | Financial Terms | Two-column: left list card (starter questions, history), right chat card with message blocks and example cards. |
-| Practice Portfolio | KPI row (value, cash, return since start, invested); equity curve card; allocation donut card; holdings list card; orders list; health and goals cards; replay controls in a toolbar pill. |
+| Virtual Portfolio | KPI row (value, cash, return since start, invested); equity curve card; allocation donut card; holdings list card; orders list; health and goals cards; replay controls in a toolbar pill. |
 | Auth pages | Centred card on the canvas with the logo pill and one accent button. |
 | Admin pages | Left icon rail, KPI row, tables in cards; the same components. |
 
@@ -141,7 +141,7 @@ The top capsule navigation moves between modules. Inside a module, a second, sma
 | Compare and Ask | Overview, Full table, Price chart, Ownership, Ask | Overview contains the At a glance cards and the AI summary so beginners see them first; the picker bar stays above the tabs |
 | Stock page | Overview, Price and returns, Fundamentals, Ownership, Ask | Same pattern as Compare |
 | Financial Terms | Ask, Browse terms | Ask is the chat; Browse is the glossary list |
-| Practice Portfolio | Overview, Holdings, Orders, Analytics, Behaviour, Debrief, More | More (dropdown pill) holds Goals and health, Understand your return, Decisions journal, Stress view, Report. Trade is a primary button on the right of the row, not a tab. Replay controls stay in a toolbar above the tabs. |
+| Virtual Portfolio | Overview, Holdings, Orders, Analytics, Behaviour, Debrief, More | More (dropdown pill) holds Goals and health, Understand your return, Decisions journal, Stress view, Report. Trade is a primary button on the right of the row, not a tab. Replay controls stay in a toolbar above the tabs. |
 | Admin: Review queue | Pending, Accepted, Rejected, Conflicts | Counts on the tabs |
 | Admin: Ingestion | Upload, Jobs, Requests | |
 | Admin: Coverage | By company, By stage | |
@@ -207,7 +207,7 @@ Report, screenshots of the landing, Company, Compare, Terms, Portfolio and one a
 
 ```text
 Stage UI-3: Overview (signed-in home), Markets, landing (signed out) and auth pages. Plan briefly (max 30 lines) using the page templates in section 4 and wait for approval. Then implement:
-1. Overview: title, plain greeting (no emoji), KPI row (Nifty 50, Nifty Smallcap 250, practice portfolio value, companies with verified filings), "Market overview" chart card with range dropdown, "Sector mix" donut card, bottom row cards (continue where you left off, portfolio snapshot, terms to explore). Use only real data from the existing APIs; where data is missing show designed unavailable states, and show the data as-of line and the demo-data notice where relevant.
+1. Overview: title, plain greeting (no emoji), KPI row (Nifty 50, Nifty Smallcap 250, virtual portfolio value, companies with verified filings), "Market overview" chart card with range dropdown, "Sector mix" donut card, bottom row cards (continue where you left off, portfolio snapshot, terms to explore). Use only real data from the existing APIs; where data is missing show designed unavailable states, and show the data as-of line and the demo-data notice where relevant.
 2. Markets: KPI row, sector bars, movers lists with the liquidity note, market status strip, all with the new cards, organised with SectionTabs (Indices, Sectors, Movers) under the page title.
 3. Landing: signed-out hero without gradients or illustrations (title, one sentence, two module cards, sign-in buttons), footer disclaimer.
 4. Auth pages: centred card on the canvas.
@@ -224,10 +224,10 @@ Stage UI-4: Company Intelligence, Stock page and Compare. Plan briefly and wait 
 Screenshots (both themes, 1440 and 1024), tests, commit, STOP.
 ```
 
-## Stage UI-5: Financial Terms and Practice Portfolio
+## Stage UI-5: Financial Terms and Virtual Portfolio
 
 ```text
-Stage UI-5: Financial Terms and Practice Portfolio. Plan briefly and wait for approval. Implement per section 4:
+Stage UI-5: Financial Terms and Virtual Portfolio. Plan briefly and wait for approval. Implement per section 4:
 1. Terms: SectionTabs (Ask, Browse terms); the Ask tab is a two-column layout with a list card (starter questions, history) and a chat card; message blocks, example cards, follow-up chips and the "What did the assistant use?" drawer restyled.
 2. Portfolio: SectionTabs (Overview, Holdings, Orders, Analytics, Behaviour, Debrief, More with Goals and health, Understand your return, Decisions journal, Stress view, Report), a primary Trade button on the right of the tab row, replay controls in a toolbar above the tabs; Overview tab: KPI row, equity curve card (chart palette, dashed benchmark line), allocation donut card, holdings and orders list cards, health and goals as cards (neutral wording, no "On track"), replay controls in a toolbar pill, order ticket and impact preview restyled, debrief and behaviour tabs restyled. Gains and losses use +/- signs and the muted tokens only.
 Screenshots (both themes, 1440 and 1024), tests, commit, STOP.

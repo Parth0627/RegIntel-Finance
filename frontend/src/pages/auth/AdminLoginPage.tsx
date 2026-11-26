@@ -61,13 +61,13 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onNavigate, retu
   return (
     <div className="min-h-screen bg-bg flex flex-col justify-between p-6">
       {/* Header bar */}
-      <div className="flex items-center justify-between max-w-6xl w-full mx-auto">
+      <div className="flex items-center justify-between max-w-content w-full mx-auto">
         <div className="flex items-center space-x-2.5">
           <div className="w-6 h-6 rounded bg-primary flex items-center justify-center text-primary-contrast text-xs font-semibold">
             R
           </div>
           <span className="font-semibold text-sm tracking-tight text-text">RegIntel Finance</span>
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-primary-soft text-primary font-semibold uppercase">
+          <span className="px-2 py-0.5 rounded text-[13px] font-mono bg-primary-soft text-primary font-semibold uppercase">
             Admin console
           </span>
         </div>
@@ -88,7 +88,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onNavigate, retu
         <div className="rounded border border-border bg-surface-raised p-8 shadow-sm">
           {/* Distinct Heading & Console Label */}
           <div className="mb-6">
-            <div className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-mono bg-surface border border-border text-text-muted mb-2">
+            <div className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[13px] font-mono bg-surface border border-border text-text-muted mb-2">
               <ShieldCheck className="w-3 h-3 text-primary" />
               <span>Restricted Area</span>
             </div>
@@ -150,13 +150,13 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onNavigate, retu
           {/* Quick Mock Dev Sign-In Selector */}
           {isMockMode && (
             <div className="mt-6 pt-4 border-t border-border">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-text-muted block mb-2">
+              <span className="text-[13px] font-mono uppercase tracking-wider text-text-muted block mb-2">
                 Dev Mock Sign In As:
               </span>
               <button
                 type="button"
                 onClick={handleQuickAdminSignIn}
-                className="w-full py-1.5 px-2 rounded border border-border bg-surface hover:bg-surface-raised text-[11px] font-medium text-text text-center transition-colors"
+                className="w-full py-1.5 px-2 rounded border border-border bg-surface hover:bg-surface-raised text-[13px] font-medium text-text text-center transition-colors"
               >
                 Sign in as Seeded Admin (Lead Operator)
               </button>
@@ -178,7 +178,7 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onNavigate, retu
       </div>
 
       {/* Footer */}
-      <div className="text-center text-[11px] text-text-muted max-w-md mx-auto">
+      <div className="text-center text-[13px] text-text-muted max-w-md mx-auto">
         RegIntel Finance Administrative Gateway • Authorized Personnel Only.
       </div>
     </div>

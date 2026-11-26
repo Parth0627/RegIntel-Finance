@@ -207,7 +207,7 @@ export const ComparePage: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="w-full py-4 space-y-4">
       {/* 1. Freshness Status Bar */}
       <FreshnessBar />
 
@@ -301,7 +301,7 @@ export const ComparePage: React.FC = () => {
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <span>Comparability Considerations:</span>
           </div>
-          <ul className="list-disc list-inside space-y-0.5 text-[11px] text-text font-mono pl-1">
+          <ul className="list-disc list-inside space-y-0.5 text-[13px] text-text font-mono pl-1">
             {compareData.warnings.map((w, idx) => (
               <li key={idx}>
                 <strong>[{w.code}]</strong> {w.message}

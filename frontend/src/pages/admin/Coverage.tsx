@@ -55,13 +55,13 @@ export const AdminCoveragePage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+    <div className="w-full max-w-content mx-auto px-gutter py-4 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between pb-4 border-b border-border">
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-xl font-bold text-text tracking-tight">Admin Registry & Coverage Matrix</h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-primary-soft text-primary font-semibold">
+            <span className="px-2 py-0.5 rounded text-[13px] font-mono bg-primary-soft text-primary font-semibold">
               ADMIN MODE
             </span>
           </div>
@@ -106,14 +106,14 @@ export const AdminCoveragePage: React.FC = () => {
           <span className="text-xs font-bold text-text uppercase tracking-wider">
             All 20 Registered Companies ({coverageData.length})
           </span>
-          <span className="text-[11px] text-text-muted">
+          <span className="text-[13px] text-text-muted">
             Source: <code className="font-mono">data/registry/companies.yaml</code>
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-surface/50 border-b border-border text-[11px] text-text-muted uppercase">
+            <thead className="bg-surface/50 border-b border-border text-[13px] text-text-muted uppercase">
               <tr>
                 <th className="px-4 py-2.5">Company</th>
                 <th className="px-3 py-2.5">Sector Group</th>
@@ -131,21 +131,21 @@ export const AdminCoveragePage: React.FC = () => {
                 <tr key={c.company_id} className="hover:bg-surface/70 transition-colors">
                   <td className="px-4 py-3 font-semibold text-text">
                     <div>{c.canonical_name}</div>
-                    <div className="text-[10px] text-text-muted font-mono font-normal">
+                    <div className="text-[13px] text-text-muted font-mono font-normal">
                       CIN: {c.cin || 'null (unverified)'}
                     </div>
                   </td>
                   <td className="px-3 py-3 text-text-muted font-medium">{c.sector_group || 'Other'}</td>
                   <td className="px-3 py-3">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold font-mono border ${getBadgeClass(
+                      className={`px-2 py-0.5 rounded text-[13px] font-semibold font-mono border ${getBadgeClass(
                         c.coverage_state
                       )}`}
                     >
                       {c.coverage_state}
                     </span>
                   </td>
-                  <td className="px-3 py-3 font-mono text-[11px] text-text-muted capitalize">
+                  <td className="px-3 py-3 font-mono text-[13px] text-text-muted capitalize">
                     {c.pipeline_stage.toLowerCase()}
                   </td>
                   <td className="px-3 py-3 text-right font-mono">{c.filing_count}</td>
@@ -169,7 +169,7 @@ export const AdminCoveragePage: React.FC = () => {
               User Ingestion Requests ({ingestionRequests.length})
             </span>
           </div>
-          <span className="text-[11px] text-text-muted">Recorded via end-user search &ldquo;Request Ingestion&rdquo;</span>
+          <span className="text-[13px] text-text-muted">Recorded via end-user search &ldquo;Request Ingestion&rdquo;</span>
         </div>
 
         {ingestionRequests.length === 0 ? (
@@ -179,7 +179,7 @@ export const AdminCoveragePage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-surface/50 border-b border-border text-[11px] text-text-muted uppercase">
+              <thead className="bg-surface/50 border-b border-border text-[13px] text-text-muted uppercase">
                 <tr>
                   <th className="px-4 py-2.5">Request ID</th>
                   <th className="px-4 py-2.5">Company ID</th>
@@ -188,13 +188,13 @@ export const AdminCoveragePage: React.FC = () => {
                   <th className="px-4 py-2.5">Requested At</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border font-mono text-[11px]">
+              <tbody className="divide-y divide-border font-mono text-[13px]">
                 {ingestionRequests.map((req) => (
                   <tr key={req.request_id} className="hover:bg-surface">
                     <td className="px-4 py-2.5 text-text font-medium">{req.request_id.slice(0, 8)}...</td>
                     <td className="px-4 py-2.5 text-text-muted">{req.company_id.slice(0, 8)}...</td>
                     <td className="px-4 py-2.5">
-                      <span className="px-1.5 py-0.5 rounded text-[10px] bg-warning-soft text-warning font-semibold">
+                      <span className="px-1.5 py-0.5 rounded text-[13px] bg-warning-soft text-warning font-semibold">
                         {req.status}
                       </span>
                     </td>

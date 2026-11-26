@@ -11,7 +11,6 @@ import {
   ShieldAlert,
   Filter,
   Layers,
-  ChevronRight,
   RotateCcw,
   FileCheck,
 } from 'lucide-react';
@@ -285,22 +284,13 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+    <div className="w-full py-4 space-y-4">
       {/* Top Breadcrumb & Freshness Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2 text-xs text-text-muted">
-            <span className="cursor-pointer hover:underline" onClick={() => onNavigate('/')}>
-              Home
-            </span>
-            <ChevronRight className="w-3.5 h-3.5" />
-            <span className="font-semibold text-text">Markets Dashboard</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-text mt-1">
-            Indian Equity Markets Overview
-          </h1>
-          <p className="text-xs text-text-muted mt-0.5">
-            Computed strictly from stored regulatory database records with liquidity screening and zero forward predictions.
+          <h1 className="text-2xl font-semibold tracking-tight text-text">Market Overview</h1>
+          <p className="text-sm text-text-muted mt-1">
+            Indian equities, computed from stored end-of-day prices with a liquidity screen. No forecasts.
           </p>
         </div>
 
@@ -348,14 +338,16 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
               <div
                 key={idx.symbol}
                 data-testid={`index-unavailable-${idx.symbol}`}
-                className="rounded-lg border border-border bg-surface p-5 space-y-3 shadow-xs"
+                className="h-full rounded-card border border-border bg-surface p-card flex flex-col gap-3"
               >
                 <div>
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-text-muted">{idx.symbol}</div>
-                  <div className="text-sm font-semibold text-text">{idx.name}</div>
+                  <div className="text-[13px] font-mono uppercase tracking-wider text-text-muted">{idx.symbol}</div>
+                  <div className="text-base font-semibold text-text">{idx.name}</div>
                 </div>
-                <div className="text-sm font-medium text-text-muted">Not available</div>
-                <div className="text-[11px] text-text-subtle">{idx.note || 'No stored price history for this index.'}</div>
+                <div className="text-2xl font-semibold text-text-muted leading-[40px]">Not available</div>
+                <div className="mt-auto pt-2 border-t border-border text-[13px] text-text-subtle">
+                  {idx.note || 'No stored price history for this index.'}
+                </div>
               </div>
             );
           }
@@ -378,14 +370,14 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
           return (
             <div
               key={idx.symbol}
-              className="rounded-lg border border-border bg-surface p-5 space-y-3 shadow-xs hover:border-primary/40 transition-colors"
+              className="h-full rounded-card border border-border bg-surface p-card flex flex-col gap-3 hover:border-primary/40 transition-colors"
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-text-muted">
+                  <div className="text-[13px] font-mono uppercase tracking-wider text-text-muted">
                     {idx.symbol}
                   </div>
-                  <div className="text-sm font-semibold text-text">{idx.name}</div>
+                  <div className="text-base font-semibold text-text">{idx.name}</div>
                 </div>
                 <div
                   className={`flex items-center space-x-1 px-2 py-0.5 rounded text-xs font-semibold ${
@@ -403,18 +395,18 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
               </div>
 
               <div className="flex items-baseline space-x-2">
-                <span className="text-2xl font-bold font-mono tracking-tight text-text">
+                <span className="text-[32px] leading-[40px] font-semibold tabular-nums tracking-tight text-text" data-kpi>
                   {levelNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
-                <span className="text-[11px] text-text-muted">INR</span>
+                <span className="text-[13px] text-text-muted">INR</span>
               </div>
               {idx.as_of_date && (
-                <div className="text-[10px] text-text-subtle" data-testid={`index-as-of-${idx.symbol}`}>
+                <div className="text-[13px] text-text-subtle" data-testid={`index-as-of-${idx.symbol}`}>
                   End-of-day close, {idx.as_of_date}
                 </div>
               )}
 
-              <div className="pt-2 border-t border-border grid grid-cols-4 gap-1 text-[10px] font-mono text-center">
+              <div className="mt-auto pt-2 border-t border-border grid grid-cols-4 gap-1 text-[13px] font-mono text-center">
                 <div>
                   <div className="text-text-subtle">1D</div>
                   <div className={c1d >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
@@ -494,7 +486,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Section 1: Sector Performance Overview */}
-      <div className="rounded-lg border border-border bg-surface p-6 space-y-4">
+      <div data-primary-card className="rounded-card border border-border bg-surface p-card space-y-4 min-h-[560px]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center space-x-2">
@@ -576,7 +568,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                         {mean >= 0 ? '+' : ''}
                         {mean.toFixed(2)}%
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-[11px]">
+                      <td className="py-2.5 px-3 text-right font-mono text-[13px]">
                         <span className="text-emerald-600 dark:text-emerald-400">{sec.positive_count}</span>
                         <span className="text-text-subtle"> / </span>
                         <span className="text-rose-600 dark:text-rose-400">{sec.negative_count}</span>
@@ -591,7 +583,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Section 2: Liquidity-Screened Movers (Gainers and Decliners) */}
-      <div className="rounded-lg border border-border bg-surface p-6 space-y-4">
+      <div className="rounded-card border border-border bg-surface p-card space-y-4">
         <div>
           <div className="flex items-center space-x-2">
             <Activity className="w-4 h-4 text-primary" />
@@ -620,7 +612,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                 <TrendingUp className="w-4 h-4" />
                 <span>Top Gainers ({windowPeriod})</span>
               </div>
-              <span className="text-[11px] text-text-subtle font-mono">{gainers.length} screened</span>
+              <span className="text-[13px] text-text-subtle font-mono">{gainers.length} screened</span>
             </div>
 
             <div className="border border-border rounded overflow-hidden">
@@ -641,7 +633,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                       <tr key={stock.instrument_id} className="hover:bg-surface-raised/40 transition-colors">
                         <td className="py-2.5 px-3">
                           <div className="font-semibold font-mono text-text">{stock.symbol}</div>
-                          <div className="text-[10px] text-text-muted truncate max-w-[140px]">{stock.name}</div>
+                          <div className="text-[13px] text-text-muted truncate max-w-[140px]">{stock.name}</div>
                         </td>
                         <td className="py-2.5 px-2 text-right font-mono text-text">
                           ₹{price.toFixed(2)}
@@ -653,7 +645,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                           {inDemoSet(stock.symbol) && (
                           <button
                             onClick={() => compareWithPeers(stock.symbol)}
-                            className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[11px] transition-colors"
+                            className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[13px] transition-colors"
                             title={compareTitle(stock.symbol)}
                           >
                             Compare
@@ -682,7 +674,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                 <TrendingDown className="w-4 h-4" />
                 <span>Top Decliners ({windowPeriod})</span>
               </div>
-              <span className="text-[11px] text-text-subtle font-mono">{decliners.length} screened</span>
+              <span className="text-[13px] text-text-subtle font-mono">{decliners.length} screened</span>
             </div>
 
             <div className="border border-border rounded overflow-hidden">
@@ -703,7 +695,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                       <tr key={stock.instrument_id} className="hover:bg-surface-raised/40 transition-colors">
                         <td className="py-2.5 px-3">
                           <div className="font-semibold font-mono text-text">{stock.symbol}</div>
-                          <div className="text-[10px] text-text-muted truncate max-w-[140px]">{stock.name}</div>
+                          <div className="text-[13px] text-text-muted truncate max-w-[140px]">{stock.name}</div>
                         </td>
                         <td className="py-2.5 px-2 text-right font-mono text-text">
                           ₹{price.toFixed(2)}
@@ -715,7 +707,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                           {inDemoSet(stock.symbol) && (
                           <button
                             onClick={() => compareWithPeers(stock.symbol)}
-                            className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[11px] transition-colors"
+                            className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[13px] transition-colors"
                             title={compareTitle(stock.symbol)}
                           >
                             Compare
@@ -740,7 +732,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Section 3: Browse by Sector & Market Cap */}
-      <div className="rounded-lg border border-border bg-surface p-6 space-y-4">
+      <div className="rounded-card border border-border bg-surface p-card space-y-4">
         <div>
           <div className="flex items-center space-x-2">
             <Layers className="w-4 h-4 text-primary" />
@@ -795,7 +787,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
             <span>With filing data only ({filingCount})</span>
           </label>
 
-          <span className="text-[11px] text-text-subtle font-mono ml-auto" data-testid="browse-count">
+          <span className="text-[13px] text-text-subtle font-mono ml-auto" data-testid="browse-count">
             Showing {filteredInstruments.length} stocks
           </span>
         </div>
@@ -812,18 +804,18 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-bold text-xs text-text">{inst.symbol}</span>
                   <span
-                    className="text-[9px] font-mono px-1 py-0.2 rounded bg-surface border border-border text-text-muted"
+                    className="text-[13px] font-mono px-1 py-0.2 rounded bg-surface border border-border text-text-muted"
                     title={inst.size_bucket === 'UNKNOWN' ? 'Size not classified: not yet in an NSE size index list' : undefined}
                   >
                     {inst.size_bucket === 'UNKNOWN' ? 'SIZE N/A' : inst.size_bucket}
                   </span>
                 </div>
-                <div className="text-[11px] text-text-muted truncate mt-0.5">{inst.name}</div>
-                <div className="text-[10px] text-text-subtle truncate mt-0.5">{groupOf(inst)}</div>
+                <div className="text-[13px] text-text-muted truncate mt-0.5">{inst.name}</div>
+                <div className="text-[13px] text-text-subtle truncate mt-0.5">{groupOf(inst)}</div>
                 {inst.has_filing_data && (
                   <div
                     data-testid="filing-badge"
-                    className="mt-1.5 inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border border-success/30 bg-success-soft text-success font-medium"
+                    className="mt-1.5 inline-flex items-center gap-1 text-[13px] px-1.5 py-0.5 rounded border border-success/30 bg-success-soft text-success font-medium"
                     title={`${inst.verified_fact_count ?? 0} verified facts from the company's own filing: ${(inst.filing_labels || []).join(', ')}`}
                   >
                     <FileCheck className="w-3 h-3" />
@@ -835,7 +827,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
               <div className="flex items-center gap-2 pt-1">
                 <button
                   onClick={() => onNavigate(`/stock/${encodeURIComponent(inst.symbol)}`)}
-                  className="flex-1 py-1 rounded bg-surface border border-border hover:bg-surface-raised text-[10px] font-medium text-text text-center transition-colors"
+                  className="flex-1 py-1 rounded bg-surface border border-border hover:bg-surface-raised text-[13px] font-medium text-text text-center transition-colors"
                 >
                   View Stock
                 </button>
@@ -844,7 +836,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                     data-testid="compare-peers-btn"
                     onClick={() => compareWithPeers(inst.symbol)}
                     title={compareTitle(inst.symbol)}
-                    className="flex-1 py-1 rounded bg-primary text-primary-contrast hover:bg-primary-hover text-[10px] font-medium text-center transition-colors"
+                    className="flex-1 py-1 rounded bg-primary text-primary-contrast hover:bg-primary-hover text-[13px] font-medium text-center transition-colors"
                   >
                     Compare
                   </button>
@@ -867,7 +859,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
         <p className="leading-relaxed">
           <b>Liquidity Exclusions:</b> Market movers exclude the lower 20th percentile of traded values to eliminate illiquid micro-caps where wide bid-ask spreads yield deceptive percentage moves.
         </p>
-        <p className="leading-relaxed text-[11px] text-text-subtle">
+        <p className="leading-relaxed text-[13px] text-text-subtle">
           <b>Non-Advisory Mandate:</b> This platform produces strictly factual corporate analysis. Rankings, scores, verdicts, and directional investment recommendations are prohibited by institutional system design.
         </p>
       </div>

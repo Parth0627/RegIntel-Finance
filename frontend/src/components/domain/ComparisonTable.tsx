@@ -37,7 +37,7 @@ const FilingEvidenceBadge: React.FC<{
       <span
         data-testid="provenance-badge"
         title="The cited filing evidence could not be loaded, so this value is not shown as verified."
-        className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-raised border border-border text-text-muted text-[10px] font-mono"
+        className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-raised border border-border text-text-muted text-[13px] font-mono"
       >
         Evidence unavailable
       </span>
@@ -68,7 +68,7 @@ const FilingEvidenceBadge: React.FC<{
         }
         setUnavailable(true);
       }}
-      className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded bg-success-soft text-success text-[10px] font-mono hover:bg-success/20 transition-colors cursor-pointer"
+      className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded bg-success-soft text-success text-[13px] font-mono hover:bg-success/20 transition-colors cursor-pointer"
     >
       <ShieldCheck className="w-3 h-3" />
       <span>Verified from filing</span>
@@ -156,7 +156,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
       <span
         data-testid="provenance-badge"
         title={title}
-        className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-raised border border-border text-text-muted text-[10px] font-mono"
+        className="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-raised border border-border text-text-muted text-[13px] font-mono"
       >
         {info.label}
       </span>
@@ -177,7 +177,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                   <button
                     type="button"
                     onClick={toggleExpandAll}
-                    className="px-2 py-0.5 rounded text-[10px] font-mono text-text-muted hover:text-text bg-surface border border-border transition-colors"
+                    className="px-2 py-0.5 rounded text-[13px] font-mono text-text-muted hover:text-text bg-surface border border-border transition-colors"
                     title={isAllCollapsed ? 'Expand all categories' : 'Collapse all categories'}
                   >
                     {isAllCollapsed ? 'Expand All' : 'Collapse All'}
@@ -195,13 +195,13 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                   >
                     <div className="flex flex-col items-end space-y-0.5">
                       <span className="font-semibold text-text text-xs">{inst.symbol}</span>
-                      <span className="text-[11px] text-text-muted truncate max-w-[180px]">{inst.name}</span>
+                      <span className="text-[13px] text-text-muted truncate max-w-[180px]">{inst.name}</span>
                       <div className="flex items-center space-x-1.5 mt-1">
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-surface border border-border text-text-subtle">
+                        <span className="px-1.5 py-0.2 rounded text-[13px] font-mono bg-surface border border-border text-text-subtle">
                           {inst.size_bucket}
                         </span>
                         {cov !== undefined && cov !== null && (
-                          <span className="text-[10px] font-mono text-text-subtle">
+                          <span className="text-[13px] font-mono text-text-subtle">
                             {Number(cov).toFixed(0)}% cov
                           </span>
                         )}
@@ -237,14 +237,14 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                         ) : (
                           <ChevronDown className="w-3.5 h-3.5 text-text-subtle" />
                         )}
-                        <span className="uppercase tracking-wider font-mono text-[11px] text-text-muted">
+                        <span className="uppercase tracking-wider font-mono text-[13px] text-text-muted">
                           {category}
                         </span>
-                        <span className="text-[10px] font-mono text-text-subtle">
+                        <span className="text-[13px] font-mono text-text-subtle">
                           ({rowsInCategory.length} metrics)
                         </span>
                         {category === NOT_YET_GROUP && (
-                          <span className="text-[10px] font-normal text-text-subtle normal-case">
+                          <span className="text-[13px] font-normal text-text-subtle normal-case">
                             No verified source yet. These will come from the companies&apos; annual reports.
                           </span>
                         )}
@@ -275,7 +275,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                               <div className="flex items-start justify-between space-x-2">
                                 <div>
                                   <div className="font-medium text-text">{rowName}</div>
-                                  <div className="text-[10px] text-text-subtle font-mono">{row.unit}</div>
+                                  <div className="text-[13px] text-text-subtle font-mono">{row.unit}</div>
                                 </div>
                                 <button
                                   type="button"
@@ -300,7 +300,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                   className="px-4 py-3 text-right border-r border-border/40 last:border-r-0 align-top"
                                 >
                                   {!vo || vo.value === null ? (
-                                    <div className="text-text-subtle text-[11px] font-mono italic text-right max-w-[160px] ml-auto">
+                                    <div className="text-text-subtle text-[13px] font-mono italic text-right max-w-[160px] ml-auto">
                                       {vo?.reason ? (
                                         vo.reason.startsWith('Not applicable for lenders') ? (
                                           <span title={vo.reason} className="cursor-help text-text-muted not-italic font-normal">
@@ -317,7 +317,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                     <div className="flex flex-col items-end space-y-1">
                                       <span
                                         title={vo.reason || 'Data value is outside plausible bounds'}
-                                        className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-warning-soft text-warning border border-warning/30 flex items-center space-x-1 cursor-help"
+                                        className="px-1.5 py-0.5 rounded text-[13px] font-mono bg-warning-soft text-warning border border-warning/30 flex items-center space-x-1 cursor-help"
                                       >
                                         <AlertCircle className="w-3 h-3" />
                                         <span>Check data</span>
@@ -332,7 +332,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                         {isLeader && (
                                           <span
                                             title={row.leader?.note || 'generally considered stronger on this measure'}
-                                            className="px-1.5 py-0.2 rounded text-[9px] font-mono uppercase bg-primary-soft text-primary font-semibold border border-primary/20"
+                                            className="px-1.5 py-0.2 rounded text-[13px] font-mono uppercase bg-primary-soft text-primary font-semibold border border-primary/20"
                                           >
                                             {row.leader?.label}
                                           </span>
@@ -344,7 +344,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
 
                                       {/* Period & Basis */}
                                       {(vo.period || vo.basis) && (
-                                        <span className="text-[10px] font-mono text-text-subtle">
+                                        <span className="text-[13px] font-mono text-text-subtle">
                                           {[vo.period, vo.basis].filter(Boolean).join(' · ')}
                                         </span>
                                       )}
@@ -359,7 +359,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                             <span
                                               key={flag}
                                               title={`Data Quality Flag: ${flag}`}
-                                              className="px-1 py-0.2 rounded text-[9px] font-mono bg-warning-soft text-warning border border-warning/30 flex items-center space-x-0.5"
+                                              className="px-1 py-0.2 rounded text-[13px] font-mono bg-warning-soft text-warning border border-warning/30 flex items-center space-x-0.5"
                                             >
                                               <AlertCircle className="w-2.5 h-2.5" />
                                               <span>{flag}</span>
@@ -385,14 +385,14 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({
                                   </div>
                                   <p>{row.explanation}</p>
                                   {tier === 'EXPERT' && row.expert_note && (
-                                    <p className="text-text-subtle italic text-[11px] mt-1">
+                                    <p className="text-text-subtle italic text-[13px] mt-1">
                                       Expert note: {row.expert_note}
                                     </p>
                                   )}
                                   <div className="pt-1.5 flex items-center space-x-3">
                                     <a
                                       href={`/terms?term=${encodeURIComponent(rowName)}&metric_id=${encodeURIComponent(row.metric_id)}${instruments.length > 0 ? `&ticker=${encodeURIComponent(instruments[0].symbol)}` : ''}`}
-                                      className="inline-flex items-center space-x-1 text-[11px] font-semibold text-primary hover:underline font-mono"
+                                      className="inline-flex items-center space-x-1 text-[13px] font-semibold text-primary hover:underline font-mono"
                                       title="Open interactive explanation and worked example in chat"
                                     >
                                       <MessageCircle className="w-3 h-3" />

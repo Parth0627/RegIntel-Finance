@@ -43,7 +43,7 @@ export class ErrorBoundary extends Component<Props, State> {
               The application encountered an unexpected issue while rendering this view.
             </p>
             {this.state.error && (
-              <pre className="p-3 bg-surface-raised border border-border rounded text-[11px] font-mono text-danger overflow-x-auto max-h-40 whitespace-pre-wrap">
+              <pre className="p-3 bg-surface-raised border border-border rounded text-[13px] font-mono text-danger overflow-x-auto max-h-40 whitespace-pre-wrap">
                 {this.state.error.message || String(this.state.error)}
               </pre>
             )}

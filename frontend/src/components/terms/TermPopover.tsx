@@ -68,7 +68,7 @@ export const TermPopover: React.FC<TermPopoverProps> = ({
               <BookOpen className="w-3.5 h-3.5 text-primary" />
               <span>{termDetail?.canonical_term || termName || termId}</span>
             </span>
-            <span className="text-[10px] uppercase font-mono px-1 py-0.5 rounded bg-surface border border-border text-text-muted">
+            <span className="text-[13px] uppercase font-mono px-1 py-0.5 rounded bg-surface border border-border text-text-muted">
               {termDetail?.category || 'Glossary'}
             </span>
           </div>
@@ -76,22 +76,22 @@ export const TermPopover: React.FC<TermPopoverProps> = ({
           {isLoading ? (
             <div className="py-3 flex items-center justify-center space-x-2 text-text-muted">
               <RefreshCw className="w-3 h-3 animate-spin text-primary" />
-              <span className="text-[11px]">Loading definition...</span>
+              <span className="text-[13px]">Loading definition...</span>
             </div>
           ) : termDetail ? (
             <div className="space-y-1.5 text-text">
-              <p className="text-[11px] leading-relaxed">
+              <p className="text-[13px] leading-relaxed">
                 {termDetail.plain_meaning || termDetail.definition_text}
               </p>
               {termDetail.how_to_read && (
-                <div className="p-1.5 rounded bg-surface border border-border text-[10px] text-text-muted">
+                <div className="p-1.5 rounded bg-surface border border-border text-[13px] text-text-muted">
                   <span className="font-semibold text-text">How to read: </span>
                   {termDetail.how_to_read}
                 </div>
               )}
             </div>
           ) : (
-            <p className="text-[11px] text-text-muted">
+            <p className="text-[13px] text-text-muted">
               Curated statutory glossary definition available in the knowledge base.
             </p>
           )}
@@ -104,7 +104,7 @@ export const TermPopover: React.FC<TermPopoverProps> = ({
                   setIsOpen(false);
                   onAskAboutTerm(termDetail?.canonical_term || termName || termId);
                 }}
-                className="text-[11px] text-primary hover:underline font-medium flex items-center space-x-1"
+                className="text-[13px] text-primary hover:underline font-medium flex items-center space-x-1"
               >
                 <span>Explain in chat</span>
                 <ExternalLink className="w-2.5 h-2.5" />

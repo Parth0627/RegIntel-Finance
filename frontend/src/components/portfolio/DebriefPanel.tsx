@@ -124,7 +124,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
               <Sparkles className="w-4 h-4 text-primary" />
               <span>Verified AI Session Debrief</span>
             </h3>
-            <p className="text-[11px] text-text-muted mt-0.5">
+            <p className="text-[13px] text-text-muted mt-0.5">
               Grounded plain-language coaching derived strictly from your practice session fact pack.
             </p>
           </div>
@@ -215,7 +215,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
 
           {/* Include Notes Checkbox & Source Status */}
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center space-x-2 text-[11px] text-text cursor-pointer select-none">
+            <label className="flex items-center space-x-2 text-[13px] text-text cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={includePrivateNotes}
@@ -228,15 +228,15 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
             </label>
 
             {debrief && (
-              <div className="flex items-center space-x-2 text-[11px]">
+              <div className="flex items-center space-x-2 text-[13px]">
                 <span
-                  className={`px-2 py-0.5 rounded font-mono border text-[10px] ${
+                  className={`px-2 py-0.5 rounded font-mono border text-[13px] ${
                     getSourcePathBadge(debrief.source_path).color
                   }`}
                 >
                   {getSourcePathBadge(debrief.source_path).label}
                 </span>
-                <span className="text-text-subtle font-mono text-[10px]">
+                <span className="text-text-subtle font-mono text-[13px]">
                   Model: {debrief.model_id}
                 </span>
               </div>
@@ -251,7 +251,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <strong>Debrief Generation Error:</strong>
-            <p className="text-[11px]">{error}</p>
+            <p className="text-[13px]">{error}</p>
           </div>
         </div>
       )}
@@ -295,7 +295,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
                               key={vid}
                               onMouseEnter={() => setHoveredValueId(vid)}
                               onMouseLeave={() => setHoveredValueId(null)}
-                              className="px-1.5 py-0.2 rounded font-mono text-[9px] bg-primary-soft text-primary border border-primary/20 cursor-help"
+                              className="px-1.5 py-0.2 rounded font-mono text-[13px] bg-primary-soft text-primary border border-primary/20 cursor-help"
                               title={`Verified Citation: ${vid}`}
                             >
                               {vid}
@@ -319,7 +319,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
               {viewMode === 'SIMPLE' && (
                 <button
                   onClick={() => setViewMode('DETAILED')}
-                  className="text-[11px] text-primary hover:underline font-medium"
+                  className="text-[13px] text-primary hover:underline font-medium"
                 >
                   View all 7 sections &rarr;
                 </button>
@@ -338,13 +338,13 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
                   <div key={sec.key} className="p-4 rounded-lg bg-surface border border-border space-y-2.5">
                     <h4 className="font-semibold text-text text-xs border-b border-border pb-1.5 flex items-center justify-between">
                       <span>{sec.title}</span>
-                      <span className="text-[10px] text-text-subtle font-mono font-normal">
+                      <span className="text-[13px] text-text-subtle font-mono font-normal">
                         {sec.bullets.length} point{sec.bullets.length !== 1 ? 's' : ''}
                       </span>
                     </h4>
                     <div className="space-y-2 text-text leading-relaxed">
                       {sec.bullets.map((b, bIdx) => (
-                        <div key={bIdx} className="flex items-start space-x-2 text-[11px]">
+                        <div key={bIdx} className="flex items-start space-x-2 text-[13px]">
                           <span className="w-1.5 h-1.5 rounded-full bg-primary/60 shrink-0 mt-1.5" />
                           <div>
                             <span>{b.text}</span>
@@ -355,7 +355,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
                                     key={vid}
                                     onMouseEnter={() => setHoveredValueId(vid)}
                                     onMouseLeave={() => setHoveredValueId(null)}
-                                    className={`px-1 py-0.2 rounded font-mono text-[9px] border transition-colors cursor-help ${
+                                    className={`px-1 py-0.2 rounded font-mono text-[13px] border transition-colors cursor-help ${
                                       hoveredValueId === vid
                                         ? 'bg-primary text-primary-contrast border-primary font-bold'
                                         : 'bg-surface-raised text-text-subtle border-border'
@@ -384,7 +384,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
                   <BookOpen className="w-4 h-4 text-primary" />
                   <h4 className="text-sm font-semibold text-text">Recommended Learning Points</h4>
                 </div>
-                <span className="text-[11px] text-text-subtle">
+                <span className="text-[13px] text-text-subtle">
                   Whitelisted Statutory Glossary Concepts
                 </span>
               </div>
@@ -402,11 +402,11 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
                       >
                         <span>{lp.term_id.replace(/-/g, ' ')}</span>
                       </button>
-                      <p className="text-[11px] text-text-muted mt-1 leading-normal">
+                      <p className="text-[13px] text-text-muted mt-1 leading-normal">
                         {lp.text}
                       </p>
                     </div>
-                    <div className="pt-2 border-t border-border flex items-center justify-between text-[10px] text-text-subtle">
+                    <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-subtle">
                       <a
                         href={`/terms?term=${encodeURIComponent(lp.term_id)}`}
                         className="text-primary hover:underline font-medium flex items-center space-x-1 font-mono"
@@ -428,7 +428,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
           )}
 
           {/* Mandatory Disclaimers & Model Notice */}
-          <div className="p-4 rounded-lg bg-surface-raised border border-border space-y-2 text-[11px] text-text-muted">
+          <div className="p-4 rounded-lg bg-surface-raised border border-border space-y-2 text-[13px] text-text-muted">
             <div className="flex items-center space-x-2 text-text font-medium">
               <ShieldAlert className="w-3.5 h-3.5 text-primary shrink-0" />
               <span>{debrief.educational_disclaimer}</span>
@@ -447,7 +447,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
           <div className="flex items-center space-x-2 pb-2 border-b border-border">
             <History className="w-4 h-4 text-primary" />
             <h4 className="text-sm font-semibold text-text">Past Session Debriefs</h4>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-raised border border-border text-text-muted">
+            <span className="text-[13px] font-mono px-2 py-0.5 rounded bg-surface-raised border border-border text-text-muted">
               {history.length} saved
             </span>
           </div>
@@ -464,7 +464,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
                     <span className="text-text font-medium font-sans block">
                       Debrief ({item.tier}) &mdash; {item.source_path}
                     </span>
-                    <span className="text-[10px] text-text-subtle">
+                    <span className="text-[13px] text-text-subtle">
                       {new Date(item.created_at).toLocaleString('en-IN')} &bull; ID: {item.debrief_id.slice(0, 8)}...
                     </span>
                   </div>

@@ -100,8 +100,8 @@ export const FreshnessBar: React.FC = () => {
 
         {/* Source Health Chips */}
         <div className="flex items-center space-x-2">
-          <span className="text-[11px] text-text-subtle font-medium">Data Feeds:</span>
-          <span className="px-2 py-0.5 rounded bg-surface-raised border border-border text-[10px] font-mono flex items-center space-x-1 text-text">
+          <span className="text-[13px] text-text-subtle font-medium">Data Feeds:</span>
+          <span className="px-2 py-0.5 rounded bg-surface-raised border border-border text-[13px] font-mono flex items-center space-x-1 text-text">
             <ShieldCheck className="w-3 h-3 text-success" />
             <span>SEBI Filings (Audited)</span>
           </span>
@@ -111,7 +111,7 @@ export const FreshnessBar: React.FC = () => {
               data-testid={`chip-${chip.name}`}
               data-state={chip.state}
               title={chipTitle(chip)}
-              className={`px-2 py-0.5 rounded bg-surface-raised border border-border text-[10px] font-mono flex items-center space-x-1 ${
+              className={`px-2 py-0.5 rounded bg-surface-raised border border-border text-[13px] font-mono flex items-center space-x-1 ${
                 chip.state === 'grey' ? 'text-text-subtle' : 'text-text'
               }`}
             >

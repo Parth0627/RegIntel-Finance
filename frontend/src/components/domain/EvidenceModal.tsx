@@ -65,23 +65,23 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
         <div className="p-5 space-y-4 text-xs">
           {/* Metadata Row */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-1 rounded bg-primary-soft text-primary font-mono text-[11px] font-semibold flex items-center space-x-1">
+            <span className="px-2.5 py-1 rounded bg-primary-soft text-primary font-mono text-[13px] font-semibold flex items-center space-x-1">
               <FileText className="w-3 h-3" />
               <span>Page {citation.page_number}</span>
             </span>
             {citation.section_title && (
-              <span className="px-2.5 py-1 rounded bg-surface-raised border border-border text-text font-medium text-[11px]">
+              <span className="px-2.5 py-1 rounded bg-surface-raised border border-border text-text font-medium text-[13px]">
                 {citation.section_title}
               </span>
             )}
-            <span className="px-2 py-0.5 rounded bg-success-soft text-success text-[10px] font-mono font-medium">
+            <span className="px-2 py-0.5 rounded bg-success-soft text-success text-[13px] font-mono font-medium">
               FILING_VERIFIED
             </span>
           </div>
 
           {/* Verbatim Quote */}
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-text-subtle font-mono mb-1.5">
+            <div className="text-[13px] uppercase tracking-wider text-text-subtle font-mono mb-1.5">
               Verbatim Disclosure Span
             </div>
             <blockquote className="p-3.5 rounded bg-surface-raised border border-border text-text leading-relaxed font-mono text-xs italic">
@@ -92,7 +92,7 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
           {/* Embedded Document Page Scan Preview */}
           {citation.evidence_id && (
             <div className="border border-border rounded overflow-hidden bg-surface-raised/30">
-              <div className="px-3 py-1.5 bg-surface-raised border-b border-border text-[10px] font-mono text-text-subtle flex items-center justify-between">
+              <div className="px-3 py-1.5 bg-surface-raised border-b border-border text-[13px] font-mono text-text-subtle flex items-center justify-between">
                 <span className="font-semibold text-text">SEBI Regulatory Document Page Scan</span>
                 <span className="text-primary font-bold">Page {citation.page_number}</span>
               </div>
@@ -111,7 +111,7 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
           )}
 
           {/* Evidence ID & Verification Note */}
-          <div className="text-[11px] text-text-subtle space-y-1">
+          <div className="text-[13px] text-text-subtle space-y-1">
             <div>Evidence ID: <span className="font-mono text-text">{citation.evidence_id}</span></div>
             <p>
               This fact was extracted deterministically and reconciled against the company&apos;s Draft Red Herring Prospectus (DRHP) or Red Herring Prospectus (RHP) filed with the Securities and Exchange Board of India (SEBI).
@@ -138,7 +138,7 @@ export const EvidenceModal: React.FC<EvidenceModalProps> = ({
                 <span>Open filing PDF (page {citation.page_number})</span>
               </a>
             ) : (
-              <span className="text-[11px] text-text-subtle" data-testid="evidence-pdf-unavailable">
+              <span className="text-[13px] text-text-subtle" data-testid="evidence-pdf-unavailable">
                 Filing page {citation.page_number} (source file not available)
               </span>
             );

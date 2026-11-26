@@ -68,7 +68,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   return (
     <div className="min-h-screen bg-bg flex flex-col">
       {/* Top Bar */}
-      <header className="border-b border-border bg-surface px-6 py-2.5 flex items-center justify-between sticky top-0 z-40">
+      <header className="border-b border-border bg-surface px-gutter py-2.5 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center space-x-4">
           <div
             onClick={() => onNavigate('/admin')}
@@ -80,7 +80,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
             <span className="font-semibold text-sm tracking-tight text-text">RegIntel Finance</span>
           </div>
 
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-primary-soft text-primary font-semibold flex items-center space-x-1">
+          <span className="px-2 py-0.5 rounded text-[13px] font-mono bg-primary-soft text-primary font-semibold flex items-center space-x-1">
             <Shield className="w-3 h-3" />
             <span>Administrator</span>
           </span>
@@ -89,7 +89,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
         {/* Right Controls */}
         <div className="flex items-center space-x-4">
           {isMockMode && (
-            <div className="hidden md:flex items-center space-x-1 px-2 py-0.5 rounded border border-warning/30 bg-warning-soft text-warning text-[10px] font-mono">
+            <div className="hidden md:flex items-center space-x-1 px-2 py-0.5 rounded border border-warning/30 bg-warning-soft text-warning text-[13px] font-mono">
               <ShieldAlert className="w-3 h-3" />
               <span>Demo auth, not secure</span>
             </div>
@@ -111,7 +111,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 </div>
                 <div className="hidden sm:block text-left">
                   <div className="text-xs font-medium leading-none text-text">{user.name}</div>
-                  <div className="text-[10px] text-primary font-mono mt-0.5">Admin Operator</div>
+                  <div className="text-[13px] text-primary font-mono mt-0.5">Admin Operator</div>
                 </div>
                 <ChevronDown className="w-3.5 h-3.5 text-text-muted" />
               </button>
@@ -120,8 +120,8 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 <div className="absolute right-0 mt-2 w-56 rounded border border-border bg-surface-raised shadow-lg py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
                   <div className="px-3.5 py-2.5 border-b border-border">
                     <div className="font-semibold text-text">{user.name}</div>
-                    <div className="text-[11px] text-text-muted truncate">{user.email}</div>
-                    <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary-soft text-primary font-semibold">
+                    <div className="text-[13px] text-text-muted truncate">{user.email}</div>
+                    <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[13px] font-mono bg-primary-soft text-primary font-semibold">
                       Role: ADMIN
                     </span>
                   </div>
@@ -138,7 +138,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                         <ExternalLink className="w-3.5 h-3.5 text-primary" />
                         <span>Customer view</span>
                       </div>
-                      <span className="text-[10px] text-text-muted font-mono">/intelligence</span>
+                      <span className="text-[13px] text-text-muted font-mono">/intelligence</span>
                     </button>
                     <button
                       onClick={() => {
@@ -179,7 +179,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
           className="w-60 border-r border-border bg-surface flex flex-col shrink-0"
           aria-label="Admin Navigation"
         >
-          <div className="p-3 text-[10px] font-mono uppercase tracking-wider text-text-muted">
+          <div className="p-3 text-[13px] font-mono uppercase tracking-wider text-text-muted">
             Admin Console
           </div>
           <nav className="flex-1 px-2 space-y-0.5" aria-label="Admin links">
@@ -218,7 +218,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 <ExternalLink className="w-3.5 h-3.5 text-primary" />
                 <span>Customer view</span>
               </div>
-              <span className="text-[10px] text-text-muted">&rarr;</span>
+              <span className="text-[13px] text-text-muted">&rarr;</span>
             </button>
           </div>
         </aside>
