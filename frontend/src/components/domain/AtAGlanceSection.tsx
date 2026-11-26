@@ -61,6 +61,9 @@ const availability = <T extends Avail>(values: T[]) => {
   return { shown, available: shown.length > 0, missingNote };
 };
 
+/** Company names end in "Ltd." so a sentence can end in "Ltd.."; collapse repeated full stops. */
+const tidySentence = (text: string) => text.replace(/[.]{2,}/g, '.');
+
 /** Upper end of the dividend-yield bar. */
 const YIELD_SCALE_MAX = 5;
 
@@ -348,12 +351,25 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
     });
 
     let readingLine = 'Ownership split among founders/promoters, foreign institutions, domestic funds, and retail public.';
-    const valid = items.filter((i) => i.available);
-    if (valid.length >= 2) {
-      const sorted = [...valid].sort((a, b) => (b.promoter ?? 0) - (a.promoter ?? 0));
+    // Compare promoter holdings only where one is recorded; never print an empty value as "—%"
+    const withPromoter = items.filter((i) => i.available && i.promoter !== null);
+    const noPromoter = items.filter((i) => i.available && i.promoter === null).map((i) => i.name);
+    const noPromoterNote = noPromoter.length
+      ? ` No promoter holding is recorded for ${noPromoter.join(' and ')}.`
+      : '';
+    if (withPromoter.length >= 2) {
+      const sorted = [...withPromoter].sort((a, b) => (b.promoter ?? 0) - (a.promoter ?? 0));
       const top = sorted[0];
       const bot = sorted[sorted.length - 1];
-      readingLine = `${top.name} has ${formatDecimal(top.promoter, 1)}% promoter ownership versus ${formatDecimal(bot.promoter, 1)}% for ${bot.name}.`;
+      readingLine = `${top.name} has ${formatDecimal(top.promoter, 1)}% promoter ownership versus ${formatDecimal(bot.promoter, 1)}% for ${bot.name}.${noPromoterNote}`;
+    } else if (withPromoter.length === 1) {
+      const only = withPromoter[0];
+      readingLine = `${only.name} has ${formatDecimal(only.promoter, 1)}% promoter ownership.${noPromoterNote}`;
+    } else if (items.some((i) => i.available)) {
+      const withFii = items.filter((i) => i.fii !== null).sort((a, b) => (b.fii ?? 0) - (a.fii ?? 0));
+      readingLine = withFii.length >= 2
+        ? `Foreign institutions own ${formatDecimal(withFii[0].fii, 1)}% of ${withFii[0].name} versus ${formatDecimal(withFii[withFii.length - 1].fii, 1)}% of ${withFii[withFii.length - 1].name}.${noPromoterNote}`
+        : `Ownership split from the latest shareholding filing.${noPromoterNote}`;
     }
 
     const shown = items.filter((i) => i.available);
@@ -398,8 +414,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       const sorted = [...valid].sort((a, b) => (b.volatility || 0) - (a.volatility || 0));
       const top = sorted[0];
       const bot = sorted[sorted.length - 1];
-      const nm = (n: string) => n.replace(/\.+$/, '');
-      readingLine = `In a typical year, ${nm(top.name)} moves about ${formatDecimal(top.volatility, 1)}% up or down, versus ${formatDecimal(bot.volatility, 1)}% for ${nm(bot.name)}.`;
+      readingLine = `In a typical year, ${top.name} moves about ${formatDecimal(top.volatility, 1)}% up or down, versus ${formatDecimal(bot.volatility, 1)}% for ${bot.name}.`;
     }
 
     return { items, readingLine };
@@ -418,8 +433,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       const sorted = [...valid].sort((a, b) => (b.value || 0) - (a.value || 0));
       const top = sorted[0];
       const bot = sorted[sorted.length - 1];
-      const nm = (n: string) => n.replace(/[.]+$/, '');
-      readingLine = `${nm(top.name)} pays about ₹${Math.round((top.value || 0) * 100)} a year on every ₹10,000 invested, versus ₹${Math.round((bot.value || 0) * 100)} for ${nm(bot.name)}.`;
+      readingLine = `${top.name} pays about ₹${Math.round((top.value || 0) * 100)} a year on every ₹10,000 invested, versus ₹${Math.round((bot.value || 0) * 100)} for ${bot.name}.`;
     }
 
     const av = availability(values);
@@ -539,7 +553,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
 
           {/* Reading line & Action Footer */}
           <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
-            <span className="leading-relaxed pr-2">{mcapData.readingLine}</span>
+            <span className="leading-relaxed pr-2">{tidySentence(mcapData.readingLine)}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is market capitalization?')}
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
@@ -639,7 +653,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
 
           {/* Reading line & Action Footer */}
           <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
-            <span className="leading-relaxed pr-2">{priceMoveData.readingLine}</span>
+            <span className="leading-relaxed pr-2">{tidySentence(priceMoveData.readingLine)}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('How are stock returns calculated?')}
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
@@ -744,7 +758,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
 
           {/* Reading line & Action Footer */}
           <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
-            <span className="leading-relaxed pr-2">{peData.readingLine}</span>
+            <span className="leading-relaxed pr-2">{tidySentence(peData.readingLine)}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What does P/E mean?')}
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
@@ -834,7 +848,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
 
           {/* Reading line & Action Footer */}
           <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
-            <span className="leading-relaxed pr-2">{marginData.readingLine}</span>
+            <span className="leading-relaxed pr-2">{tidySentence(marginData.readingLine)}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('Why do profit margins matter?')}
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
@@ -932,7 +946,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
 
           {/* Reading line & Action Footer */}
           <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
-            <span className="leading-relaxed pr-2">{debtData.readingLine}</span>
+            <span className="leading-relaxed pr-2">{tidySentence(debtData.readingLine)}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is debt to equity ratio?')}
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
@@ -1059,7 +1073,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
 
           {/* Reading line & Action Footer */}
           <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
-            <span className="leading-relaxed pr-2">{ownershipData.readingLine}</span>
+            <span className="leading-relaxed pr-2">{tidySentence(ownershipData.readingLine)}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('Who are promoters and FIIs?')}
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
@@ -1190,7 +1204,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
 
           {/* Reading line & Action Footer */}
           <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
-            <span className="leading-relaxed pr-2">{volatilityData.readingLine}</span>
+            <span className="leading-relaxed pr-2">{tidySentence(volatilityData.readingLine)}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is stock volatility and beta?')}
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
@@ -1310,7 +1324,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
 
           {/* Reading line & Action Footer */}
           <div className="mt-auto pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-muted">
-            <span className="leading-relaxed pr-2">{dividendData.readingLine}</span>
+            <span className="leading-relaxed pr-2">{tidySentence(dividendData.readingLine)}</span>
             <button
               onClick={() => onAskQuestion && onAskQuestion('What is dividend yield?')}
               className="flex-shrink-0 text-primary hover:underline flex items-center space-x-0.5"
