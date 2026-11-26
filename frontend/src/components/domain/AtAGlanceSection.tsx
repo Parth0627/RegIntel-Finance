@@ -61,6 +61,9 @@ const availability = <T extends Avail>(values: T[]) => {
   return { shown, available: shown.length > 0, missingNote };
 };
 
+/** Upper end of the yearly-swing bar; most large Indian stocks swing 15–45% a year. */
+const SWING_SCALE_MAX = 60;
+
 export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
   instruments,
   metricRows,
@@ -392,7 +395,8 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
       const sorted = [...valid].sort((a, b) => (b.volatility || 0) - (a.volatility || 0));
       const top = sorted[0];
       const bot = sorted[sorted.length - 1];
-      readingLine = `Annual price swings for ${top.name} measured ${formatDecimal(top.volatility, 1)}% versus ${formatDecimal(bot.volatility, 1)}% for ${bot.name}.`;
+      const nm = (n: string) => n.replace(/\.+$/, '');
+      readingLine = `In a typical year, ${nm(top.name)} moves about ${formatDecimal(top.volatility, 1)}% up or down, versus ${formatDecimal(bot.volatility, 1)}% for ${nm(bot.name)}.`;
     }
 
     return { items, readingLine };
@@ -1072,7 +1076,7 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-sm font-semibold text-text">How bumpy has the price been?</h3>
-              <p className="text-[13px] text-text-subtle">Annualized Volatility &amp; 52-Week Range Position</p>
+              <p className="text-[13px] text-text-subtle">Where today's price sits in its 52-week range, and how much it typically moves in a year</p>
             </div>
             <button
               onClick={() => toggleTableView('volatility')}
@@ -1111,37 +1115,72 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               </table>
             </div>
           ) : (
-            <div className="space-y-2.5 py-1">
-              {volatilityData.items.map((item) => (
-                <div key={item.instrument_id} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center space-x-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+            <div className="space-y-4 py-1" data-testid="volatility-bars">
+              {volatilityData.items.map((item) => {
+                const hasVol = item.volatility !== null && item.volatility !== undefined;
+                const vol = hasVol ? Number(item.volatility) : 0;
+                const swingFill = Math.min(100, (vol / SWING_SCALE_MAX) * 100);
+                return (
+                  <div key={item.instrument_id} className="space-y-2.5">
+                    <div className="flex items-center gap-1.5 text-sm">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
                       <span className="font-semibold text-text">{item.symbol}</span>
                     </div>
-                    <span className="font-mono text-xs font-medium text-text">
-                      {item.volatility !== null && item.volatility !== undefined ? `${formatDecimal(item.volatility, 1)}% annual move` : '—'}
-                    </span>
-                  </div>
-                  {/* 52-week position indicator bar */}
-                  <div className="relative w-full h-2 rounded bg-surface-raised border border-border">
-                    {item.rangePosition !== null && (
+
+                    {/* 1. Where the price is now, as a share of the 52-week range (0% = low, 100% = high) */}
+                    <div className="space-y-1" data-testid={`range-${item.symbol}`}>
+                      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                        <span className="text-text-muted">Price now, within its 52-week range</span>
+                        <span className="font-semibold text-text tabular-nums">
+                          {item.rangePosition !== null ? `${formatDecimal(item.rangePosition, 0)}%` : 'Not available'}
+                        </span>
+                      </div>
                       <div
-                        className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full shadow-xs"
-                        style={{
-                          left: `${item.rangePosition}%`,
-                          backgroundColor: item.color,
-                          transform: 'translate(-50%, -50%)',
-                        }}
-                      />
-                    )}
+                        className="h-2.5 w-full rounded-full bg-surface-raised border border-border overflow-hidden"
+                        role="meter"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={item.rangePosition ?? undefined}
+                        aria-label={`${item.symbol} price position in its 52-week range`}
+                      >
+                        {item.rangePosition !== null && (
+                          <div className="h-full rounded-full" style={{ width: `${item.rangePosition}%`, backgroundColor: item.color }} />
+                        )}
+                      </div>
+                      <div className="flex justify-between text-[13px] text-text-subtle">
+                        <span>0% = 52-week low</span>
+                        <span>100% = 52-week high</span>
+                      </div>
+                    </div>
+
+                    {/* 2. Typical yearly swing (annualised volatility), on a 0 to 60% scale */}
+                    <div className="space-y-1" data-testid={`swing-${item.symbol}`}>
+                      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                        <span className="text-text-muted">Typical yearly swing</span>
+                        <span className="font-semibold text-text tabular-nums">
+                          {hasVol ? `±${formatDecimal(vol, 1)}%` : 'Not available'}
+                        </span>
+                      </div>
+                      <div
+                        className="h-2.5 w-full rounded-full bg-surface-raised border border-border overflow-hidden"
+                        role="meter"
+                        aria-valuemin={0}
+                        aria-valuemax={SWING_SCALE_MAX}
+                        aria-valuenow={hasVol ? vol : undefined}
+                        aria-label={`${item.symbol} typical yearly price swing`}
+                      >
+                        {hasVol && (
+                          <div className="h-full rounded-full" style={{ width: `${swingFill}%`, backgroundColor: item.color }} />
+                        )}
+                      </div>
+                      <div className="flex justify-between text-[13px] text-text-subtle">
+                        <span>{hasVol ? `About ₹${Math.round(vol)} up or down on every ₹100` : 'No price history'}</span>
+                        <span>scale 0–{SWING_SCALE_MAX}%</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-[13px] text-text-subtle font-mono">
-                    <span>52W Low</span>
-                    <span>52W High</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

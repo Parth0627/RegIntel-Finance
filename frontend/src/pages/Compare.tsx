@@ -80,6 +80,8 @@ export const ComparePage: React.FC = () => {
   const [selectedRange, setSelectedRange] = useState<string>(() => loadSavedCompare()?.range || '1Y');
   // Becomes true once the starting selection is restored, so the empty first render is never saved
   const restoredRef = useRef(false);
+  // True after a partial restore: the saved selection is not overwritten until the user edits
+  const keepSavedRef = useRef(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSummaryLoading, setIsSummaryLoading] = useState<boolean>(false);
   const [isLimitReached, setIsLimitReached] = useState<boolean>(false);
@@ -120,11 +122,20 @@ export const ComparePage: React.FC = () => {
         // No ids in the URL (for example, coming back from another page): restore the last selection
         const saved = loadSavedCompare();
         if (saved?.symbols.length) {
-          const restored = (
-            await Promise.all(saved.symbols.map((sym) => apiClient.getInstrument(sym).catch(() => null)))
-          )
-            .map((r) => r?.data)
-            .filter((d): d is InstrumentItem => Boolean(d) && d!.has_filing_data !== false);
+          // Retry briefly: a slow or busy API must not lose the saved comparison
+          let restored: InstrumentItem[] = [];
+          for (let attempt = 0; attempt < 4; attempt++) {
+            if (attempt > 0) await new Promise((r) => setTimeout(r, 600 * attempt));
+            restored = (
+              await Promise.all(saved.symbols.map((sym) => apiClient.getInstrument(sym).catch(() => null)))
+            )
+              .map((r) => r?.data)
+              .filter((d): d is InstrumentItem => Boolean(d) && d!.has_filing_data !== false);
+            if (restored.length === saved.symbols.length) break;
+          }
+          // Keep the saved list untouched unless every stock came back; the user's own add or
+          // remove saves again (see handleAdd / handleRemove)
+          if (restored.length < saved.symbols.length) keepSavedRef.current = true;
           setSelectedInstruments(restored);
           return;
         }
@@ -142,7 +153,7 @@ export const ComparePage: React.FC = () => {
 
   // Remember the selection and price range until the user removes the stocks
   useEffect(() => {
-    if (!restoredRef.current) return;
+    if (!restoredRef.current || keepSavedRef.current) return;
     saveCompare({ symbols: selectedInstruments.map((i) => i.symbol), range: selectedRange });
   }, [selectedInstruments, selectedRange]);
 
@@ -236,6 +247,7 @@ export const ComparePage: React.FC = () => {
 
   // Add instrument handler
   const handleAdd = (inst: InstrumentItem) => {
+    keepSavedRef.current = false;
     if (selectedInstruments.length < 10 && !selectedInstruments.some((i) => i.instrument_id === inst.instrument_id)) {
       setSelectedInstruments([...selectedInstruments, inst]);
     }
@@ -243,6 +255,7 @@ export const ComparePage: React.FC = () => {
 
   // Remove instrument handler
   const handleRemove = (id: string) => {
+    keepSavedRef.current = false;
     setSelectedInstruments(selectedInstruments.filter((i) => i.instrument_id !== id));
   };
 
