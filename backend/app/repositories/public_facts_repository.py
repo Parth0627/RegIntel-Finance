@@ -161,6 +161,7 @@ class PublicFactsRepository:
             .options(
                 selectinload(Company.documents).selectinload(Document.versions),
             )
+            .where(Company.is_active.is_(True))
             .order_by(Company.canonical_name)
         )
 
@@ -193,7 +194,9 @@ class PublicFactsRepository:
 
             # Also match the shared sector group names (e.g. "Power and renewables").
             q_raw = query.strip().lower()
-            all_companies = (await self.session.execute(select(Company))).scalars().all()
+            all_companies = (
+                await self.session.execute(select(Company).where(Company.is_active.is_(True)))
+            ).scalars().all()
             group_names = [
                 c.canonical_name
                 for c in all_companies

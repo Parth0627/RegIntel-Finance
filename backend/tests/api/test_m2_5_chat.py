@@ -82,12 +82,13 @@ def test_acceptance_3_uncovered_company_not_covered():
     """Acceptance Check 3b: An uncovered company returns NOT_COVERED with link to compare page."""
     resp = client.post(
         "/v1/chat/query",
-        json={"question": "What were the quarterly earnings of TCS?"},
+        # A listed stock with no filing in the registry (TCS is covered since its annual report was imported)
+        json={"question": "What were the quarterly earnings of Coforge?"},
     )
     assert resp.status_code == 200
     res = resp.json()["data"]
     assert res["route"] == ChatRoute.NOT_COVERED.value
-    assert "Tata Consultancy Services" in res["answer"] or "TCS" in res["answer"]
+    assert "Coforge" in res["answer"] or "COFORGE" in res["answer"]
     assert "/compare" in res["answer"]
     assert len(res["citations"]) == 0
 

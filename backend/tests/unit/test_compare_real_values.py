@@ -205,3 +205,28 @@ def test_shareholding_uses_any_reported_holding_even_without_promoter(session):
     assert item.fii_pct.provenance_class == ProvenanceClass.FILING_VERIFIED
     assert item.promoter_pct.value is None
     assert item.quarter_end == "2026-03-31"
+
+
+def test_hidden_company_is_left_out_of_compare_and_badges(session):
+    from app.models.instruments import Instrument as Inst
+    from app.scripts.set_company_active import set_active
+    from app.services.market.coverage import build_coverage
+
+    assert set_active(session, ["Waaree Energies Limited"], False, "No valid annual report on file") == []
+    rows = compare(session)
+    for metric_id in ("revenue_fy", "net_profit_fy", "net_profit_margin"):
+        vo = rows[metric_id].values["i-waa"]
+        assert vo.value is None and QualityFlag.NOT_YET_SOURCED in vo.quality_flags
+    cov = build_coverage(session, [session.get(Inst, "i-waa")])["i-waa"]
+    assert cov.registry_company is None and not cov.has_filing_data
+
+    # Restoring brings the figures back; nothing was deleted
+    session.expire_all()
+    assert set_active(session, ["Waaree Energies Limited"], True) == []
+    assert compare(session)["revenue_fy"].values["i-waa"].value == Decimal("11398.33")
+
+
+def test_set_active_reports_unknown_names(session):
+    from app.scripts.set_company_active import set_active
+
+    assert set_active(session, ["No Such Company Ltd"], False) == ["No Such Company Ltd"]

@@ -317,7 +317,7 @@ class CompareService:
                 company = self.session.scalars(
                     select(Company).where(func.lower(Company.canonical_name) == (entity.canonical_name or "").lower())
                 ).first()
-        if company is None:
+        if company is None or not company.is_active:
             cache[link.entity_id] = {}
             return {}
 

@@ -69,7 +69,8 @@ def build_coverage(db: Session, instruments: list[Instrument]) -> dict[str, Inst
         for e in db.execute(select(Entity).where(Entity.entity_id.in_(set(links.values())))).scalars()
     } if links else {}
 
-    companies = db.execute(select(Company)).scalars().all()
+    # Hidden companies (no valid filing on file) are left out, so their stocks get no filing badge
+    companies = db.execute(select(Company).where(Company.is_active.is_(True))).scalars().all()
     by_cin = {c.cin: c for c in companies if c.cin}
     by_name = {c.canonical_name.lower(): c for c in companies}
 
