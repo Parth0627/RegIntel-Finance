@@ -13,6 +13,7 @@ import {
   Layers,
   ChevronRight,
   RotateCcw,
+  FileCheck,
 } from 'lucide-react';
 import { useTheme } from '../design/theme';
 import { lightTokens, darkTokens } from '../design/tokens';
@@ -26,6 +27,7 @@ import {
 } from '../api/client';
 import { FreshnessBar } from '../components/domain/FreshnessBar';
 import { MarketFooter } from '../components/domain/MarketFooter';
+import { OTHER_SECTOR_GROUP, presentSectorGroups } from '../config/sectorGroups';
 
 interface MarketsPageProps {
   onNavigate: (path: string) => void;
@@ -66,6 +68,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
   // Browse by Sector/Size state
   const [selectedBrowseSector, setSelectedBrowseSector] = useState<string>('All');
   const [selectedBrowseBucket, setSelectedBrowseBucket] = useState<string>('ALL');
+  const [filingOnly, setFilingOnly] = useState<boolean>(false);
 
   // Loading & Error
   const [loading, setLoading] = useState<boolean>(true);
@@ -84,7 +87,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
         apiClient.getMarketOverview(),
         apiClient.getMarketSectors(universe, windowPeriod),
         apiClient.getMarketMovers(universe, windowPeriod),
-        apiClient.searchInstruments({ limit: 100 }),
+        apiClient.searchInstruments({ limit: 200 }),
       ]);
 
       if (overviewRes.data) {
@@ -224,26 +227,59 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
     };
   }, [sectorView, sectors, isDark]);
 
-  // Browse by Sector and Size filtered instruments
-  const uniqueSectors = useMemo(() => {
-    const set = new Set<string>();
-    if (Array.isArray(instruments)) {
-      instruments.forEach((inst) => {
-        if (inst && inst.sector) set.add(inst.sector);
-      });
-    }
-    return Array.from(set).sort();
-  }, [instruments]);
+  // Browse by Sector and Size: listed stocks only (index rows such as NIFTY 50 are left out)
+  const stocks = useMemo(
+    () =>
+      (Array.isArray(instruments) ? instruments : []).filter(
+        (inst) => inst && !inst.symbol.toUpperCase().startsWith('NIFTY'),
+      ),
+    [instruments],
+  );
+
+  const groupOf = (inst: InstrumentItem) => inst.sector_group || inst.sector || OTHER_SECTOR_GROUP;
+
+  // Sector dropdown uses the shared sector groups present in the data
+  const uniqueSectors = useMemo(() => presentSectorGroups(stocks, groupOf), [stocks]);
+
+  const filingCount = useMemo(() => stocks.filter((s) => s.has_filing_data).length, [stocks]);
 
   const filteredInstruments = useMemo(() => {
-    if (!Array.isArray(instruments)) return [];
-    return instruments.filter((inst) => {
-      if (!inst) return false;
-      const matchSector = selectedBrowseSector === 'All' || inst.sector === selectedBrowseSector;
+    return stocks.filter((inst) => {
+      const matchSector = selectedBrowseSector === 'All' || groupOf(inst) === selectedBrowseSector;
       const matchBucket = selectedBrowseBucket === 'ALL' || inst.size_bucket === selectedBrowseBucket;
-      return matchSector && matchBucket;
+      const matchFiling = !filingOnly || !!inst.has_filing_data;
+      return matchSector && matchBucket && matchFiling;
     });
-  }, [instruments, selectedBrowseSector, selectedBrowseBucket]);
+  }, [stocks, selectedBrowseSector, selectedBrowseBucket, filingOnly]);
+
+  // Up to 2 peers from the same sector group: same size first, then companies with filing data
+  const peersFor = (symbol: string): InstrumentItem[] => {
+    const self = stocks.find((s) => s.symbol === symbol);
+    if (!self) return [];
+    const group = groupOf(self);
+    if (group === OTHER_SECTOR_GROUP) return [];
+    return stocks
+      .filter((s) => s.symbol !== symbol && groupOf(s) === group)
+      .sort(
+        (a, b) =>
+          Number(b.size_bucket === self.size_bucket) - Number(a.size_bucket === self.size_bucket) ||
+          Number(!!b.has_filing_data) - Number(!!a.has_filing_data) ||
+          a.symbol.localeCompare(b.symbol),
+      )
+      .slice(0, 2);
+  };
+
+  const compareWithPeers = (symbol: string) => {
+    const ids = [symbol, ...peersFor(symbol).map((p) => p.symbol)];
+    onNavigate(`/compare?ids=${ids.map(encodeURIComponent).join(',')}`);
+  };
+
+  const compareTitle = (symbol: string) => {
+    const peers = peersFor(symbol);
+    return peers.length
+      ? `Compare with sector peers: ${peers.map((p) => p.symbol).join(', ')}`
+      : 'Open in Stock Comparison';
+  };
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
@@ -612,9 +648,9 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <button
-                            onClick={() => onNavigate(`/compare?ids=${encodeURIComponent(stock.symbol)}`)}
+                            onClick={() => compareWithPeers(stock.symbol)}
                             className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[11px] transition-colors"
-                            title="Open in Stock Comparison"
+                            title={compareTitle(stock.symbol)}
                           >
                             Compare
                           </button>
@@ -672,9 +708,9 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <button
-                            onClick={() => onNavigate(`/compare?ids=${encodeURIComponent(stock.symbol)}`)}
+                            onClick={() => compareWithPeers(stock.symbol)}
                             className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[11px] transition-colors"
-                            title="Open in Stock Comparison"
+                            title={compareTitle(stock.symbol)}
                           >
                             Compare
                           </button>
@@ -704,7 +740,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
             <h2 className="text-base font-bold text-text">Browse by Sector and Size</h2>
           </div>
           <p className="text-xs text-text-muted mt-0.5">
-            Filter the registered instrument universe and select companies to benchmark.
+            Filter by sector and size. Compare opens the stock with up to two peers from the same sector.
           </p>
         </div>
 
@@ -717,9 +753,9 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
               className="bg-surface border border-border rounded px-2.5 py-1 text-xs text-text focus:outline-none focus:border-primary"
             >
               <option value="All">All Sectors ({uniqueSectors.length})</option>
-              {uniqueSectors.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              {uniqueSectors.map(({ group, count }) => (
+                <option key={group} value={group}>
+                  {group} ({count})
                 </option>
               ))}
             </select>
@@ -737,11 +773,23 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
               <option value="MID">Mid Cap</option>
               <option value="SMALL">Small Cap</option>
               <option value="MICRO">Micro Cap</option>
+              <option value="UNKNOWN">Not classified yet</option>
             </select>
           </div>
 
-          <span className="text-[11px] text-text-subtle font-mono ml-auto">
-            Showing {filteredInstruments.length} instruments
+          <label className="flex items-center space-x-1.5 text-xs text-text-muted cursor-pointer select-none">
+            <input
+              type="checkbox"
+              data-testid="filing-filter"
+              checked={filingOnly}
+              onChange={(e) => setFilingOnly(e.target.checked)}
+              className="accent-primary"
+            />
+            <span>With filing data only ({filingCount})</span>
+          </label>
+
+          <span className="text-[11px] text-text-subtle font-mono ml-auto" data-testid="browse-count">
+            Showing {filteredInstruments.length} stocks
           </span>
         </div>
 
@@ -749,17 +797,32 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
           {filteredInstruments.map((inst) => (
             <div
               key={inst.instrument_id}
+              data-testid="browse-card"
+              data-symbol={inst.symbol}
               className="p-3 rounded border border-border bg-surface-raised/40 hover:border-primary/50 transition-colors flex flex-col justify-between space-y-2"
             >
               <div>
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-bold text-xs text-text">{inst.symbol}</span>
-                  <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-surface border border-border text-text-muted">
-                    {inst.size_bucket}
+                  <span
+                    className="text-[9px] font-mono px-1 py-0.2 rounded bg-surface border border-border text-text-muted"
+                    title={inst.size_bucket === 'UNKNOWN' ? 'Size not classified: not yet in an NSE size index list' : undefined}
+                  >
+                    {inst.size_bucket === 'UNKNOWN' ? 'SIZE N/A' : inst.size_bucket}
                   </span>
                 </div>
                 <div className="text-[11px] text-text-muted truncate mt-0.5">{inst.name}</div>
-                <div className="text-[10px] text-text-subtle truncate mt-0.5">{inst.sector || 'Unclassified'}</div>
+                <div className="text-[10px] text-text-subtle truncate mt-0.5">{groupOf(inst)}</div>
+                {inst.has_filing_data && (
+                  <div
+                    data-testid="filing-badge"
+                    className="mt-1.5 inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border border-success/30 bg-success-soft text-success font-medium"
+                    title={`${inst.verified_fact_count ?? 0} verified facts from the company's own filing: ${(inst.filing_labels || []).join(', ')}`}
+                  >
+                    <FileCheck className="w-3 h-3" />
+                    <span>Filing data · {(inst.filing_labels || []).join(' + ')}</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2 pt-1">
@@ -770,7 +833,9 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                   View Stock
                 </button>
                 <button
-                  onClick={() => onNavigate(`/compare?ids=${encodeURIComponent(inst.symbol)}`)}
+                  data-testid="compare-peers-btn"
+                  onClick={() => compareWithPeers(inst.symbol)}
+                  title={compareTitle(inst.symbol)}
                   className="flex-1 py-1 rounded bg-primary text-primary-contrast hover:bg-primary-hover text-[10px] font-medium text-center transition-colors"
                 >
                   Compare
