@@ -45,7 +45,8 @@ test.describe('M1.15 Role-Based Authentication & Two Interface Shells', () => {
     await expect(page).toHaveURL(/\/intelligence/);
 
     // Assert customer navigation links are present
-    await expect(page.getByRole('button', { name: /company intelligence/i })).toBeVisible();
+    // Short label "Companies" below 1600 px, full label "Company Intelligence" from 1600 px
+    await expect(page.getByRole('button', { name: /^(companies|company intelligence)$/i })).toBeVisible();
 
     // Assert ADMIN-ONLY links are completely absent from CustomerShell DOM
     const navButtons = page.locator('nav[aria-label="Product modules"] button');

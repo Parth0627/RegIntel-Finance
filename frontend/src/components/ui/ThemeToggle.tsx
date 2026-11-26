@@ -75,7 +75,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = '' }) => {
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="p-1.5 rounded border border-border bg-surface hover:bg-surface-raised text-text transition-colors flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-primary"
+        className="w-11 h-11 rounded-full border border-border bg-surface-raised hover:bg-surface text-text transition-colors flex items-center justify-center"
       >
         {currentIcon}
       </button>

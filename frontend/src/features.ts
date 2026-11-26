@@ -14,7 +14,7 @@ export interface ProductModule {
 export const PRODUCT_MODULES: ProductModule[] = [
   {
     id: 'markets',
-    title: 'Markets Overview',
+    title: 'Markets',
     path: '/markets',
     status: 'live',
     description: 'Indian equity indices, sector median performance, and liquidity-screened movers.',
