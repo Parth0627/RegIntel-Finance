@@ -1258,8 +1258,11 @@ class ChatbotService:
         if not record:
             return None
 
-        # Build slug
-        slug = re.sub(r"[^a-z0-9]+", "-", record.term_text.lower()).strip("-")
+        # Name and slug without the learner's question words ("explain ...", "what is ...")
+        from app.services.m3_learning.glossary_editing import clean_term_name
+
+        name = clean_term_name(record.term_text) or record.term_text.strip()
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:64]
         if not slug:
             slug = f"term-{record.id[:8]}"
 
@@ -1268,11 +1271,11 @@ class ChatbotService:
         if not existing_term:
             existing_term = GlossaryTerm(
                 term_id=slug,
-                canonical_term=record.term_text.title(),
-                definition_text=f"Draft definition for {record.term_text}.",
+                canonical_term=name[:1].upper() + name[1:],
+                definition_text=f"Draft definition for {name}.",
                 category=GlossaryCategory.REGULATORY,
                 difficulty=GlossaryDifficulty.BEGINNER,
-                plain_meaning=f"Draft explanation for {record.term_text}. Needs editorial curation.",
+                plain_meaning=f"Draft explanation for {name}. Needs editorial curation.",
                 why_it_matters="How this term is used in the stock market (pending review).",
                 how_to_read="Neutral interpretation of values (pending review).",
                 limitations="Limitations and context (pending review).",

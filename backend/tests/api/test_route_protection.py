@@ -20,6 +20,7 @@ EXPECTED: dict[tuple[str, str], str] = {
     # Admin console and review
     ("GET", "/v1/admin/coverage"): ADMIN,
     ("GET", "/v1/admin/glossary/terms"): ADMIN,
+    ("PATCH", "/v1/admin/glossary/terms/{term_id}"): ADMIN,
     ("POST", "/v1/admin/glossary/terms/{term_id}/approve"): ADMIN,
     ("POST", "/v1/admin/glossary/terms/{term_id}/reject"): ADMIN,
     ("GET", "/v1/admin/glossary/unknown-terms"): ADMIN,

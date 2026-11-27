@@ -191,3 +191,15 @@ Admin sign-in is real since AUTH-4 (same `/signin` page; admins land on `/admin`
   instead of "Admin Operator". The leftover "ADMIN MODE" badges are gone.
 - Screenshots: `docs/screenshots/admin-users/` (5 screens, light and dark, 1440 x 900, scale 1;
   test accounts only).
+
+## Glossary editing (2026-11-27)
+
+- Glossary Terms has an **Edit** button for every term: name, category (now including
+  "Technical analysis"), level, definition, plain meaning, why it matters, how to read it,
+  limitations, simple analogy, other names and common misconceptions. Fields that still hold
+  draft placeholder text are highlighted.
+- **Approve** is refused while any required field is empty or still placeholder text; the
+  message lists the fields. Every edit is recorded in the term's audit trail.
+- Drafting from Unknown Terms now drops question words ("explain", "what is", "define") from
+  the name and ID, and the draft dialog shows that name and says what to do next.
+- Screenshots: `docs/screenshots/glossary-editing/` (light and dark).

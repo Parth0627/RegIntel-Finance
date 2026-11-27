@@ -12,6 +12,17 @@ import {
 } from 'lucide-react';
 import { learningApi, UnknownTermItem } from '../../api/learningApi';
 
+/** Mirrors the server's clean_term_name: drops question words such as "explain" or "what is". */
+const cleanTermName = (text: string): string => {
+  let name = text.trim();
+  const leading =
+    /^(please\s+)?(can you\s+)?(explain|define|describe|what\s+(is|are|does)(\s+(a|an|the))?|meaning\s+of|tell\s+me\s+about|how\s+does|how\s+do\s+i\s+read)\s+/i;
+  for (let i = 0; i < 2; i++) name = name.replace(leading, '').trim();
+  name = name.replace(/\s+(mean|means|meaning)$/i, '').replace(/^[\s?.!,;:"']+|[\s?.!,;:"']+$/g, '');
+  name = name.replace(/\s+/g, ' ');
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : text;
+};
+
 export const UnknownTermsAdminPage: React.FC = () => {
   const [items, setItems] = useState<UnknownTermItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'DRAFTED' | 'REJECTED'>('PENDING');
@@ -295,10 +306,14 @@ export const UnknownTermsAdminPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-text-muted block text-[13px] font-medium mb-1">Generated Slug</label>
-                <div className="p-2 rounded bg-surface border border-border font-mono text-text-muted text-[13px]">
-                  {draftingModalItem.term_text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}
+                <label className="text-text-muted block text-[13px] font-medium mb-1">Draft name</label>
+                <div className="p-2 rounded bg-surface border border-border text-text text-[13px]" data-testid="draft-name-preview">
+                  {cleanTermName(draftingModalItem.term_text)}
                 </div>
+                <p className="text-[13px] text-text-muted mt-1">
+                  The draft starts with placeholder text. Open it in Glossary Terms, click Edit to rename it and write each
+                  field, then approve it. Approval is refused while placeholder text remains.
+                </p>
               </div>
 
               <div>

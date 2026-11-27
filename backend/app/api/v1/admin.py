@@ -8,7 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps_auth import CurrentAdmin, require_admin
 from app.core.config import get_settings
 from app.core.envelope import ResponseEnvelope, ok_response
-from app.core.errors import AppError
+from app.core.errors import AppError, ValidationError
+from app.services.m3_learning import glossary_editing
+from pydantic import BaseModel, Field
 from app.db.session import get_db_session, get_sync_db
 from app.models.glossary import GlossaryCategory, GlossaryDifficulty, GlossaryStatus, GlossaryTerm
 from app.schemas.companies import AdminCoverageResponse, IngestionRequestResponse
@@ -147,6 +149,38 @@ def list_admin_glossary_terms(
     return ok_response(data=results)
 
 
+class GlossaryTermUpdate(BaseModel):
+    """Fields an admin can edit. Omitted fields stay as they are."""
+
+    canonical_term: str | None = Field(None, max_length=128)
+    definition_text: str | None = None
+    plain_meaning: str | None = None
+    why_it_matters: str | None = None
+    how_to_read: str | None = None
+    simple_analogy: str | None = None
+    limitations: str | None = None
+    history_note: str | None = None
+    aliases: list[str] | None = None
+    common_misconceptions: list[str] | None = None
+    category: str | None = None
+    difficulty: str | None = None
+
+
+@router.patch(
+    "/glossary/terms/{term_id}",
+    response_model=ResponseEnvelope[GlossaryTermResponse],
+    summary="Edit a glossary term (name, text fields, category, level)",
+)
+def update_glossary_term(
+    term_id: str,
+    body: GlossaryTermUpdate,
+    admin: CurrentAdmin,
+    db: Annotated[Session, Depends(get_sync_db)] = None,
+) -> ResponseEnvelope[GlossaryTermResponse]:
+    term = glossary_editing.update_term(db, term_id, body.model_dump(exclude_unset=True), admin.user_id)
+    return ok_response(data=GlossaryService._to_response(term))
+
+
 @router.post(
     "/glossary/terms/{term_id}/approve",
     response_model=ResponseEnvelope[GlossaryTermResponse],
@@ -167,6 +201,15 @@ def approve_glossary_term(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Glossary term '{term_id}' not found.",
+        )
+
+    # Never publish the automatic draft's placeholder text to learners
+    problems = glossary_editing.placeholder_problems(term)
+    if problems:
+        raise ValidationError(
+            "Finish these fields before approving: " + ", ".join(problems) + ".",
+            code="TERM_INCOMPLETE",
+            details={"fields": problems},
         )
 
     now_iso = datetime.now(timezone.utc).isoformat()

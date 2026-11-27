@@ -10,8 +10,10 @@ import {
   HelpCircle,
   ShieldCheck,
   RefreshCw,
+  Pencil,
 } from 'lucide-react';
-import { authFetch } from '../../api/http';
+import { authFetch, toApiError } from '../../api/http';
+import { GlossaryTermEditor } from '../../components/admin/GlossaryTermEditor';
 
 interface SourceRef {
   source_type: string;
@@ -54,6 +56,7 @@ export const GlossaryAdminPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const fetchTerms = async () => {
@@ -103,14 +106,14 @@ export const GlossaryAdminPage: React.FC = () => {
         method: 'POST',
         headers: {},
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error((await toApiError(res)).message);
       const json = await res.json();
       if (json.data) {
-        setStatusMessage({ text: `Term '${json.data.canonical_term}' approved successfully!`, type: 'success' });
+        setStatusMessage({ text: `"${json.data.canonical_term}" approved. Learners can see it now.`, type: 'success' });
         await fetchTerms();
       }
     } catch (err: any) {
-      setStatusMessage({ text: `Approval failed: ${err.message}`, type: 'error' });
+      setStatusMessage({ text: `Not approved: ${err.message}`, type: 'error' });
     } finally {
       setActionLoading(false);
     }
@@ -241,7 +244,10 @@ export const GlossaryAdminPage: React.FC = () => {
               terms.map((t) => (
                 <div
                   key={t.term_id}
-                  onClick={() => setSelectedTerm(t)}
+                  onClick={() => {
+                    setSelectedTerm(t);
+                    setEditing(false);
+                  }}
                   className={`p-3 cursor-pointer transition-colors rounded ${
                     selectedTerm?.term_id === t.term_id
                       ? 'bg-primary/10 border-l-4 border-primary'
@@ -296,7 +302,21 @@ export const GlossaryAdminPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center space-x-2">
-                  {selectedTerm.status === 'DRAFT' ? (
+                  {!editing && (
+                    <button
+                      onClick={() => {
+                        setStatusMessage(null);
+                        setEditing(true);
+                      }}
+                      disabled={actionLoading}
+                      className="px-3 py-2 rounded border border-border text-text text-xs font-semibold flex items-center space-x-1.5 hover:bg-surface-raised transition-colors disabled:opacity-50"
+                      data-testid="glossary-edit"
+                    >
+                      <Pencil className="w-4 h-4" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                  {editing ? null : selectedTerm.status === 'DRAFT' ? (
                     <button
                       onClick={() => handleApprove(selectedTerm.term_id)}
                       disabled={actionLoading}
@@ -318,13 +338,25 @@ export const GlossaryAdminPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Core Content Diff / Display */}
+              {editing ? (
+                <GlossaryTermEditor
+                  key={selectedTerm.term_id}
+                  term={selectedTerm}
+                  onCancel={() => setEditing(false)}
+                  onSaved={async (t) => {
+                    setEditing(false);
+                    setStatusMessage({ text: `Saved changes to "${t.canonical_term}".`, type: 'success' });
+                    await fetchTerms();
+                  }}
+                />
+              ) : (
+              /* Core Content Diff / Display */
               <div className="space-y-4 text-xs">
                 {/* Definition */}
                 <div>
                   <h3 className="font-semibold text-text mb-1 flex items-center space-x-1.5">
                     <FileText className="w-3.5 h-3.5 text-primary" />
-                    <span>Approved Statutory Definition</span>
+                    <span>Definition</span>
                   </h3>
                   <p className="p-3 bg-bg border border-border rounded text-text leading-relaxed">
                     {selectedTerm.definition_text}
@@ -420,6 +452,7 @@ export const GlossaryAdminPage: React.FC = () => {
                   </div>
                 </div>
               </div>
+              )}
             </>
           ) : (
             <div className="py-20 text-center text-text-muted text-xs">

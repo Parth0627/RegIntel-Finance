@@ -37,6 +37,7 @@ class GlossaryCategory(str, enum.Enum):
     IPO = "IPO"
     RISK = "risk"
     REGULATORY = "regulatory"
+    TECHNICAL = "technical"  # chart patterns and price indicators
 
 
 class GlossaryDifficulty(str, enum.Enum):
