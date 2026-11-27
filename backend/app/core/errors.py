@@ -38,7 +38,9 @@ class NotFoundError(AppError):
 
 class BadRequestError(AppError):
     def __init__(self, message: str, code: str = "BAD_REQUEST", details: Any = None) -> None:
-        super().__init__(message, code=code, status_code=status.HTTP_400_BAD_REQUEST, details=details)
+        super().__init__(
+            message, code=code, status_code=status.HTTP_400_BAD_REQUEST, details=details
+        )
 
 
 class ConflictError(AppError):
@@ -68,6 +70,44 @@ class ServiceUnavailableError(AppError):
         )
 
 
+class UnauthorizedError(AppError):
+    """401: not signed in, or the credentials or token are not valid."""
+
+    def __init__(
+        self, message: str = "Sign in required.", code: str = "UNAUTHORIZED", details: Any = None
+    ) -> None:
+        super().__init__(
+            message, code=code, status_code=status.HTTP_401_UNAUTHORIZED, details=details
+        )
+
+
+class ForbiddenError(AppError):
+    """403: signed in, but not allowed to do this."""
+
+    def __init__(
+        self,
+        message: str = "You do not have access to this.",
+        code: str = "FORBIDDEN",
+        details: Any = None,
+    ) -> None:
+        super().__init__(message, code=code, status_code=status.HTTP_403_FORBIDDEN, details=details)
+
+
+class TooManyRequestsError(AppError):
+    """429: a rate limit was reached. details carries retry_after_seconds."""
+
+    def __init__(
+        self, retry_after: int, message: str = "Too many requests. Try again shortly."
+    ) -> None:
+        super().__init__(
+            message,
+            code="RATE_LIMITED",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            details={"retry_after_seconds": retry_after},
+        )
+        self.retry_after = retry_after
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Registers centralized exception handlers ensuring all errors return the shared envelope."""
 
@@ -80,7 +120,14 @@ def register_exception_handlers(app: FastAPI) -> None:
             exc.status_code,
         )
         envelope = error_response(code=exc.code, message=exc.message, details=exc.details)
-        return JSONResponse(status_code=exc.status_code, content=envelope.model_dump())
+        headers = None
+        if isinstance(exc, TooManyRequestsError):
+            headers = {"Retry-After": str(exc.retry_after)}
+        elif isinstance(exc, UnauthorizedError):
+            headers = {"WWW-Authenticate": "Bearer"}
+        return JSONResponse(
+            status_code=exc.status_code, content=envelope.model_dump(), headers=headers
+        )
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(_: Request, exc: RequestValidationError) -> JSONResponse:

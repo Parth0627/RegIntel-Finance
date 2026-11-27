@@ -163,6 +163,9 @@ class IngestionRequest(Base):
     canonical_name: Mapped[str] = mapped_column(String(255), nullable=False)
     cin: Mapped[str | None] = mapped_column(String(21), nullable=True)
     requested_by: Mapped[str] = mapped_column(String(100), nullable=False, default="user")
+    requested_by_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     status: Mapped[IngestionRequestStatus] = mapped_column(
         Enum(IngestionRequestStatus, name="ingestion_request_status_enum"),

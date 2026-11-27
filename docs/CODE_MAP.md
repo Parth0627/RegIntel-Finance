@@ -31,7 +31,7 @@ RegIntel Finance is a FastAPI and React app for Indian IPO and filing documents.
 - **M2** provides market and compare views, LLM summaries (Groq, then Gemini, then a template) gated by a validator, and filing Q&A using retrieval.
 - **M3** is a curated glossary plus a terms chatbot.
 - **M4** is a virtual-portfolio ledger and order engine with analytics, behaviour, attribution, goals, stress tests, replay scenarios and an LLM debrief.
-- **Auth:** the UI uses a browser-side mock. The backend has a static admin token on `/admin/*` and session-id ownership checks on portfolios.
+- **Auth:** real accounts with JWT access tokens and rotating refresh cookies (see Auth and guards). The UI still uses its browser-side mock until the frontend auth stage.
 
 ## Module map
 
@@ -90,11 +90,27 @@ RegIntel Finance is a FastAPI and React app for Indian IPO and filing documents.
 
 ## Auth and guards
 
-- **Admin:** `verify_admin_access` (`backend/app/api/v1/admin.py:31`) requires `ADMIN_MODE` plus a static `ADMIN_TOKEN`. It's applied to the 11 `/admin` routes only.
-- **Portfolio owner:** `verify_portfolio_owner` (`backend/app/api/v1/portfolios.py:64`) treats the Bearer value or `X-Session-ID` as the caller id. The demo sessions are interchangeable, and a `user-*` caller takes over a `session-*` portfolio (lines 97-99). It's applied to 11 of the 20 portfolio routes.
-- **No guard:** filings writes, review decision and sync, entity merge and alias approve, ingestion-requests, `/debug/search`.
-- **CORS:** `allow_origins=["*"]` with credentials (`backend/app/main.py:71`).
-- **Frontend:** mock login in `frontend/src/auth/authClient.ts` accepts any password of 6 or more characters (line 98) and has `switchUser`. The admin token default in `frontend/src/api/client.ts:271` and in four admin pages equals the backend default.
+Updated for the auth branch (AUTH-2, 2026-11-27).
+
+- **Accounts:**
+  - `users`, `refresh_tokens`, `auth_events` and `rate_limits`, created by Alembic `0021_auth_tables`
+  - owner columns from `0022_owner_columns`: `portfolio.owner_user_id`, `chat_session.owner_user_id` and `ingestion_request.requested_by_user_id`
+- **Passwords:** bcrypt with cost 12. The policy is 10 to 72 bytes, not among the 1,000 most common passwords (`services/auth/common_passwords.txt`, from SecLists, MIT licence), and not containing the email name or display name.
+- **Tokens:**
+  - The access token is a JWT (HS256, 15 minutes, signed with `JWT_SECRET`) sent as `Authorization: Bearer`.
+  - The refresh token is an opaque random value, valid for 7 days, stored only as SHA-256 and rotated on every use.
+  - Reusing a token after it has been rotated revokes its whole family, except within a 10-second grace window for two tabs refreshing at once.
+- **Refresh cookie:** `regintel_refresh` is httpOnly, SameSite=Lax and scoped to `/v1/auth`. Refresh and logout also require `X-Requested-With`.
+- **Endpoints** (`api/v1/auth.py`): register, login, refresh, logout, me (GET, PATCH and DELETE) and change-password. Five failed logins lock the account for 10 minutes, and the error message is always the same.
+- **Guards** (`api/deps_auth.py`): every `/v1` route declares exactly one of `public`, `require_user` or `require_admin`. `tests/api/test_route_protection.py` reads the live route table and fails on a route that has no guard or an unexpected one. Guards trust the signed token, without a database lookup.
+- **Ownership:** a portfolio or chat session belonging to someone else returns 404. Chat history and filing Q&A take the caller from the token.
+- **Rate limits:** stored in the database (no Redis). They cover login and register per IP, and the AI routes per user and per IP.
+- **Removed:** the shared `ADMIN_TOKEN`, `ADMIN_MODE`, `X-Session-ID` ownership, the portfolio handover rule, and `user_id` query parameters.
+- **CORS:** only the origins listed in `CORS_ALLOWED_ORIGINS`, never `*`.
+- **Debug route:** `/debug/search` is mounted only when `ENVIRONMENT=development`, and it is admin only.
+- **Startup check:** outside development the API refuses to start without a `JWT_SECRET` of at least 32 bytes.
+- **Seeding:** `PYTHONPATH=. python -m app.scripts.seed_users` (run from `backend/`) creates the admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, plus demo customers whose passwords are printed once. Running it again changes nothing.
+- **Frontend:** still the browser mock until the frontend auth stage. Admin, portfolio, chat and AI-summary calls get 401 until then.
 
 ## Replay (as-of date) correctness
 

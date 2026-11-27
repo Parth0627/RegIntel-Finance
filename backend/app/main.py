@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.admin import router as admin_router
+from app.api.v1.auth import router as auth_router
 from app.api.v1.chat import router as chat_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.compare import router as compare_router
@@ -28,8 +29,12 @@ from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestIdMiddleware
+from app.services.auth.tokens import ensure_auth_config
 
 settings = get_settings()
+
+# Refuse to start outside development without a strong JWT_SECRET
+ensure_auth_config()
 
 
 @asynccontextmanager
@@ -81,10 +86,11 @@ app = FastAPI(
 # 1. CORS Middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    # Only configured origins; never "*" (the refresh cookie needs credentials)
+    allow_origins=[o.strip() for o in settings.CORS_ALLOWED_ORIGINS.split(",") if o.strip() and o.strip() != "*"],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-Request-ID"],
     expose_headers=["X-Request-ID"],
 )
 
@@ -96,6 +102,7 @@ register_exception_handlers(app)
 
 # 4. Include Versioned API Routers
 app.include_router(health_router, prefix="/v1")
+app.include_router(auth_router, prefix="/v1")
 app.include_router(filings_router, prefix="/v1")
 app.include_router(jobs_router, prefix="/v1")
 app.include_router(extraction_router, prefix="/v1")
@@ -106,7 +113,9 @@ app.include_router(evidence_router, prefix="/v1")
 app.include_router(review_router, prefix="/v1")
 app.include_router(ingestion_requests_router, prefix="/v1")
 app.include_router(admin_router, prefix="/v1")
-app.include_router(debug_router, prefix="/v1")
+# Internal debug search: development only (and admin only, see debug.py)
+if settings.ENVIRONMENT == "development":
+    app.include_router(debug_router, prefix="/v1")
 app.include_router(compare_router, prefix="/v1")
 app.include_router(instruments_router, prefix="/v1")
 app.include_router(chat_router, prefix="/v1")

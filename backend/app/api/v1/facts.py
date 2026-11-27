@@ -10,6 +10,7 @@ from app.core.errors import NotFoundError
 from app.db.session import get_db_session
 from app.repositories.validation_repository import ValidationRepository
 from app.schemas.validation import FactValidationResponse, ValidationResultItem
+from app.api.deps_auth import require_admin
 
 router = APIRouter(prefix="/facts", tags=["Facts"])
 
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/facts", tags=["Facts"])
     "/{fact_id}/validation",
     response_model=ResponseEnvelope[FactValidationResponse],
     status_code=status.HTTP_200_OK,
-    summary="Get validation results and explainability logs for a fact",
+    summary="Get validation results and explainability logs for a fact", dependencies=[Depends(require_admin)],
 )
 async def get_fact_validation(
     fact_id: str,

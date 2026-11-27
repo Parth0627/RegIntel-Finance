@@ -15,6 +15,7 @@ from app.repositories.validation_repository import ValidationRepository
 from app.schemas.review import EditedFactFields, ReviewDecisionRequest
 from app.core.config import get_settings
 from app.services.m1_review.review_service import ReviewService
+from tests.conftest import admin_auth_headers, user_auth_headers
 
 
 @pytest.fixture
@@ -384,8 +385,9 @@ async def test_review_api_endpoints(
     item: ReviewItem = sample_review_setup["review_item"]
 
     # 0. The review queue is admin-only
-    assert (await async_client.get("/v1/review/items")).status_code == 401
-    headers = {"Authorization": f"Bearer {get_settings().ADMIN_TOKEN}"}
+    assert (await async_client.get("/v1/review/items", headers={"Authorization": ""})).status_code == 401
+    assert (await async_client.get("/v1/review/items", headers=user_auth_headers("customer-1"))).status_code == 403
+    headers = admin_auth_headers()
 
     # 1. List queue items
     res = await async_client.get("/v1/review/items", headers=headers)

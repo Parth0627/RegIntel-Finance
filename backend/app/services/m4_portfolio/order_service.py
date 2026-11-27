@@ -57,7 +57,7 @@ class OrderExecutionEngine:
 
     @classmethod
     def create_portfolio(
-        cls, session: Session, req: CreatePortfolioRequest
+        cls, session: Session, req: CreatePortfolioRequest, owner_user_id: str | None = None
     ) -> PortfolioResponse:
         """Initializes a new virtual portfolio with specified or default virtual balance."""
         owner_id = req.owner_session_id or f"session-{uuid4().hex[:12]}"
@@ -69,6 +69,7 @@ class OrderExecutionEngine:
 
         portfolio = Portfolio(
             owner_session_id=owner_id,
+            owner_user_id=owner_user_id,
             base_currency=req.base_currency or "INR",
             starting_cash=starting_cash,
             cash=starting_cash,
@@ -798,10 +799,12 @@ class OrderExecutionEngine:
 
     @classmethod
     def list_portfolios(
-        cls, session: Session, owner_session_id: str | None = None
+        cls, session: Session, owner_session_id: str | None = None, owner_user_id: str | None = None
     ) -> list[PortfolioResponse]:
-        """Lists portfolios, optionally filtered by owner session ID."""
+        """Lists portfolios, filtered by signed-in owner (or legacy owner session ID)."""
         stmt = select(Portfolio).order_by(Portfolio.created_at.desc())
+        if owner_user_id:
+            stmt = stmt.where(Portfolio.owner_user_id == owner_user_id)
         if owner_session_id:
             stmt = stmt.where(Portfolio.owner_session_id == owner_session_id)
         portfolios = session.scalars(stmt).all()

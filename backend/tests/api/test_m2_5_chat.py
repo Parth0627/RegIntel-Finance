@@ -11,9 +11,10 @@ from app.schemas.chat import AblationMode, ChatRoute
 from app.services.llm.client_interface import LlmCallResult
 from app.services.m2_rag.retriever import RetrievedItem
 from app.services.m2_rag.validator import validate_qa_output
+from tests.conftest import admin_auth_headers
 
 
-client = TestClient(app)
+client = TestClient(app, headers=admin_auth_headers())
 
 MOCK_NARRATIVE_RESULT = LlmCallResult(
     raw_text='{"direct_answer": "Waaree Energies operates solar module manufacturing facilities with multi-GW capacity.", "claims": [{"text": "Waaree Energies operates solar module manufacturing facilities.", "evidence_ids": ["e1"]}], "data_gaps": []}',

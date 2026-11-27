@@ -12,8 +12,10 @@ from app.schemas.facts import CompanyFactsResponse
 from app.schemas.graph import GraphSubgraphResponse
 from app.services.m1_facts.facts_service import FactsService
 from app.services.m1_graph.graph_service import GraphService
+from app.api.deps_auth import public
 
-router = APIRouter(prefix="/companies", tags=["Companies & Public Facts"])
+# Read-only, open to everyone
+router = APIRouter(prefix="/companies", tags=["Companies & Public Facts"], dependencies=[Depends(public)])
 
 
 @router.get(

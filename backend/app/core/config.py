@@ -61,9 +61,27 @@ class Settings(BaseSettings):
     # External APIs
     GEMINI_API_KEY: str = ""
 
-    # M1.12 Admin Mode & Security
-    ADMIN_MODE: bool = True
-    ADMIN_TOKEN: str = "regintel_admin_secret_token_2026"
+    # Authentication (users, JWT, refresh cookie). Secrets come from the environment only.
+    JWT_SECRET: str = ""  # required outside development (at least 32 bytes)
+    ACCESS_TOKEN_MINUTES: int = 15
+    REFRESH_TOKEN_DAYS: int = 7
+    REFRESH_REUSE_GRACE_SECONDS: int = 10
+    LOGIN_MAX_FAILURES: int = 5
+    LOGIN_LOCK_MINUTES: int = 10
+    # Pepper for one-time codes and for hashing client IPs in auth logs
+    OTP_PEPPER: str = ""
+    # Comma-separated origins allowed by CORS (never "*")
+    CORS_ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Secure refresh cookie: None means automatic (off on localhost/development only)
+    AUTH_COOKIE_SECURE: bool | None = None
+    # Admin bootstrap for scripts/seed_users.py
+    SEED_ADMIN_EMAIL: str = ""
+    SEED_ADMIN_PASSWORD: str = ""
+    # Per-window request limits (fixed 60-second or 1-hour windows, stored in the database)
+    RATE_LOGIN_PER_IP_PER_MIN: int = 20
+    RATE_REGISTER_PER_IP_PER_HOUR: int = 10
+    RATE_AI_PER_USER_PER_HOUR: int = 60
+    RATE_AI_PER_IP_PER_HOUR: int = 120
 
     # M2 Market Data Provider Settings
     BROKER_PROVIDER: str = "angel"

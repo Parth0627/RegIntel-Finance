@@ -148,9 +148,9 @@ viewport. Financial Terms sits in a bordered card.
 
 All 12 admin pages load with no failed API calls. What was fixed:
 
-- **Admin token.** Every admin call now takes the token from `frontend/src/api/adminAuth.ts`
-  (`VITE_ADMIN_TOKEN`, else the backend's development default). The Glossary, Unknown terms,
-  Chatbot feedback and Chatbot usage pages sent none and failed with 401.
+- **Admin token.** Superseded by AUTH-2: the backend no longer accepts a shared admin token, and
+  `frontend/src/api/adminAuth.ts` holds no token. Admin pages answer 401 until the frontend
+  auth stage sends the signed-in admin's access token.
 - **Review queue.** `/v1/review/*` now requires the admin token; it had no check. Rows show the
   fact in words ("Swiggy Limited — subsidiary of — …") and the company, not a raw ID.
 - **System health.** `/v1/health` reports the real stack: SQLite, the in-memory company graph,

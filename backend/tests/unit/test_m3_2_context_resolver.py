@@ -27,6 +27,7 @@ from app.models.validation import Evidence, Fact, FactEvidence, FactStatus
 from app.schemas.terms import TermExplainRequest, TermExplainResponse
 from app.services.m3_learning.context_resolver import ContextResolverService
 from app.services.m3_learning.glossary_service import GlossaryService
+from app.api.deps_auth import Principal
 
 
 @pytest.fixture
@@ -433,7 +434,7 @@ def test_api_route_post_terms_explain(db_session: Session):
         learner_level="beginner",
     )
 
-    coro = explain_term_in_context(request=req, db=db_session)
+    coro = explain_term_in_context(request=req, user=Principal("learner-1", "USER"), db=db_session)
     try:
         coro.send(None)
         env = None

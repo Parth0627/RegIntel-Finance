@@ -150,6 +150,8 @@ class ChatRequest(BaseModel):
     level: str = Field("intermediate", description="'beginner', 'intermediate', 'advanced'")
     context: PageContext | None = Field(None, description="Optional page context")
     user_id: str | None = Field("anonymous_learner", description="User identifier for rate-limiting and ownership")
+    # Set by the server from the signed-in account; any client value is overwritten
+    owner_user_id: str | None = Field(None, description="Signed-in owner (set by the server)")
 
 
 class ChatBlock(BaseModel):

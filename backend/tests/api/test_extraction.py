@@ -23,6 +23,7 @@ from app.services.m1_extraction.rule_matcher import (
     IndianCorporateRuleMatcher,
     parse_numeric_decimal,
 )
+from tests.conftest import admin_auth_headers
 
 
 def test_rule_matcher_patterns_and_decimal_parsing() -> None:
@@ -497,7 +498,7 @@ async def test_extraction_api_endpoints(
     app.dependency_overrides[get_db_session] = override_get_db_session
     try:
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        async with AsyncClient(transport=transport, base_url="http://test", headers=admin_auth_headers()) as ac:
             # 1. Test POST /v1/filings/{version_id}/extract (dry run mode)
             dry_resp = await ac.post(
                 f"/v1/filings/{ver.version_id}/extract",

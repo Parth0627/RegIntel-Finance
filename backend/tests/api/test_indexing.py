@@ -19,6 +19,7 @@ from app.services.m1_ingestion.chunking_service import ChunkingService
 from app.services.m1_ingestion.embedding_service import BGESmallEmbeddingService
 from app.services.m1_ingestion.registry_service import RegistryService
 from app.workers.tasks import _build_index_async, _parse_document_async
+from tests.conftest import admin_auth_headers
 
 FIXTURES_DIR = Path(__file__).parent.parent / "fixtures"
 
@@ -339,7 +340,7 @@ async def test_indexing_and_debug_search_endpoints(
 
     try:
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as client:
+        async with AsyncClient(transport=transport, base_url="http://test", headers=admin_auth_headers()) as client:
             # 2. Test POST /v1/filings/{version_id}/index
             mock_task = MagicMock()
             mock_task.id = "mock-index-job-5678"

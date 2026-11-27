@@ -3,9 +3,10 @@ import logging
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from sqlalchemy import text
 
+from app.api.deps_auth import OptionalUser, public
 from app.core.config import get_settings
 from app.core.envelope import ResponseEnvelope, create_envelope
 from app.db.session import async_engine, sync_session_factory
@@ -28,8 +29,10 @@ def _latest_price_date() -> date | None:
         session.close()
 
 
-@router.get("/health", response_model=ResponseEnvelope[dict[str, Any]])
-async def get_health() -> ResponseEnvelope[dict[str, Any]]:
+@router.get(
+    "/health", response_model=ResponseEnvelope[dict[str, Any]], dependencies=[Depends(public)]
+)
+async def get_health(caller: OptionalUser) -> ResponseEnvelope[dict[str, Any]]:
     """Checks what this deployment actually runs on.
 
     - database: the configured SQLAlchemy database (SQLite in this project) answers a query
@@ -102,6 +105,14 @@ async def get_health() -> ResponseEnvelope[dict[str, Any]]:
     all_ok = all(services[k] == "up" for k in required)
     any_ok = any(services[k] == "up" for k in required)
     status_code = "ok" if all_ok else ("partial" if any_ok else "error")
+
+    if caller is None or not caller.is_admin:
+        # Public view: overall status only; component details and warnings are for admins
+        return create_envelope(
+            status=status_code,
+            data={"status": "healthy" if all_ok else "degraded"},
+            warnings=[],
+        )
 
     return create_envelope(
         status=status_code,

@@ -35,6 +35,8 @@ from app.schemas.portfolio import (
 )
 from app.services.m4_portfolio.behaviour_service import PortfolioBehaviourService
 from app.services.m4_portfolio.order_service import OrderExecutionEngine
+from app.api.deps_auth import Principal
+from app.models.auth import User
 
 PAISA = Decimal("0.01")
 FOUR_DECIMALS = Decimal("0.0001")
@@ -553,41 +555,42 @@ def test_fact_pack_determinism_token_budget_and_zero_pii(test_db: Session):
 
 
 def test_auth_and_owner_only_export_enforcement(test_db: Session):
-    """Enforces 401 on missing auth, 403 on non-owner, and 200 on owner access."""
+    """Enforces 401 on missing sign-in, 404 for a non-owner, and access for the owner."""
+    from starlette.requests import Request
+
+    from app.api.deps_auth import require_user
     from app.api.v1.portfolios import export_portfolio_data, get_portfolio_behaviour, verify_portfolio_owner
+    from app.core.errors import UnauthorizedError
 
     session = test_db
+    session.add(User(id="owner-1234", email="owner1234@example.com", password_hash="x"))
+    session.commit()
 
     p = OrderExecutionEngine.create_portfolio(
         session,
         CreatePortfolioRequest(owner_session_id="owner-session-1234"),
+        owner_user_id="owner-1234",
     )
 
-    # 1. Missing authentication raises 401
-    with pytest.raises(HTTPException) as exc_401:
-        verify_portfolio_owner(
-            portfolio_id=p.portfolio_id,
-            db=session,
-            authorization=None,
-            x_session_id=None,
-        )
+    # 1. Missing sign-in raises 401
+    with pytest.raises(UnauthorizedError) as exc_401:
+        require_user(Request({"type": "http", "headers": []}))
     assert exc_401.value.status_code == 401
 
-    # 2. Impostor / non-owner raises 403
-    with pytest.raises(HTTPException) as exc_403:
+    # 2. Another user's portfolio is reported as not found (404), so it is not revealed
+    with pytest.raises(HTTPException) as exc_404:
         verify_portfolio_owner(
             portfolio_id=p.portfolio_id,
             db=session,
-            authorization="Bearer hacker-session-9999",
-            x_session_id=None,
+            user=Principal("hacker-9999", "USER"),
         )
-    assert exc_403.value.status_code == 403
+    assert exc_404.value.status_code == 404
 
     # 3. Legitimate owner passes
     verified = verify_portfolio_owner(
         portfolio_id=p.portfolio_id,
         db=session,
-        authorization="Bearer owner-session-1234",
+        user=Principal("owner-1234", "USER"),
     )
     assert verified.portfolio_id == p.portfolio_id
 
@@ -755,15 +758,18 @@ def test_export_rate_limiting(test_db: Session):
     from app.api.v1.portfolios import export_portfolio_data, verify_portfolio_owner
 
     session = test_db
+    session.add(User(id="user-rate-limit", email="ratelimit@example.com", password_hash="x"))
+    session.commit()
 
     p = OrderExecutionEngine.create_portfolio(
         session,
         CreatePortfolioRequest(owner_session_id="session-user-rate-limit"),
+        owner_user_id="user-rate-limit",
     )
     verified = verify_portfolio_owner(
         portfolio_id=p.portfolio_id,
         db=session,
-        authorization="Bearer session-user-rate-limit",
+        user=Principal("user-rate-limit", "USER"),
     )
 
     # Make 10 exports (should succeed)

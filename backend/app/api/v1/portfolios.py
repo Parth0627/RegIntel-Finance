@@ -10,7 +10,7 @@ from datetime import date, datetime
 import time
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -52,6 +52,7 @@ from app.services.m4_portfolio.order_service import OrderExecutionEngine
 from app.services.m4_portfolio.quote_service import DatedQuoteService
 from app.services.m4_portfolio.report_service import TeacherExportService
 from app.services.m4_portfolio.stress_service import HindsightStressService
+from app.api.deps_auth import CurrentUser, ai_rate_limit, require_user
 
 router = APIRouter(prefix="/portfolios", tags=["Portfolio Simulation"])
 
@@ -64,45 +65,20 @@ router = APIRouter(prefix="/portfolios", tags=["Portfolio Simulation"])
 def verify_portfolio_owner(
     portfolio_id: str,
     db: Annotated[Session, Depends(get_sync_db)],
-    authorization: Annotated[str | None, Header()] = None,
-    x_session_id: Annotated[str | None, Header(alias="X-Session-ID")] = None,
+    user: CurrentUser,
 ) -> Portfolio:
-    """Enforces login requirement and verifies caller owns the requested portfolio."""
-    portfolio = db.scalar(select(Portfolio).where(Portfolio.portfolio_id == portfolio_id))
+    """The signed-in user must own the portfolio. A portfolio owned by someone else is
+    reported as not found, so its existence is not revealed."""
+    portfolio = db.scalar(
+        select(Portfolio).where(
+            Portfolio.portfolio_id == portfolio_id, Portfolio.owner_user_id == user.user_id
+        )
+    )
     if not portfolio:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Portfolio '{portfolio_id}' not found",
         )
-
-    caller_id = None
-    if authorization:
-        if authorization.startswith("Bearer "):
-            caller_id = authorization.split("Bearer ", 1)[1].strip()
-        else:
-            caller_id = authorization.strip()
-    elif x_session_id:
-        caller_id = x_session_id.strip()
-
-    if not caller_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Unauthorized: Missing authentication or session header",
-        )
-
-    if caller_id != portfolio.owner_session_id:
-        # In educational practice mode, allow default/demo session transitions smoothly
-        if portfolio.owner_session_id in ("user-default-session", "demo-session") and caller_id in ("user-default-session", "demo-session"):
-            pass
-        elif portfolio.owner_session_id.startswith("session-") and caller_id.startswith("user-"):
-            portfolio.owner_session_id = caller_id
-            db.commit()
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Forbidden: Access restricted strictly to portfolio owner",
-            )
-
     return portfolio
 
 
@@ -115,10 +91,12 @@ def verify_portfolio_owner(
 )
 def create_portfolio(
     req: CreatePortfolioRequest,
+    user: CurrentUser,
     db: Annotated[Session, Depends(get_sync_db)],
 ) -> ResponseEnvelope[PortfolioResponse]:
-    """Creates a new virtual simulation portfolio."""
-    created = OrderExecutionEngine.create_portfolio(db, req)
+    """Creates a new virtual simulation portfolio owned by the signed-in user."""
+    req = req.model_copy(update={"owner_session_id": f"user-{user.user_id}"})
+    created = OrderExecutionEngine.create_portfolio(db, req, owner_user_id=user.user_id)
     return ok_response(data=created)
 
 
@@ -126,22 +104,14 @@ def create_portfolio(
     "",
     response_model=ResponseEnvelope[list[PortfolioResponse]],
     summary="List Portfolios",
-    description="Lists simulation portfolios, optionally filtered by owner session ID.",
+    description="Lists the signed-in user's simulation portfolios.",
 )
 def list_portfolios(
+    user: CurrentUser,
     db: Annotated[Session, Depends(get_sync_db)],
-    owner_session_id: str | None = None,
-    authorization: Annotated[str | None, Header()] = None,
-    x_session_id: Annotated[str | None, Header(alias="X-Session-ID")] = None,
 ) -> ResponseEnvelope[list[PortfolioResponse]]:
-    """Retrieves all portfolios owned by the caller session."""
-    caller_id = owner_session_id
-    if not caller_id and authorization:
-        caller_id = authorization.split("Bearer ", 1)[1].strip() if "Bearer " in authorization else authorization.strip()
-    elif not caller_id and x_session_id:
-        caller_id = x_session_id.strip()
-
-    portfolios = OrderExecutionEngine.list_portfolios(db, owner_session_id=caller_id)
+    """Lists the signed-in user's portfolios."""
+    portfolios = OrderExecutionEngine.list_portfolios(db, owner_user_id=user.user_id)
     return ok_response(data=portfolios)
 
 
@@ -149,7 +119,7 @@ def list_portfolios(
     "/quote/lookup",
     response_model=ResponseEnvelope[dict],
     summary="Get Dated Quote Lookup",
-    description="Fetches verified closing price quote for symbol as of a date with staleness and warning indicators.",
+    description="Fetches verified closing price quote for symbol as of a date with staleness and warning indicators.", dependencies=[Depends(require_user)],
 )
 def lookup_quote(
     symbol: str,
@@ -180,7 +150,7 @@ def lookup_quote(
     "/{portfolio_id}",
     response_model=ResponseEnvelope[PortfolioResponse],
     summary="Get Portfolio Details",
-    description="Returns current virtual cash balance and active stock holdings.",
+    description="Returns current virtual cash balance and active stock holdings.", dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_portfolio(
     portfolio_id: str,
@@ -200,7 +170,7 @@ def get_portfolio(
     "/{portfolio_id}",
     response_model=ResponseEnvelope[dict],
     summary="Delete Portfolio",
-    description="Deletes a virtual simulation portfolio and all related records (cascaded).",
+    description="Deletes a virtual simulation portfolio and all related records (cascaded).", dependencies=[Depends(verify_portfolio_owner)],
 )
 def delete_portfolio(
     portfolio_id: str,
@@ -221,7 +191,7 @@ def delete_portfolio(
     "/{portfolio_id}/orders",
     response_model=ResponseEnvelope[list[OrderItemResponse]],
     summary="List Portfolio Orders",
-    description="Returns chronological execution history of all orders for this portfolio.",
+    description="Returns chronological execution history of all orders for this portfolio.", dependencies=[Depends(verify_portfolio_owner)],
 )
 def list_portfolio_orders(
     portfolio_id: str,
@@ -236,7 +206,7 @@ def list_portfolio_orders(
     "/{portfolio_id}/orders/preview",
     response_model=ResponseEnvelope[OrderPreviewResponse],
     summary="Preview Order Execution",
-    description="Calculates projected fees, resulting cash, resulting holding, and pre-validation reasons.",
+    description="Calculates projected fees, resulting cash, resulting holding, and pre-validation reasons.", dependencies=[Depends(verify_portfolio_owner)],
 )
 def preview_portfolio_order(
     portfolio_id: str,
@@ -262,7 +232,7 @@ def preview_portfolio_order(
     description=(
         "Executes a deterministic market order against historical price snapshots using row-level locking. "
         "Guarantees idempotency via client_order_id and writes immutable ledger records."
-    ),
+    ), dependencies=[Depends(verify_portfolio_owner)],
 )
 def submit_order(
     portfolio_id: str,
@@ -295,7 +265,7 @@ def submit_order(
     description=(
         "Computes deterministic equity valuation, total returns, asset allocation weights, "
         "drawdown metrics, and sample volatility from dated price snapshots."
-    ),
+    ), dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_portfolio_analytics(
     portfolio_id: str,
@@ -328,7 +298,7 @@ def get_portfolio_analytics(
     "/{portfolio_id}/equity-curve",
     response_model=ResponseEnvelope[list[EquityCurvePoint]],
     summary="Get Portfolio Equity Curve Series",
-    description="Returns time-series points of cash, invested equity, total equity, daily returns, and drawdowns.",
+    description="Returns time-series points of cash, invested equity, total equity, daily returns, and drawdowns.", dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_portfolio_equity_curve(
     portfolio_id: str,
@@ -384,7 +354,7 @@ def _check_export_rate_limit(portfolio_id: str, max_calls: int = 10, window_secs
     "/{portfolio_id}/behaviour",
     response_model=ResponseEnvelope[BehaviourAnalyticsResponse],
     summary="Get Portfolio Behaviour Analytics",
-    description="Computes deterministic behavioural measures: concentration, trading turnover, FIFO holding periods, and outcomes.",
+    description="Computes deterministic behavioural measures: concentration, trading turnover, FIFO holding periods, and outcomes.", dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_portfolio_behaviour(
     portfolio_id: str,
@@ -420,7 +390,7 @@ def get_portfolio_behaviour(
     "/{portfolio_id}/attribution",
     response_model=ResponseEnvelope[PortfolioAttributionResponse],
     summary="Get Return Attribution & Baselines",
-    description="Returns deterministic return attribution by holding, move vs market, benchmark decomposition, and multi-baseline trajectories (owner only).",
+    description="Returns deterministic return attribution by holding, move vs market, benchmark decomposition, and multi-baseline trajectories (owner only).", dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_portfolio_attribution(
     portfolio_id: str,
@@ -458,7 +428,7 @@ def get_portfolio_attribution(
     "/{portfolio_id}/decisions",
     response_model=ResponseEnvelope[list[DecisionSnapshotResponse]],
     summary="Get Order Decision Snapshots",
-    description="Retrieves chronological immutable decision snapshots capturing learner intent and visible context at order time (owner only).",
+    description="Retrieves chronological immutable decision snapshots capturing learner intent and visible context at order time (owner only).", dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_portfolio_decisions(
     portfolio_id: str,
@@ -474,7 +444,7 @@ def get_portfolio_decisions(
 @router.get(
     "/{portfolio_id}/export",
     summary="Download Portfolio Session JSON Export",
-    description="Exports either the verified SessionFactPack or the raw append-only ledger and orders audit log (owner only).",
+    description="Exports either the verified SessionFactPack or the raw append-only ledger and orders audit log (owner only).", dependencies=[Depends(verify_portfolio_owner)],
 )
 def export_portfolio_data(
     portfolio_id: str,
@@ -588,7 +558,7 @@ def export_portfolio_data(
         "Generates a verified educational AI debrief grounded strictly in the session fact pack. "
         "Returns dual summaries (Beginner/Expert), 2-4 whitelisted learning points, transparent fact pack, "
         "and legal disclaimers. Zero PII is communicated."
-    ),
+    ), dependencies=[Depends(verify_portfolio_owner), Depends(ai_rate_limit)],
 )
 async def generate_portfolio_debrief(
     portfolio_id: str,
@@ -617,7 +587,7 @@ async def generate_portfolio_debrief(
     "/{portfolio_id}/debriefs",
     response_model=ResponseEnvelope[list[SessionDebriefSummaryItem]],
     summary="Get Debrief History",
-    description="Retrieves the list of generated debrief summaries for this portfolio.",
+    description="Retrieves the list of generated debrief summaries for this portfolio.", dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_portfolio_debriefs(
     portfolio_id: str,
@@ -637,7 +607,7 @@ def get_portfolio_debriefs(
     "/{portfolio_id}/debriefs/{debrief_id}",
     response_model=ResponseEnvelope[dict],
     summary="Delete Debrief Record",
-    description="Deletes a specific debrief record belonging to this portfolio.",
+    description="Deletes a specific debrief record belonging to this portfolio.", dependencies=[Depends(verify_portfolio_owner)],
 )
 def delete_portfolio_debrief(
     portfolio_id: str,
@@ -668,7 +638,7 @@ def delete_portfolio_debrief(
     "/{portfolio_id}/goals",
     response_model=ResponseEnvelope[PracticeGoalsResponse],
     summary="Get Practice Goals Checklist",
-    description="Evaluates educational, non-judgmental practice checklists (sector diversification, concentration, cash, costs).",
+    description="Evaluates educational, non-judgmental practice checklists (sector diversification, concentration, cash, costs).", dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_practice_goals(
     portfolio_id: str,
@@ -690,7 +660,7 @@ def get_practice_goals(
     "/{portfolio_id}/stress-test",
     response_model=ResponseEnvelope[HindsightStressResponse],
     summary="Get Hindsight Stress View",
-    description="Evaluates how current portfolio allocation would have performed during historical drawdowns.",
+    description="Evaluates how current portfolio allocation would have performed during historical drawdowns.", dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_hindsight_stress(
     portfolio_id: str,
@@ -711,7 +681,7 @@ def get_hindsight_stress(
 @router.get(
     "/{portfolio_id}/report",
     summary="Get Teacher / Self-Review Report",
-    description="Generates printable HTML or JSON summary of portfolio practice session with decision journal and disclaimers.",
+    description="Generates printable HTML or JSON summary of portfolio practice session with decision journal and disclaimers.", dependencies=[Depends(verify_portfolio_owner)],
 )
 def get_teacher_report(
     portfolio_id: str,

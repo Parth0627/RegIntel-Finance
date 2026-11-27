@@ -18,11 +18,12 @@ from app.schemas.indexing import IndexJobResponse
 from app.schemas.parsing import PageResponse, ParseJobResponse, TableResponse
 from app.schemas.validation import ValidateFilingResponse
 from app.services.m1_ingestion.registry_service import RegistryService
+from app.api.deps_auth import public, require_admin
 
 router = APIRouter(prefix="/filings", tags=["Filings"])
 
 
-@router.post("", response_model=ResponseEnvelope[DocumentVersionSummary])
+@router.post("", response_model=ResponseEnvelope[DocumentVersionSummary], dependencies=[Depends(require_admin)])
 async def register_filing(
     file: UploadFile | None = File(None),
     company_name: str | None = Form(None),
@@ -77,7 +78,7 @@ async def register_filing(
     )
 
 
-@router.post("/json", response_model=ResponseEnvelope[DocumentVersionSummary])
+@router.post("/json", response_model=ResponseEnvelope[DocumentVersionSummary], dependencies=[Depends(require_admin)])
 async def register_filing_from_path(
     payload: FilingRegistrationJSON,
     session: AsyncSession = Depends(get_db_session),
@@ -123,7 +124,7 @@ async def register_filing_from_path(
     )
 
 
-@router.get("/{version_id}", response_model=ResponseEnvelope[FilingChainResponse])
+@router.get("/{version_id}", response_model=ResponseEnvelope[FilingChainResponse], dependencies=[Depends(public)])
 async def get_filing(
     version_id: str,
     session: AsyncSession = Depends(get_db_session),
@@ -134,7 +135,7 @@ async def get_filing(
     return ok_response(data=chain_response)
 
 
-@router.get("/{version_id}/pdf")
+@router.get("/{version_id}/pdf", dependencies=[Depends(public)])
 async def get_filing_pdf(
     version_id: str,
     request: Request,
@@ -195,7 +196,7 @@ async def get_filing_pdf(
     )
 
 
-@router.post("/{version_id}/parse", response_model=ResponseEnvelope[ParseJobResponse])
+@router.post("/{version_id}/parse", response_model=ResponseEnvelope[ParseJobResponse], dependencies=[Depends(require_admin)])
 async def enqueue_parse_job(
     version_id: str,
     session: AsyncSession = Depends(get_db_session),
@@ -225,7 +226,7 @@ async def enqueue_parse_job(
     )
 
 
-@router.get("/{version_id}/pages/{n}", response_model=ResponseEnvelope[PageResponse])
+@router.get("/{version_id}/pages/{n}", response_model=ResponseEnvelope[PageResponse], dependencies=[Depends(public)])
 async def get_filing_page(
     version_id: str,
     n: int,
@@ -271,7 +272,7 @@ async def get_filing_page(
     return ok_response(data=page_data)
 
 
-@router.get("/{version_id}/tables/{table_id}", response_model=ResponseEnvelope[TableResponse])
+@router.get("/{version_id}/tables/{table_id}", response_model=ResponseEnvelope[TableResponse], dependencies=[Depends(public)])
 async def get_filing_table(
     version_id: str,
     table_id: str,
@@ -331,7 +332,7 @@ async def get_filing_table(
     return ok_response(data=table_data)
 
 
-@router.post("/{version_id}/index", response_model=ResponseEnvelope[IndexJobResponse])
+@router.post("/{version_id}/index", response_model=ResponseEnvelope[IndexJobResponse], dependencies=[Depends(require_admin)])
 async def enqueue_index_job(
     version_id: str,
     session: AsyncSession = Depends(get_db_session),
@@ -362,7 +363,7 @@ async def enqueue_index_job(
 
 @router.post(
     "/{version_id}/extract",
-    response_model=ResponseEnvelope[ExtractJobResponse | DryRunResponse],
+    response_model=ResponseEnvelope[ExtractJobResponse | DryRunResponse], dependencies=[Depends(require_admin)],
 )
 async def extract_filing_candidates(
     version_id: str,
@@ -406,7 +407,7 @@ async def extract_filing_candidates(
 @router.post(
     "/{version_id}/validate",
     response_model=ResponseEnvelope[ValidateFilingResponse],
-    summary="Validate candidate facts for a filing version",
+    summary="Validate candidate facts for a filing version", dependencies=[Depends(require_admin)],
 )
 async def validate_filing_candidates(
     version_id: str,

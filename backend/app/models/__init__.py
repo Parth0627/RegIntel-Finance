@@ -1,3 +1,4 @@
+from app.models.auth import AuthEvent, RateLimit, RefreshToken, User, UserRole
 from app.models.entities import (
     AliasStatus,
     Entity,
@@ -71,6 +72,11 @@ from app.models.validation import (
 )
 
 __all__ = [
+    "AuthEvent",
+    "RateLimit",
+    "RefreshToken",
+    "User",
+    "UserRole",
     "AlembicSanity",
     "Company",
     "CoverageState",

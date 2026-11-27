@@ -351,6 +351,7 @@ class ChatbotService:
             session=session,
             session_id=request.session_id,
             user_id=request.user_id or "anonymous_learner",
+            owner_user_id=request.owner_user_id,
             user_text=request.message,
             assistant_blocks=blocks,
             mode=ChatMode.REDIRECT,
@@ -393,6 +394,7 @@ class ChatbotService:
             session=session,
             session_id=request.session_id,
             user_id=request.user_id or "anonymous_learner",
+            owner_user_id=request.owner_user_id,
             user_text=request.message,
             assistant_blocks=blocks,
             mode=ChatMode.GENERAL,
@@ -434,6 +436,7 @@ class ChatbotService:
             session=session,
             session_id=request.session_id,
             user_id=request.user_id or "anonymous_learner",
+            owner_user_id=request.owner_user_id,
             user_text=request.message,
             assistant_blocks=blocks,
             mode=ChatMode.REDIRECT,
@@ -870,6 +873,7 @@ class ChatbotService:
             session=session,
             session_id=request.session_id,
             user_id=request.user_id or "anonymous_learner",
+            owner_user_id=request.owner_user_id,
             user_text=user_text or request.message,
             assistant_blocks=blocks,
             mode=mode,
@@ -905,6 +909,7 @@ class ChatbotService:
         mode: ChatMode,
         source_path: str,
         model_id: str,
+        owner_user_id: Optional[str] = None,
     ) -> Tuple[str, str]:
         """Persists chat session and messages in database."""
         now = datetime.now(timezone.utc)
@@ -913,13 +918,22 @@ class ChatbotService:
         # 1. Ensure Session exists
         if sess_id:
             db_session = session.scalar(select(ChatSession).where(ChatSession.id == sess_id))
+            # A session id that belongs to someone else starts a new conversation instead
+            if db_session is not None and db_session.user_id != user_id:
+                db_session = None
             if not db_session:
                 sess_id = str(uuid4())
-                db_session = ChatSession(id=sess_id, user_id=user_id, title=user_text[:40], created_at=now, updated_at=now)
+                db_session = ChatSession(
+                    id=sess_id, user_id=user_id, owner_user_id=owner_user_id,
+                    title=user_text[:40], created_at=now, updated_at=now,
+                )
                 session.add(db_session)
         else:
             sess_id = str(uuid4())
-            db_session = ChatSession(id=sess_id, user_id=user_id, title=user_text[:40], created_at=now, updated_at=now)
+            db_session = ChatSession(
+                id=sess_id, user_id=user_id, owner_user_id=owner_user_id,
+                title=user_text[:40], created_at=now, updated_at=now,
+            )
             session.add(db_session)
 
         # 2. Add user message
@@ -1107,10 +1121,19 @@ class ChatbotService:
 
     @classmethod
     def record_feedback(
-        cls, session: Session, message_id: str, helpful: bool, comment: Optional[str] = None
+        cls,
+        session: Session,
+        message_id: str,
+        helpful: bool,
+        comment: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> bool:
-        """Stores learner rating on a specific message."""
+        """Stores learner rating on a message (only in the caller's own session when user_id is given)."""
         stmt = select(ChatMessage).where(ChatMessage.id == message_id)
+        if user_id is not None:
+            stmt = stmt.join(ChatSession, ChatSession.id == ChatMessage.session_id).where(
+                ChatSession.user_id == user_id
+            )
         msg = session.scalar(stmt)
         if not msg:
             return False

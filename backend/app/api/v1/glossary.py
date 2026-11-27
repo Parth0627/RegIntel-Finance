@@ -20,8 +20,10 @@ from app.models.glossary import (
 )
 from app.schemas.glossary import GlossarySearchResult, GlossaryTermResponse
 from app.services.m3_learning.glossary_service import GlossaryService
+from app.api.deps_auth import public
 
-router = APIRouter(prefix="/glossary", tags=["glossary"])
+# Read-only, open to everyone
+router = APIRouter(prefix="/glossary", tags=["glossary"], dependencies=[Depends(public)])
 
 
 @router.get("", response_model=ResponseEnvelope[list[GlossarySearchResult]])

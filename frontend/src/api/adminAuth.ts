@@ -1,13 +1,11 @@
 /**
- * Admin API authorisation for the demo build.
+ * Admin API authorisation (transition shim).
  *
- * The backend checks a shared admin token (settings.ADMIN_TOKEN) on every /v1/admin route.
- * Until real sign-in (JWT) replaces it, every admin call takes the token from here:
- * VITE_ADMIN_TOKEN when set, otherwise the backend's development default.
+ * The backend no longer accepts a shared admin token: every /v1/admin and /v1/review route
+ * requires a signed-in ADMIN account (JWT access token). The frontend auth stage replaces this
+ * file with the real access token; until then admin calls carry no credentials and the
+ * backend answers 401. No token value lives in the frontend bundle.
  */
-const DEV_DEFAULT_ADMIN_TOKEN = 'regintel_admin_secret_token_2026';
+export const ADMIN_TOKEN = '';
 
-export const ADMIN_TOKEN: string =
-  ((import.meta as any).env?.VITE_ADMIN_TOKEN as string | undefined) || DEV_DEFAULT_ADMIN_TOKEN;
-
-export const adminAuthHeaders = (): Record<string, string> => ({ Authorization: `Bearer ${ADMIN_TOKEN}` });
+export const adminAuthHeaders = (): Record<string, string> => ({});

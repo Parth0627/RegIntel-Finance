@@ -83,12 +83,14 @@ class FactsService:
         company_id: str,
         notes: str | None = None,
         requested_by: str = "user",
+        requested_by_user_id: str | None = None,
     ) -> IngestionRequestResponse:
         """Records an ingestion request for an uningested registry company."""
         req = await self.repo.create_ingestion_request(
             company_id=company_id,
             notes=notes,
             requested_by=requested_by,
+            requested_by_user_id=requested_by_user_id,
         )
         return IngestionRequestResponse(
             request_id=req.request_id,

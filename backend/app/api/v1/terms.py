@@ -39,11 +39,12 @@ from app.services.m3_learning.chatbot_service import ChatbotService
 from app.services.m3_learning.context_resolver import ContextResolverService
 from app.services.m3_learning.example_engine import ExampleEngine
 from app.services.m3_learning.glossary_service import GlossaryService
+from app.api.deps_auth import AIUser, CurrentUser, public
 
 router = APIRouter(prefix="/terms", tags=["terms"])
 
 
-@router.get("", response_model=ResponseEnvelope[list[GlossarySearchResult]], status_code=status.HTTP_200_OK)
+@router.get("", response_model=ResponseEnvelope[list[GlossarySearchResult]], status_code=status.HTTP_200_OK, dependencies=[Depends(public)])
 def list_terms(
     query: Annotated[str | None, Query(description="Search term, alias, or keyword")] = None,
     category: Annotated[GlossaryCategory | None, Query(description="Filter by category")] = None,
@@ -66,31 +67,33 @@ def list_terms(
 @router.post("/chat", response_model=ResponseEnvelope[ChatResponse], status_code=status.HTTP_200_OK)
 async def chat_with_assistant(
     request: ChatRequest,
+    user: AIUser,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[ChatResponse]:
     """Conversational assistant explaining financial terms with grounded real-stock examples."""
+    request = request.model_copy(update={"user_id": user.user_id, "owner_user_id": user.user_id})
     response = await ChatbotService.chat(session=db, request=request)
     return ok_response(data=response)
 
 
 @router.get("/chat/sessions", response_model=ResponseEnvelope[list[ChatSessionResponse]], status_code=status.HTTP_200_OK)
 def list_chat_sessions(
-    user_id: Annotated[str, Query(description="User identifier")] = "anonymous_learner",
+    user: CurrentUser,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[list[ChatSessionResponse]]:
     """Lists past conversation sessions for a user."""
-    sessions = ChatbotService.list_user_sessions(session=db, user_id=user_id)
+    sessions = ChatbotService.list_user_sessions(session=db, user_id=user.user_id)
     return ok_response(data=sessions)
 
 
 @router.get("/chat/sessions/{session_id}", response_model=ResponseEnvelope[ChatSessionDetail], status_code=status.HTTP_200_OK)
 def get_chat_session(
     session_id: str,
-    user_id: Annotated[str | None, Query(description="Optional user verification")] = None,
+    user: CurrentUser,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[ChatSessionDetail]:
     """Retrieves full conversation history and structured messages for a session."""
-    session_detail = ChatbotService.get_session_detail(session=db, session_id=session_id, user_id=user_id)
+    session_detail = ChatbotService.get_session_detail(session=db, session_id=session_id, user_id=user.user_id)
     if not session_detail:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -102,11 +105,11 @@ def get_chat_session(
 @router.delete("/chat/sessions/{session_id}", response_model=ResponseEnvelope[dict], status_code=status.HTTP_200_OK)
 def delete_chat_session(
     session_id: str,
-    user_id: Annotated[str | None, Query(description="Optional user verification")] = None,
+    user: CurrentUser,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[dict]:
     """Deletes a single chat session and cascades to its messages."""
-    success = ChatbotService.delete_session(session=db, session_id=session_id, user_id=user_id)
+    success = ChatbotService.delete_session(session=db, session_id=session_id, user_id=user.user_id)
     if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -119,12 +122,12 @@ def delete_chat_session(
 def rename_chat_session(
     session_id: str,
     payload: ChatSessionRenameRequest,
-    user_id: Annotated[str | None, Query(description="Optional user verification")] = None,
+    user: CurrentUser,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[dict]:
     """Renames an existing chat session."""
     success = ChatbotService.rename_session(
-        session=db, session_id=session_id, new_title=payload.title, user_id=user_id
+        session=db, session_id=session_id, new_title=payload.title, user_id=user.user_id
     )
     if not success:
         raise HTTPException(
@@ -138,11 +141,13 @@ def rename_chat_session(
 def submit_chat_feedback(
     message_id: str,
     payload: ChatFeedbackRequest,
+    user: CurrentUser,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[dict]:
     """Records helpful / not helpful rating for an assistant message."""
     success = ChatbotService.record_feedback(
-        session=db, message_id=message_id, helpful=payload.helpful, comment=payload.comment
+        session=db, message_id=message_id, helpful=payload.helpful, comment=payload.comment,
+        user_id=user.user_id,
     )
     if not success:
         raise HTTPException(
@@ -155,15 +160,15 @@ def submit_chat_feedback(
 
 @router.delete("/chat/sessions", response_model=ResponseEnvelope[dict], status_code=status.HTTP_200_OK)
 def delete_all_chat_sessions(
-    user_id: Annotated[str, Query(description="User identifier")] = "anonymous_learner",
+    user: CurrentUser,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[dict]:
     """Deletes all chat sessions belonging to a user."""
-    count = ChatbotService.delete_user_sessions(session=db, user_id=user_id)
+    count = ChatbotService.delete_user_sessions(session=db, user_id=user.user_id)
     return ok_response(data={"deleted_count": count})
 
 
-@router.get("/{term_id}", response_model=ResponseEnvelope[GlossaryTermResponse], status_code=status.HTTP_200_OK)
+@router.get("/{term_id}", response_model=ResponseEnvelope[GlossaryTermResponse], status_code=status.HTTP_200_OK, dependencies=[Depends(public)])
 def get_term_detail(
     term_id: str,
     db: Annotated[Session, Depends(get_sync_db)] = None,
@@ -182,7 +187,7 @@ def get_term_detail(
     return ok_response(data=term)
 
 
-@router.post("/example", response_model=ResponseEnvelope[ExampleCard], status_code=status.HTTP_200_OK)
+@router.post("/example", response_model=ResponseEnvelope[ExampleCard], status_code=status.HTTP_200_OK, dependencies=[Depends(public)])
 def get_worked_example(
     request: TermExampleRequest,
     db: Annotated[Session, Depends(get_sync_db)] = None,
@@ -197,7 +202,7 @@ def get_worked_example(
     return ok_response(data=example_card)
 
 
-@router.get("/{term_id}/example-options", response_model=ResponseEnvelope[list[ExampleOption]], status_code=status.HTTP_200_OK)
+@router.get("/{term_id}/example-options", response_model=ResponseEnvelope[list[ExampleOption]], status_code=status.HTTP_200_OK, dependencies=[Depends(public)])
 def get_example_options_for_term(
     term_id: str,
     db: Annotated[Session, Depends(get_sync_db)] = None,
@@ -213,6 +218,7 @@ def get_example_options_for_term(
 @router.post("/explain", response_model=ResponseEnvelope[TermExplainResponse], status_code=status.HTTP_200_OK)
 async def explain_term_in_context(
     request: TermExplainRequest,
+    user: AIUser,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[TermExplainResponse]:
     """Generates deterministic, evidence-grounded explanation and reproducible worked example."""

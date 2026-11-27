@@ -31,6 +31,8 @@ from app.schemas.portfolio import (
     CreatePortfolioRequest,
 )
 from app.services.m4_portfolio.order_service import OrderExecutionEngine
+from app.api.deps_auth import Principal
+from app.models.auth import User
 
 
 @pytest.fixture
@@ -476,9 +478,12 @@ class TestOrderExecutionEngine:
         """Verify FastAPI route handlers directly for create_portfolio, get_portfolio, and submit_order."""
         from app.api.v1.portfolios import create_portfolio, get_portfolio, submit_order
 
-        # 1. create_portfolio
+        # 1. create_portfolio (the owner account must exist: foreign keys are enforced)
+        sync_db_session.add(User(id="api-route-user", email="apiroute@example.com", password_hash="x"))
+        sync_db_session.commit()
         p_env = create_portfolio(
             CreatePortfolioRequest(owner_session_id="api_route_user"),
+            Principal("api-route-user", "USER"),
             sync_db_session,
         )
         assert p_env.status == "ok"

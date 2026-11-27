@@ -13,8 +13,10 @@ from app.repositories.filings_repository import FilingsRepository
 from app.schemas.facts import EvidenceDetailResponse
 from app.services.m1_facts.facts_service import FactsService
 from app.services.m1_ingestion.storage import LocalFileSystemStorage
+from app.api.deps_auth import public
 
-router = APIRouter(prefix="/evidence", tags=["Evidence & Provenance"])
+# Read-only, open to everyone
+router = APIRouter(prefix="/evidence", tags=["Evidence & Provenance"], dependencies=[Depends(public)])
 
 
 @router.get(

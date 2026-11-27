@@ -15,8 +15,10 @@ from app.schemas.market_dashboard import (
     SectorsResponseData,
 )
 from app.services.market.dashboard_service import MarketDashboardService
+from app.api.deps_auth import public
 
-router = APIRouter(prefix="/market", tags=["market"])
+# Read-only, open to everyone
+router = APIRouter(prefix="/market", tags=["market"], dependencies=[Depends(public)])
 
 
 @router.get("/status", response_model=ResponseEnvelope[dict])

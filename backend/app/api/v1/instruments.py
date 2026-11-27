@@ -14,12 +14,13 @@ from app.schemas.llm import SummaryResponseData
 from app.services.llm.summary_service import SummaryService
 from app.services.market.compare_service import CompareService
 from app.services.market.coverage import build_coverage
+from app.api.deps_auth import AIUser, public
 
 router = APIRouter(prefix="/instruments", tags=["instruments"])
 summary_service = SummaryService()
 
 
-@router.get("", response_model=ResponseEnvelope[list[dict]])
+@router.get("", response_model=ResponseEnvelope[list[dict]], dependencies=[Depends(public)])
 def list_instruments(
     db: Annotated[Session, Depends(get_sync_db)],
     query: str | None = Query(default=None),
@@ -69,7 +70,7 @@ def list_instruments(
     return ok_response(data=data)
 
 
-@router.get("/{instrument_id}", response_model=ResponseEnvelope[dict])
+@router.get("/{instrument_id}", response_model=ResponseEnvelope[dict], dependencies=[Depends(public)])
 def get_instrument(
     instrument_id: str,
     db: Annotated[Session, Depends(get_sync_db)],
@@ -109,6 +110,7 @@ def get_instrument(
 @router.get("/{instrument_id}/summary", response_model=ResponseEnvelope[SummaryResponseData])
 async def get_instrument_summary(
     instrument_id: str,
+    user: AIUser,
     db: Annotated[Session, Depends(get_sync_db)],
     tier: ParameterTier = Query(default=ParameterTier.BEGINNER),
 ) -> ResponseEnvelope[SummaryResponseData]:
@@ -124,5 +126,6 @@ async def get_instrument_summary(
     summary_res = await summary_service.generate_summary(
         compare_result=compare_res,
         tier=tier.value if hasattr(tier, "value") else str(tier),
+        user_id=user.user_id,
     )
     return ok_response(data=summary_res)

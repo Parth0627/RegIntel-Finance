@@ -557,6 +557,7 @@ class PublicFactsRepository:
         company_id: str,
         notes: str | None = None,
         requested_by: str = "user",
+        requested_by_user_id: str | None = None,
     ) -> IngestionRequest:
         """Records an end-user request to ingest regulatory filings for an uningested company."""
         from uuid import uuid4
@@ -575,6 +576,7 @@ class PublicFactsRepository:
             canonical_name=company.canonical_name,
             cin=company.cin,
             requested_by=requested_by,
+            requested_by_user_id=requested_by_user_id,
             notes=notes,
         )
         self.session.add(request_item)

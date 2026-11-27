@@ -57,6 +57,10 @@ class Portfolio(Base):
         String(36), primary_key=True, default=lambda: str(uuid4())
     )
     owner_session_id: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    # Signed-in owner (auth). Legacy guest portfolios keep NULL and are not visible to anyone.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     base_currency: Mapped[str] = mapped_column(String(10), nullable=False, default="INR")
     starting_cash: Mapped[Decimal] = mapped_column(
         Numeric(18, 2), nullable=False, default=Decimal("1000000.00")
