@@ -109,6 +109,15 @@ Updated for the auth branch (AUTH-2, 2026-11-27).
 - **CORS:** only the origins listed in `CORS_ALLOWED_ORIGINS`, never `*`.
 - **Debug route:** `/debug/search` is mounted only when `ENVIRONMENT=development`, and it is admin only.
 - **Startup check:** outside development the API refuses to start without a `JWT_SECRET` of at least 32 bytes.
+- **Email codes** (AUTH-3, Alembic `0023_otp_challenges`, `services/auth/otp.py`):
+  - **Code:** 6 digits, only HMAC-SHA256 with `OTP_PEPPER` stored, valid 10 minutes, single use; 5 wrong tries cancel it, and a new code cancels the previous one.
+  - **Sending limits:** one per address per 60 seconds, 5 per address and 20 per IP each hour, checked before any account lookup.
+  - **Sign-up:** registration always creates an unverified account (or, for a verified address, sends an "account exists" email) with the same response, and unverified users get `EMAIL_NOT_VERIFIED` at login.
+  - **Endpoints:** `verify-email`, `resend-code`, `forgot-password`, `reset-password/verify` (returns a one-time 10-minute reset token) and `reset-password`, which revokes every refresh token, clears the lockout and sends a notice. No code at ordinary sign-in.
+- **Email** (`services/email/`, templates in `app/emails/`):
+  - **Backends:** `smtp`, `console` (development only, refused in production) and `memory` (tests).
+  - **Sending:** after the response, as a background task. Failures are logged with a masked address and never the code.
+  - **Setup:** see `docs/EMAIL_SETUP.md`.
 - **Seeding:** `PYTHONPATH=. python -m app.scripts.seed_users` (run from `backend/`) creates the admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, plus demo customers whose passwords are printed once. Running it again changes nothing.
 - **Frontend:** still the browser mock until the frontend auth stage. Admin, portfolio, chat and AI-summary calls get 401 until then.
 

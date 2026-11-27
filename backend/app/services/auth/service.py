@@ -13,8 +13,8 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.errors import ConflictError, ForbiddenError, UnauthorizedError, ValidationError
-from app.models.auth import AuthEvent, RefreshToken, User, UserRole
+from app.core.errors import ForbiddenError, UnauthorizedError, ValidationError
+from app.models.auth import AuthEvent, OtpChallenge, OtpPurpose, RefreshToken, User, UserRole
 from app.models.chat import ChatMessage, ChatSession
 from app.models.filings import IngestionRequest
 from app.models.portfolio import (
@@ -25,11 +25,15 @@ from app.models.portfolio import (
     Portfolio,
     SessionDebrief,
 )
-from app.services.auth import passwords, tokens
+from app.services.auth import otp, passwords, tokens
+from app.services.email.service import OutgoingEmail
+from app.services.email.templates import render
 
 logger = logging.getLogger("regintel.auth")
 
 INVALID_CREDENTIALS = "Invalid email or password."
+INVALID_CODE = "That code is not valid or has expired. Request a new one."
+INVALID_RESET_TOKEN = "This reset link has expired. Start the password reset again."
 
 
 def utcnow() -> datetime:
@@ -41,6 +45,13 @@ def as_utc(value: datetime | None) -> datetime | None:
     if value is None:
         return None
     return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def _email_or_none(email: str) -> str | None:
+    try:
+        return normalise_email(email)
+    except ValidationError:
+        return None
 
 
 def normalise_email(email: str) -> str:
@@ -131,7 +142,14 @@ class AuthService:
     # ------------------------------------------------------------------ register
     async def register(
         self, email: str, password: str, display_name: str | None, ip: str | None
-    ) -> User:
+    ) -> list[OutgoingEmail]:
+        """Creates an unverified account and emails a verification code.
+
+        The response never reveals whether the address already has an account: for a verified
+        account an "account already exists" email goes out instead of a code, and the same
+        bcrypt work is done either way. An unverified account can be claimed again by whoever
+        receives the code (its password and name are replaced).
+        """
         email = normalise_email(email)
         name = (display_name or "").strip() or None
         if name and len(name) > 100:
@@ -142,25 +160,156 @@ class AuthService:
             passwords.check_policy(password, email=email, display_name=name)
         except passwords.PasswordPolicyError as exc:
             raise ValidationError(str(exc), code="WEAK_PASSWORD") from exc
-        if await self._by_email(email):
-            await self._event("REGISTER", "DUPLICATE", ip=ip)
+        await otp.check_send_limits(self.session, email, ip)
+        password_hash = passwords.hash_password(password)
+
+        existing = await self._by_email(email)
+        if existing is not None and existing.email_verified_at is not None:
+            await self._event("REGISTER", "EXISTS", user_id=existing.id, ip=ip)
             await self.session.commit()
-            raise ConflictError("An account with this email already exists.", code="EMAIL_TAKEN")
-        # Email verification arrives in AUTH-3; until then only development creates verified users.
-        verified = utcnow() if self.settings.ENVIRONMENT == "development" else None
-        user = User(
-            email=email,
-            display_name=name,
-            password_hash=passwords.hash_password(password),
-            role=UserRole.USER,
-            email_verified_at=verified,
-            password_changed_at=utcnow(),
-        )
-        self.session.add(user)
-        await self.session.flush()
+            return [render("account_exists", email)]
+
+        if existing is None:
+            user = User(
+                email=email,
+                display_name=name,
+                password_hash=password_hash,
+                role=UserRole.USER,
+                email_verified_at=None,
+                password_changed_at=utcnow(),
+            )
+            self.session.add(user)
+            await self.session.flush()
+        else:
+            user = existing
+            user.display_name = name
+            user.password_hash = password_hash
+            user.password_changed_at = utcnow()
         await self._event("REGISTER", "OK", user_id=user.id, ip=ip)
+        code = await otp.issue(self.session, user.id, OtpPurpose.SIGNUP_VERIFY, ip)
+        return [self._code_email("verify_email", user, code)]
+
+    def _code_email(self, template: str, user: User, code: str) -> OutgoingEmail:
+        return render(
+            template,
+            user.email,
+            name=user.display_name or "there",
+            code=code,
+            minutes=str(self.settings.OTP_TTL_MINUTES),
+        )
+
+    # ------------------------------------------------------------------ email codes
+    async def verify_email(self, email: str, code: str, ip: str | None) -> None:
+        email = _email_or_none(email)
+        user = await self._by_email(email) if email else None
+        target = user if user is not None and user.email_verified_at is None else None
+        challenge = await otp.verify(
+            self.session, target.id if target else None, OtpPurpose.SIGNUP_VERIFY, code
+        )
+        if challenge is None:
+            await self._event("VERIFY_EMAIL", "FAILED", user_id=user.id if user else None, ip=ip)
+            await self.session.commit()
+            raise ValidationError(INVALID_CODE, code="INVALID_CODE")
+        target.email_verified_at = utcnow()
+        await self._event("VERIFY_EMAIL", "OK", user_id=target.id, ip=ip)
         await self.session.commit()
-        return user
+
+    async def request_code(self, email: str, purpose: str, ip: str | None) -> list[OutgoingEmail]:
+        """Resend or forgot-password. Same response whatever the address; a code goes out only
+        when there is an account in the right state (unverified for sign-up, verified for reset).
+        """
+        if purpose not in OtpPurpose.ALL:
+            raise ValidationError("Unknown code purpose.", code="INVALID_PURPOSE")
+        email = _email_or_none(email)
+        if email is None:
+            return []
+        await otp.check_send_limits(self.session, email, ip)
+        user = await self._by_email(email)
+        eligible = user is not None and user.is_active
+        if purpose == OtpPurpose.SIGNUP_VERIFY:
+            eligible = eligible and user.email_verified_at is None
+        else:
+            eligible = eligible and user.email_verified_at is not None
+        if not eligible:
+            await self._event("CODE_REQUEST", "IGNORED", ip=ip, purpose=purpose)
+            await self.session.commit()
+            return []
+        code = await otp.issue(self.session, user.id, purpose, ip)
+        await self._event("CODE_REQUEST", "SENT", user_id=user.id, ip=ip, purpose=purpose)
+        await self.session.commit()
+        template = "verify_email" if purpose == OtpPurpose.SIGNUP_VERIFY else "reset_code"
+        return [self._code_email(template, user, code)]
+
+    async def verify_reset_code(
+        self, email: str, code: str, ip: str | None
+    ) -> tuple[str, datetime]:
+        """Exchanges a password-reset code for a one-time reset token (RESET_TOKEN_MINUTES)."""
+        email = _email_or_none(email)
+        user = await self._by_email(email) if email else None
+        target = (
+            user
+            if user is not None and user.is_active and user.email_verified_at is not None
+            else None
+        )
+        challenge = await otp.verify(
+            self.session, target.id if target else None, OtpPurpose.PASSWORD_RESET, code
+        )
+        if challenge is None:
+            await self._event("RESET_VERIFY", "FAILED", user_id=user.id if user else None, ip=ip)
+            await self.session.commit()
+            raise ValidationError(INVALID_CODE, code="INVALID_CODE")
+        token = tokens.new_refresh_value()
+        expires = utcnow() + timedelta(minutes=self.settings.RESET_TOKEN_MINUTES)
+        challenge.reset_token_hash = tokens.hash_refresh_value(token)
+        challenge.reset_expires_at = expires
+        await self._event("RESET_VERIFY", "OK", user_id=target.id, ip=ip)
+        await self.session.commit()
+        return token, expires
+
+    async def reset_password(
+        self, reset_token: str, new_password: str, ip: str | None
+    ) -> list[OutgoingEmail]:
+        now = utcnow()
+        challenge = (
+            await self.session.execute(
+                select(OtpChallenge).where(
+                    OtpChallenge.reset_token_hash == tokens.hash_refresh_value(reset_token or ""),
+                    OtpChallenge.purpose == OtpPurpose.PASSWORD_RESET,
+                )
+            )
+        ).scalar_one_or_none()
+        if (
+            challenge is None
+            or as_utc(challenge.reset_expires_at) is None
+            or as_utc(challenge.reset_expires_at) <= now
+        ):
+            raise ValidationError(INVALID_RESET_TOKEN, code="INVALID_RESET_TOKEN")
+        user = await self.get_user(challenge.user_id)
+        if user is None or not user.is_active:
+            raise ValidationError(INVALID_RESET_TOKEN, code="INVALID_RESET_TOKEN")
+        try:
+            passwords.check_policy(new_password, email=user.email, display_name=user.display_name)
+        except passwords.PasswordPolicyError as exc:
+            # The token stays usable so the user can try a stronger password
+            raise ValidationError(str(exc), code="WEAK_PASSWORD") from exc
+
+        user.password_hash = passwords.hash_password(new_password)
+        user.password_changed_at = now
+        user.failed_login_count = 0
+        user.locked_until = None
+        await self._revoke_all(user.id)
+        challenge.reset_token_hash = None  # single use
+        challenge.reset_expires_at = now
+        await self._event("PASSWORD_RESET", "OK", user_id=user.id, ip=ip)
+        await self.session.commit()
+        return [
+            render(
+                "password_changed",
+                user.email,
+                name=user.display_name or "there",
+                when=now.strftime("%d %b %Y, %H:%M"),
+            )
+        ]
 
     # ------------------------------------------------------------------ login
     async def login(
@@ -376,6 +525,7 @@ class AuthService:
             .values(requested_by_user_id=None)
         )
         await self.session.execute(delete(RefreshToken).where(RefreshToken.user_id == user.id))
+        await self.session.execute(delete(OtpChallenge).where(OtpChallenge.user_id == user.id))
         await self.session.execute(
             update(AuthEvent).where(AuthEvent.user_id == user.id).values(user_id=None)
         )

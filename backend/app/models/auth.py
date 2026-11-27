@@ -93,6 +93,47 @@ class AuthEvent(Base):
     detail: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True)
 
 
+class OtpPurpose:
+    SIGNUP_VERIFY = "SIGNUP_VERIFY"
+    PASSWORD_RESET = "PASSWORD_RESET"
+    ALL = (SIGNUP_VERIFY, PASSWORD_RESET)
+
+
+class OtpChallenge(Base):
+    """One emailed 6-digit code. Only HMAC-SHA256(code, OTP_PEPPER) is stored.
+
+    A password-reset challenge, once its code is verified, carries a one-time reset token
+    (stored as SHA-256) that is valid for RESET_TOKEN_MINUTES.
+    """
+
+    __tablename__ = "otp_challenges"
+    __table_args__ = (
+        CheckConstraint(
+            "purpose IN ('SIGNUP_VERIFY', 'PASSWORD_RESET')", name="ck_otp_challenges_purpose"
+        ),
+        Index("ix_otp_challenges_user_purpose_created", "user_id", "purpose", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    purpose: Mapped[str] = mapped_column(String(20), nullable=False)
+    code_hmac: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    attempts_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now
+    )
+    ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reset_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    reset_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
 class RateLimit(Base):
     """Fixed-window counter keyed by purpose and subject (for example "login:ip:<hash>")."""
 

@@ -2,6 +2,7 @@
 
 import logging
 import pathlib
+import re
 from collections.abc import AsyncGenerator, Generator
 from datetime import UTC, datetime, timedelta
 
@@ -66,10 +67,18 @@ async def client(
 async def register(
     client: AsyncClient, email: str = "asha@example.com", password: str = PASSWORD
 ) -> dict:
+    """Registers and verifies an account through its emailed code."""
+    from app.services.email.service import get_email_backend
+
     res = await client.post(
         "/v1/auth/register", json={"email": email, "password": password, "display_name": "Asha"}
     )
-    assert res.status_code == 201, res.text
+    assert res.status_code == 202, res.text
+    box = get_email_backend()
+    message = [m for m in box.outbox if m.to == email.lower() and m.template == "verify_email"][-1]
+    code = re.search(r"\b(\d{6})\b", message.text).group(1)
+    verified = await client.post("/v1/auth/verify-email", json={"email": email, "code": code})
+    assert verified.status_code == 200, verified.text
     return res.json()["data"]
 
 
@@ -86,9 +95,7 @@ def bearer(res) -> dict[str, str]:
 
 async def test_register_login_and_me(client: AsyncClient) -> None:
     data = await register(client, email="Asha@Example.COM")
-    assert data["user"]["email"] == "asha@example.com"
-    assert data["user"]["role"] == "USER"
-    assert data["verification_required"] is False  # development creates verified users
+    assert data["verification_required"] is True
 
     res = await login(client, email="ASHA@example.com")
     assert res.status_code == 200
@@ -136,12 +143,16 @@ def test_production_bcrypt_cost_is_12() -> None:
     assert any(line.strip() == "BCRYPT_ROUNDS = 12" for line in source.splitlines())
 
 
-async def test_duplicate_email_rejected(client: AsyncClient) -> None:
+async def test_duplicate_email_gets_the_same_response(
+    client: AsyncClient, mailbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "OTP_RESEND_COOLDOWN_SECONDS", 0)
     await register(client)
     res = await client.post(
         "/v1/auth/register", json={"email": "ASHA@example.com", "password": PASSWORD}
     )
-    assert res.status_code == 409
+    assert res.status_code == 202
+    assert mailbox.outbox[-1].template == "account_exists"
 
 
 async def test_unknown_email_and_wrong_password_look_the_same(client: AsyncClient) -> None:
@@ -393,6 +404,8 @@ def test_startup_refuses_without_jwt_secret_outside_development(
     with pytest.raises(tokens.AuthConfigError):
         tokens.ensure_auth_config()
     monkeypatch.setattr(settings, "JWT_SECRET", "x" * 40)
+    monkeypatch.setattr(settings, "OTP_PEPPER", "y" * 40)
+    monkeypatch.setattr(settings, "EMAIL_BACKEND", "smtp")
     tokens.ensure_auth_config()
 
 

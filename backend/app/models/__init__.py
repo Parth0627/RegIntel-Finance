@@ -1,4 +1,12 @@
-from app.models.auth import AuthEvent, RateLimit, RefreshToken, User, UserRole
+from app.models.auth import (
+    AuthEvent,
+    OtpChallenge,
+    OtpPurpose,
+    RateLimit,
+    RefreshToken,
+    User,
+    UserRole,
+)
 from app.models.entities import (
     AliasStatus,
     Entity,
@@ -73,6 +81,8 @@ from app.models.validation import (
 
 __all__ = [
     "AuthEvent",
+    "OtpChallenge",
+    "OtpPurpose",
     "RateLimit",
     "RefreshToken",
     "User",

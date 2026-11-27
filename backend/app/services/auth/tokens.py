@@ -55,14 +55,41 @@ def jwt_secret() -> str:
     )
 
 
+@lru_cache(maxsize=1)
+def _dev_fallback_pepper() -> str:
+    logger.warning(
+        "OTP_PEPPER is not set; using a temporary random pepper (development only). "
+        "Email codes issued before a restart stop working."
+    )
+    return secrets.token_urlsafe(48)
+
+
+def otp_pepper() -> bytes:
+    """Key for HMAC of one-time codes and client IPs. At least 32 bytes outside development."""
+    settings = get_settings()
+    pepper = settings.OTP_PEPPER
+    if pepper and len(pepper.encode("utf-8")) >= MIN_SECRET_BYTES:
+        return pepper.encode("utf-8")
+    if settings.ENVIRONMENT == "development":
+        return _dev_fallback_pepper().encode("utf-8")
+    raise AuthConfigError(
+        f"OTP_PEPPER must be set to at least {MIN_SECRET_BYTES} bytes when ENVIRONMENT is "
+        f"'{settings.ENVIRONMENT}'."
+    )
+
+
 def ensure_auth_config() -> None:
-    """Called at startup: refuses to start outside development without a strong JWT_SECRET."""
+    """Called at startup: refuses to start outside development without a strong JWT_SECRET
+    and OTP_PEPPER, or with the console email backend in production."""
     jwt_secret()
+    otp_pepper()
+    from app.services.email.service import ensure_email_config
+
+    ensure_email_config()
 
 
 def _pepper() -> bytes:
-    pepper = get_settings().OTP_PEPPER
-    return (pepper or jwt_secret()).encode("utf-8")
+    return otp_pepper()
 
 
 def hash_ip(ip: str | None) -> str | None:

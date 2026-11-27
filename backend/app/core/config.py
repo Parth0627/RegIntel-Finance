@@ -83,6 +83,24 @@ class Settings(BaseSettings):
     RATE_AI_PER_USER_PER_HOUR: int = 60
     RATE_AI_PER_IP_PER_HOUR: int = 120
 
+    # Email codes (sign-up verification, password reset)
+    OTP_TTL_MINUTES: int = 10
+    OTP_MAX_ATTEMPTS: int = 5
+    OTP_RESEND_COOLDOWN_SECONDS: int = 60
+    OTP_SENDS_PER_EMAIL_PER_HOUR: int = 5
+    OTP_SENDS_PER_IP_PER_HOUR: int = 20
+    RESET_TOKEN_MINUTES: int = 10
+
+    # Outgoing email: "console" (development only), "smtp", or "memory" (tests).
+    # Empty means console in development and smtp everywhere else.
+    EMAIL_BACKEND: str = ""
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_STARTTLS: bool = True
+    MAIL_FROM: str = ""
+
     # M2 Market Data Provider Settings
     BROKER_PROVIDER: str = "angel"
     ANGEL_API_KEY: str = "1Rbtf4bX"

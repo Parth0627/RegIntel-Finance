@@ -3,12 +3,12 @@ from collections.abc import AsyncGenerator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.pool import StaticPool
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import StaticPool
 
 # Import models so metadata includes all tables
 import app.models.auth  # noqa: F401
@@ -144,3 +144,14 @@ def generous_ai_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = get_settings()
     monkeypatch.setattr(settings, "RATE_AI_PER_USER_PER_HOUR", 1_000_000)
     monkeypatch.setattr(settings, "RATE_AI_PER_IP_PER_HOUR", 1_000_000)
+
+
+@pytest.fixture(autouse=True)
+def mailbox():
+    """Every test sends email into memory; nothing can reach a real mail server."""
+    from app.services.email.service import InMemoryBackend, set_email_backend
+
+    box = InMemoryBackend()
+    set_email_backend(box)
+    yield box
+    set_email_backend(None)
