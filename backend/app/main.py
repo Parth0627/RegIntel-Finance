@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.admin import router as admin_router
+from app.api.v1.admin_users import router as admin_users_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.chat import router as chat_router
 from app.api.v1.companies import router as companies_router
@@ -113,6 +114,7 @@ app.include_router(evidence_router, prefix="/v1")
 app.include_router(review_router, prefix="/v1")
 app.include_router(ingestion_requests_router, prefix="/v1")
 app.include_router(admin_router, prefix="/v1")
+app.include_router(admin_users_router, prefix="/v1")
 # Internal debug search: development only (and admin only, see debug.py)
 if settings.ENVIRONMENT == "development":
     app.include_router(debug_router, prefix="/v1")

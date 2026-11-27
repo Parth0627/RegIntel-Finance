@@ -84,6 +84,8 @@ class Settings(BaseSettings):
     RATE_AI_PER_IP_PER_HOUR: int = 120
     # All AI requests from all users together, per hour (protects the LLM budget)
     AI_GLOBAL_PER_HOUR: int = 1000
+    # Admin routes re-check the account's role and status in the database on every request
+    ADMIN_LIVE_ROLE_CHECK: bool = True
     DEBRIEF_PER_USER_PER_HOUR: int = 10
 
     # Email codes (sign-up verification, password reset)

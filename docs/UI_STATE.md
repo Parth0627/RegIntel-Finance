@@ -162,7 +162,7 @@ All 12 admin pages load with no failed API calls. What was fixed:
   Re-uploading a file already stored for the company is now recognised as a duplicate under
   any document title.
 
-**Not done yet:** Users is still a placeholder until the user database and JWT sign-in.
+**Users (2026-11-27):** real user management at `/admin/users` (see the section below). All 12 admin pages load for a signed-in admin with no failed calls (`frontend/e2e/admin-console.spec.ts`).
 Admin sign-in is real since AUTH-4 (same `/signin` page; admins land on `/admin`).
 
 ## AUTH-4 notes (frontend authentication, 2026-11-27)
@@ -175,3 +175,19 @@ Admin sign-in is real since AUTH-4 (same `/signin` page; admins land on `/admin`
 - Signed-out readers see "Sign in to use this" on the Compare AI summary, the stock filing
   Q&A and the Terms chat; Portfolio and Account redirect to `/signin?returnTo=`.
 - **Screenshots:** `docs/screenshots/auth-4/` (16 screens, light and dark, 1440 x 900, scale 1).
+
+## Admin user management (2026-11-27)
+
+- `/admin/users`: summary tiles (accounts, administrators, unverified, disabled; click to filter),
+  search by email or name, role and status filters, and a table with last sign-in, join date,
+  portfolio and chat counts.
+- A drawer per user shows account facts, actions and recent activity. The actions are: make admin
+  or remove admin, disable or enable, clear the sign-in lock, send a verification code, mark the
+  email verified, sign out everywhere, and delete the account (type the email to confirm).
+  Each action asks for confirmation where it matters and shows a plain result message.
+- Your own account shows no role, disable or delete actions. The API also refuses them, and it
+  refuses to remove the last active admin.
+- Overview: the "Manage Users" action shows the account count. The admin header shows your email
+  instead of "Admin Operator". The leftover "ADMIN MODE" badges are gone.
+- Screenshots: `docs/screenshots/admin-users/` (5 screens, light and dark, 1440 x 900, scale 1;
+  test accounts only).

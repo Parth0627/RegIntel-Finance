@@ -91,9 +91,6 @@ export const AdminIngestPage: React.FC = () => {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-xl font-bold text-text tracking-tight">Admin Ingestion Pipeline</h1>
-            <span className="px-2 py-0.5 rounded text-[13px] font-mono bg-primary-soft text-primary font-semibold">
-              ADMIN MODE
-            </span>
           </div>
           <p className="text-xs text-text-muted mt-1">
             Unattended regulatory document intake with idempotent stage-by-stage processing.

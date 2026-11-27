@@ -103,7 +103,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 </div>
                 <div className="hidden sm:block text-left">
                   <div className="text-xs font-medium leading-none text-text">{user.displayName || user.email.split('@')[0]}</div>
-                  <div className="text-[13px] text-primary font-mono mt-0.5">Admin Operator</div>
+                  <div className="text-[13px] text-text-muted mt-0.5 max-w-[200px] truncate">{user.email}</div>
                 </div>
                 <ChevronDown className="w-3.5 h-3.5 text-text-muted" />
               </button>

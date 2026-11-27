@@ -86,9 +86,21 @@ def require_user(request: Request) -> Principal:
     return _decode(token)
 
 
-def require_admin(principal: Annotated[Principal, Depends(require_user)]) -> Principal:
+async def require_admin(
+    principal: Annotated[Principal, Depends(require_user)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> Principal:
+    """ADMIN only. The token's role is checked first; then (ADMIN_LIVE_ROLE_CHECK, on by default)
+    the account itself, so a demoted, disabled or deleted admin loses the console at once instead
+    of when the access token expires."""
     if not principal.is_admin:
         raise ForbiddenError("Administrator access required.", code="ADMIN_REQUIRED")
+    if get_settings().ADMIN_LIVE_ROLE_CHECK:
+        from app.models.auth import User
+
+        user = await session.get(User, principal.user_id)
+        if user is None or not user.is_active or user.role != UserRole.ADMIN:
+            raise ForbiddenError("Administrator access required.", code="ADMIN_REQUIRED")
     return principal
 
 

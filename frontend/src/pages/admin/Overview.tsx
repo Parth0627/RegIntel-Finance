@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { apiClient, AdminCompanyCoverageItem, IngestionRequestResponse } from '../../api/client';
 import { authFetch } from '../../api/http';
+import { adminUsersApi } from '../../api/adminUsersApi';
 
 interface AdminOverviewProps {
   onNavigate: (path: string) => void;
@@ -22,11 +23,13 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
   const [requests, setRequests] = useState<IngestionRequestResponse[]>([]);
   const [healthStatus, setHealthStatus] = useState<string>('checking...');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [userCount, setUserCount] = useState<number | null>(null);
 
   useEffect(() => {
     const loadOverviewData = async () => {
       setIsLoading(true);
       try {
+        adminUsersApi.list({ limit: 1 }).then((r) => setUserCount(r.summary.total)).catch(() => setUserCount(null));
         const [covRes, reqRes, reviewRes, healthRes] = await Promise.allSettled([
           apiClient.getAdminCoverage(),
           apiClient.getAdminIngestionRequests(),
@@ -281,11 +284,11 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
               className="w-full p-2.5 rounded border border-border bg-surface hover:bg-surface-raised text-left text-xs transition-colors flex items-center justify-between"
             >
               <div className="flex items-center space-x-2">
-                <UsersIcon className="w-4 h-4 text-text-subtle" />
+                <UsersIcon className="w-4 h-4 text-text-muted" />
                 <span className="font-medium text-text">Manage Users</span>
               </div>
-              <span className="px-1.5 py-0.2 rounded text-[13px] font-mono bg-surface-raised border border-border text-text-subtle">
-                Coming soon
+              <span className="text-[13px] text-text-muted" data-testid="overview-users-count">
+                {userCount === null ? '→' : `${userCount} account${userCount === 1 ? '' : 's'} →`}
               </span>
             </button>
           </div>

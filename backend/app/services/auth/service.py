@@ -485,6 +485,11 @@ class AuthService:
             await self.session.commit()
             raise UnauthorizedError("Password is incorrect.", code="INVALID_CREDENTIALS")
 
+        return await self.purge_user(user, ip)
+
+    async def purge_user(self, user: User, ip: str | None, **detail: Any) -> dict[str, int]:
+        """Deletes an account and every row it owns. Used by self-service deletion (after the
+        password check) and by admin deletion (detail records which admin did it)."""
         portfolio_ids = list(
             (
                 await self.session.execute(
@@ -532,7 +537,7 @@ class AuthService:
         await self.session.execute(
             update(AuthEvent).where(AuthEvent.user_id == user.id).values(user_id=None)
         )
-        await self._event("ACCOUNT_DELETE", "OK", ip=ip)
+        await self._event("ACCOUNT_DELETE", "OK", ip=ip, **detail)
         await self.session.execute(delete(User).where(User.id == user.id))
         await self.session.commit()
         return {"portfolios": len(portfolio_ids), "chat_sessions": len(session_ids)}

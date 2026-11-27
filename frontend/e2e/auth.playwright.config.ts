@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 /** Auth flows only. Run through e2e/run-auth-e2e.mjs, which starts the isolated test API. */
 export default defineConfig({
   testDir: '.',
-  testMatch: ['auth-roles.spec.ts'],
+  testMatch: ['auth-roles.spec.ts', 'admin-console.spec.ts', 'admin-users.spec.ts'],
   timeout: 60000,
   fullyParallel: false,
   workers: 1,

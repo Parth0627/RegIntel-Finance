@@ -1089,3 +1089,22 @@
   - Database-backed limits per user for summaries, chat and debriefs, plus a global AI cap, with plain 429 messages.
   - Admin-only `app/scripts/legacy_data.py` for unowned rows; `app/scripts/backup_user_data.py` for exports and counts.
 - **Tests**: `backend/tests/api/test_owner_isolation.py` (cross-user access on every portfolio and chat route, owner filter inside queries, route enumeration, append-only owner rule, account deletion, limits); manual plan `docs/REGINTEL_MANUAL_TEST_PLAN.md` with 54 rows, all passing (`docs/manual-runs/auth5-20261127.md`).
+
+### [2026-11-27] Admin console: user management
+- **Status**: Built & Verified (API tests, browser tests on an isolated test API)
+- **What changed**:
+  - New admin-only `/v1/admin/users` routes: list with search and filters, detail with activity,
+    role change, disable or enable, unlock, sign out everywhere, mark verified, send a
+    verification code, and delete with typed confirmation (removes everything the user owns).
+  - Safety rules in the service: no self-actions, the last active admin is protected, and role,
+    disable and delete revoke the user's sessions. Every action goes into `auth_events` with the
+    acting admin.
+  - Admin routes now re-check role and status in the database on every request
+    (`ADMIN_LIVE_ROLE_CHECK`).
+  - Users page (table, drawer, confirmations), live Users count on Overview, real admin email in
+    the header, and the old "ADMIN MODE" and "Coming soon" labels removed.
+- **Tests**: `backend/tests/api/test_admin_users.py` (7), route table updated (8 new ADMIN routes),
+  `frontend/e2e/admin-users.spec.ts` and `admin-console.spec.ts` (every admin page loads with no
+  failed calls). Full backend: 659 passed. The same 3 failures as before (M2.4 ×2, M2.5
+  acceptance 2). `test_import_annual_report_figures.py` could not load because Windows Application
+  Control blocked the PyMuPDF DLL on this machine.
