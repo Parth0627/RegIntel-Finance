@@ -17,7 +17,7 @@ import {
   CompareShareholdingResponseData,
   ChatCitation,
 } from '../api/client';
-import { AlertTriangle, Share2, Layers, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Share2, Layers, Check, ChevronDown, ChevronUp } from 'lucide-react';
 
 const COMPARE_STATE_KEY = 'regintel_compare_selection';
 
@@ -360,26 +360,6 @@ export const ComparePage: React.FC = () => {
         onRemoveInstrument={handleRemove}
         maxLimit={10}
       />
-
-      {/* 4. Comparability Warnings Banner (if triggered by mismatched sector or provenance) */}
-      {compareData && compareData.warnings && compareData.warnings.length > 0 && (
-        <div
-          data-testid="comparability-warnings-banner"
-          className="p-3.5 rounded bg-warning-soft border border-warning/40 text-xs text-warning space-y-1"
-        >
-          <div className="font-semibold flex items-center space-x-1.5">
-            <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-            <span>Comparability Considerations:</span>
-          </div>
-          <ul className="list-disc list-inside space-y-0.5 text-[13px] text-text font-mono pl-1">
-            {compareData.warnings.map((w, idx) => (
-              <li key={idx}>
-                <strong>[{w.code}]</strong> {w.message}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       {/* Empty State when < 2 instruments */}
       {selectedInstruments.length < 2 && (
