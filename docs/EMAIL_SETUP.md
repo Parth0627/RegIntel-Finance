@@ -17,6 +17,7 @@ The templates are in `backend/app/emails/`, and the sending code is in `backend/
 | `console` | Local development | Prints each email, code included, in the API window. **Refused in production.** |
 | `smtp` | Real email | Brevo or Gmail, set up below. |
 | `memory` | Automated tests | Messages stay in memory. |
+| `file` | Browser and manual tests | Writes each email as JSON into `EMAIL_FILE_DIR`; the test runners read codes from there. **Refused in production.** |
 
 If `EMAIL_BACKEND` is empty, development uses `console` and every other environment uses `smtp`.
 
@@ -92,3 +93,15 @@ Do this once after setting up SMTP, and again after changing the sender:
 - **No account disclosure:** responses never reveal whether an address has an account.
 - **Mail server problems:** email is sent after the response, so a slow or failing mail server never delays or shows up for the user. Failures are logged with a masked address (`a***@gmail.com`) and never the code.
 - **Console backend in production:** the API refuses to start.
+
+## Testing without real email
+
+- `npm run test:auth-e2e` (frontend) and `backend/tests/manual/auth_manual_run.py` start their own
+  throwaway API with `EMAIL_BACKEND=file` and a temporary folder, read the codes from the files,
+  and delete everything afterwards. No real email is sent.
+- Codes, passwords and tokens never reach the API log; the manual run checks this (SEC-10, SEC-11).
+
+## First real send
+
+After you put the SMTP values in your local `.env`, do one test send to your own address
+before inviting anyone. Nothing in the test suites sends real email.

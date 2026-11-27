@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     RATE_REGISTER_PER_IP_PER_HOUR: int = 10
     RATE_AI_PER_USER_PER_HOUR: int = 60
     RATE_AI_PER_IP_PER_HOUR: int = 120
+    # All AI requests from all users together, per hour (protects the LLM budget)
+    AI_GLOBAL_PER_HOUR: int = 1000
+    DEBRIEF_PER_USER_PER_HOUR: int = 10
 
     # Email codes (sign-up verification, password reset)
     OTP_TTL_MINUTES: int = 10

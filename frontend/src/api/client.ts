@@ -233,7 +233,7 @@ export class RegIntelApiClient {
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
     }
 
     return res.json();
@@ -296,7 +296,7 @@ export class RegIntelApiClient {
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
     }
     return res.json();
   }
@@ -412,7 +412,7 @@ export class RegIntelApiClient {
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}`);
     }
     return res.json();
   }
@@ -432,7 +432,7 @@ export class RegIntelApiClient {
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}`);
     }
     return res.json();
   }
@@ -472,7 +472,7 @@ export class RegIntelApiClient {
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}`);
     }
     return res.json();
   }

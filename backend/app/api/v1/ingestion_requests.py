@@ -30,7 +30,8 @@ async def create_ingestion_request(
     result = await service.create_ingestion_request(
         company_id=payload.company_id,
         notes=payload.notes,
-        requested_by=payload.requested_by,
+        # Who asked comes from the token; the free-text label is not trusted
+        requested_by="customer",
         requested_by_user_id=user.user_id,
     )
     return ok_response(data=result)

@@ -15,6 +15,7 @@ Verifies:
 """
 
 import asyncio
+from uuid import uuid4
 import json
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
@@ -340,13 +341,20 @@ def test_response_caching(db_session: Session):
 
 def test_session_lifecycle(db_session: Session):
     """Verifies creating, retrieving, listing, and cascading deletion of sessions."""
-    user_id = "test_user_persistence"
+    # Sessions belong to an account (owner_user_id); make a throwaway one and remove it after
+    from app.models.auth import User
+
+    owner = User(email=f"chat-lifecycle-{uuid4().hex[:8]}@example.com", password_hash="x")
+    db_session.add(owner)
+    db_session.commit()
+    user_id = owner.id
 
     # 1. Create a session with history
     sess_id, msg_id = ChatbotService._record_chat_history(
         session=db_session,
         session_id=None,
         user_id=user_id,
+        owner_user_id=user_id,
         user_text="What is debt to equity?",
         assistant_blocks=[ChatBlock(type="text", text="Debt to equity is a leverage ratio.")],
         mode=ChatMode.GROUNDED,
@@ -375,6 +383,9 @@ def test_session_lifecycle(db_session: Session):
     # Verify messages cascaded
     remaining_msgs = db_session.scalars(select(ChatMessage).where(ChatMessage.session_id == sess_id)).all()
     assert len(remaining_msgs) == 0
+
+    db_session.delete(owner)
+    db_session.commit()
 
 
 # --- 10. Unknown Terms Tracking & Admin Curation Flow ---

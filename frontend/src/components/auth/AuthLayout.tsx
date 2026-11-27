@@ -129,6 +129,8 @@ export const maskEmail = (email: string): string => {
 export const describeError = (err: unknown): string => {
   if (err instanceof ApiError) {
     if (err.status === 429) {
+      // Limits with their own wording (AI caps) explain themselves
+      if (err.message && !/^Too many requests/i.test(err.message)) return err.message;
       const wait = err.retryAfter ?? 60;
       return `Too many attempts. Try again in ${wait} second${wait === 1 ? '' : 's'}.`;
     }

@@ -31,7 +31,7 @@ interface PortfolioPageProps {
 export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
   const { user } = useAuth();
   // Ownership comes from the access token; this key only re-runs loads when the account changes
-  const sessionId = user?.id || '';
+  const accountKey = user?.id || '';
 
   // Portfolios state
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
@@ -64,7 +64,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
     setIsLoadingPortfolios(true);
     setError(null);
     try {
-      const rawList = await portfolioApi.listPortfolios(sessionId);
+      const rawList = await portfolioApi.listPortfolios();
       const list = Array.isArray(rawList) ? rawList : [];
       setPortfolios(list);
       if (list.length > 0) {
@@ -83,7 +83,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
     } finally {
       setIsLoadingPortfolios(false);
     }
-  }, [sessionId]);
+  }, [accountKey]);
 
   useEffect(() => {
     loadPortfolios();
@@ -98,11 +98,11 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
           console.warn('Analytics fetch error', err);
           return null;
         }),
-        portfolioApi.getBehaviour(portfolioId, undefined, undefined, sessionId).catch((err) => {
+        portfolioApi.getBehaviour(portfolioId, undefined, undefined).catch((err) => {
           console.warn('Behaviour fetch error', err);
           return null;
         }),
-        portfolioApi.getAttribution(portfolioId, undefined, sessionId).catch((err) => {
+        portfolioApi.getAttribution(portfolioId, undefined).catch((err) => {
           console.warn('Attribution fetch error', err);
           return null;
         }),
@@ -121,7 +121,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
     } finally {
       setIsLoadingDetails(false);
     }
-  }, [sessionId]);
+  }, [accountKey]);
 
   useEffect(() => {
     if (selectedPortfolio) {
@@ -154,7 +154,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
   const handleDeletePortfolio = async () => {
     if (!selectedPortfolio) return;
     try {
-      await portfolioApi.deletePortfolio(selectedPortfolio.portfolio_id, sessionId);
+      await portfolioApi.deletePortfolio(selectedPortfolio.portfolio_id);
       setIsDeleteConfirmOpen(false);
       await loadPortfolios();
     } catch (err: any) {
@@ -191,7 +191,6 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
         onCreateClick={() => setIsCreateModalOpen(true)}
         onDeleteClick={() => setIsDeleteConfirmOpen(true)}
         onTradeClick={() => handleOpenTradeModal('')}
-        sessionId={sessionId}
       />
 
       {/* Error Alert */}
@@ -259,7 +258,6 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
             {activeTab === 'decisions' && (
               <DecisionsTab
                 portfolio={selectedPortfolio}
-                sessionId={sessionId}
                 onOpenOrderTicket={handleOpenTradeModal}
               />
             )}
@@ -288,7 +286,6 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
                   setIsWhatWasSentOpen(true);
                 }}
                 onOpenExplain={handleOpenExplain}
-                sessionId={sessionId}
               />
             )}
 
@@ -306,7 +303,6 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
             setPortfolios((prev) => [created, ...prev]);
             setSelectedPortfolio(created);
           }}
-          sessionId={sessionId}
         />
       )}
 

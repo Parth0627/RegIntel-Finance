@@ -309,7 +309,7 @@ class LearningApiClient {
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
     }
 
     return res.json();
@@ -341,7 +341,6 @@ class LearningApiClient {
   async chat(req: {
     message: string;
     session_id?: string;
-    user_id?: string;
     level?: 'beginner' | 'intermediate';
     context?: {
       term_id?: string;
@@ -356,28 +355,25 @@ class LearningApiClient {
     });
   }
 
-  async listSessions(userId: string = 'anonymous_learner'): Promise<ResponseEnvelope<ChatSessionResponse[]>> {
-    return this.request<ChatSessionResponse[]>(`/terms/chat/sessions?user_id=${encodeURIComponent(userId)}`);
+  // Chat sessions belong to the signed-in account (from the access token); no user id is sent
+  async listSessions(): Promise<ResponseEnvelope<ChatSessionResponse[]>> {
+    return this.request<ChatSessionResponse[]>('/terms/chat/sessions');
   }
 
-  async getSession(sessionId: string, userId?: string): Promise<ResponseEnvelope<ChatSessionDetail>> {
-    const url = userId
-      ? `/terms/chat/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`
-      : `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
+  async getSession(sessionId: string): Promise<ResponseEnvelope<ChatSessionDetail>> {
+    const url = `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
     return this.request<ChatSessionDetail>(url);
   }
 
-  async deleteSession(sessionId: string, userId?: string): Promise<ResponseEnvelope<{ deleted: boolean; session_id: string }>> {
-    const url = userId
-      ? `/terms/chat/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`
-      : `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
+  async deleteSession(sessionId: string): Promise<ResponseEnvelope<{ deleted: boolean; session_id: string }>> {
+    const url = `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
     return this.request<{ deleted: boolean; session_id: string }>(url, {
       method: 'DELETE',
     });
   }
 
-  async deleteAllSessions(userId: string = 'anonymous_learner'): Promise<ResponseEnvelope<{ deleted_count: number }>> {
-    return this.request<{ deleted_count: number }>(`/terms/chat/sessions?user_id=${encodeURIComponent(userId)}`, {
+  async deleteAllSessions(): Promise<ResponseEnvelope<{ deleted_count: number }>> {
+    return this.request<{ deleted_count: number }>('/terms/chat/sessions', {
       method: 'DELETE',
     });
   }
@@ -388,12 +384,9 @@ class LearningApiClient {
 
   async renameSession(
     sessionId: string,
-    title: string,
-    userId?: string
+    title: string
   ): Promise<ResponseEnvelope<{ renamed: boolean; session_id: string; title: string }>> {
-    const url = userId
-      ? `/terms/chat/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`
-      : `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
+    const url = `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
     return this.request<{ renamed: boolean; session_id: string; title: string }>(url, {
       method: 'PATCH',
       body: JSON.stringify({ title }),

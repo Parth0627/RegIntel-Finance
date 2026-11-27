@@ -84,7 +84,6 @@ class PortfolioAttributionResponse(BaseModel):
     """Institutional return attribution and baseline evaluation response payload."""
 
     portfolio_id: str
-    owner_session_id: str
     base_currency: str
     window_from: str
     window_to: str

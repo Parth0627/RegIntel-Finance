@@ -4,10 +4,9 @@ import { Portfolio, PracticeGoalItem, PracticeGoalsResponse, portfolioApi } from
 
 interface PracticeGoalsWidgetProps {
   portfolio: Portfolio;
-  sessionId?: string;
 }
 
-export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfolio, sessionId }) => {
+export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfolio }) => {
   const [data, setData] = useState<PracticeGoalsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +15,7 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
     setIsLoading(true);
     setError(null);
     try {
-      const resp = await portfolioApi.getPracticeGoals(portfolio.portfolio_id, sessionId);
+      const resp = await portfolioApi.getPracticeGoals(portfolio.portfolio_id);
       setData(resp);
     } catch (err: any) {
       console.warn('Goals fetch error', err);
@@ -28,7 +27,7 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
 
   useEffect(() => {
     fetchGoals();
-  }, [portfolio.portfolio_id, sessionId]);
+  }, [portfolio.portfolio_id]);
 
   const getStatusBadge = (status: PracticeGoalItem['status']) => {
     switch (status) {

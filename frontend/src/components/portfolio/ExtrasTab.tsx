@@ -6,18 +6,17 @@ import { HindsightStressWidget } from './HindsightStressWidget';
 
 interface ExtrasTabProps {
   portfolio: Portfolio;
-  sessionId?: string;
   /** goals: practice goals and stress replay; report: the printable self-review export */
   view?: 'goals' | 'report';
 }
 
-export const ExtrasTab: React.FC<ExtrasTabProps> = ({ portfolio, sessionId, view = 'goals' }) => {
+export const ExtrasTab: React.FC<ExtrasTabProps> = ({ portfolio, view = 'goals' }) => {
   const [isExporting, setIsExporting] = useState(false);
 
   const handlePrintReport = async () => {
     setIsExporting(true);
     try {
-      await portfolioApi.openTeacherReportHtml(portfolio.portfolio_id, sessionId);
+      await portfolioApi.openTeacherReportHtml(portfolio.portfolio_id);
     } catch (err: any) {
       console.error('Failed to open teacher report', err);
       alert(`Report export failed: ${err?.message || 'Error opening report'}`);
@@ -54,8 +53,8 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({ portfolio, sessionId, view
 
       {view === 'goals' && (
         <>
-          <PracticeGoalsWidget portfolio={portfolio} sessionId={sessionId} />
-          <HindsightStressWidget portfolio={portfolio} sessionId={sessionId} />
+          <PracticeGoalsWidget portfolio={portfolio} />
+          <HindsightStressWidget portfolio={portfolio} />
         </>
       )}
     </div>

@@ -14,7 +14,7 @@ from app.schemas.llm import SummaryResponseData
 from app.services.llm.summary_service import SummaryService
 from app.services.market.compare_service import CompareService
 from app.services.market.coverage import build_coverage
-from app.api.deps_auth import AIUser, public
+from app.api.deps_auth import SummaryUser, public
 
 router = APIRouter(prefix="/instruments", tags=["instruments"])
 summary_service = SummaryService()
@@ -110,7 +110,7 @@ def get_instrument(
 @router.get("/{instrument_id}/summary", response_model=ResponseEnvelope[SummaryResponseData])
 async def get_instrument_summary(
     instrument_id: str,
-    user: AIUser,
+    user: SummaryUser,
     db: Annotated[Session, Depends(get_sync_db)],
     tier: ParameterTier = Query(default=ParameterTier.BEGINNER),
 ) -> ResponseEnvelope[SummaryResponseData]:

@@ -532,7 +532,9 @@ def test_fact_pack_determinism_token_budget_and_zero_pii(test_db: Session):
     assert "session-user-pii-check@example.com" not in json1
     assert "@example.com" not in json1
     # Check that SHA-256 hash is present
-    expected_hash = hashlib.sha256("session-user-pii-check@example.com".encode("utf-8")).hexdigest()
+    # The hash is of the owner account id (or the portfolio id when unowned), never an email
+    owner_key = session.get(Portfolio, p.portfolio_id).owner_user_id or p.portfolio_id
+    expected_hash = hashlib.sha256(owner_key.encode("utf-8")).hexdigest()
     assert pack1.hashed_user_id == expected_hash
 
     # Token budget: JSON must be well under 2,500 tokens (4 chars/token heuristic -> < 10,000 chars)

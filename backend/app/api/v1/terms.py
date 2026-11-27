@@ -39,7 +39,7 @@ from app.services.m3_learning.chatbot_service import ChatbotService
 from app.services.m3_learning.context_resolver import ContextResolverService
 from app.services.m3_learning.example_engine import ExampleEngine
 from app.services.m3_learning.glossary_service import GlossaryService
-from app.api.deps_auth import AIUser, CurrentUser, public
+from app.api.deps_auth import ChatUser, CurrentUser, OwnedDb, public
 
 router = APIRouter(prefix="/terms", tags=["terms"])
 
@@ -67,19 +67,19 @@ def list_terms(
 @router.post("/chat", response_model=ResponseEnvelope[ChatResponse], status_code=status.HTTP_200_OK)
 async def chat_with_assistant(
     request: ChatRequest,
-    user: AIUser,
-    db: Annotated[Session, Depends(get_sync_db)] = None,
+    user: ChatUser,
+    db: OwnedDb = None,
 ) -> ResponseEnvelope[ChatResponse]:
     """Conversational assistant explaining financial terms with grounded real-stock examples."""
-    request = request.model_copy(update={"user_id": user.user_id, "owner_user_id": user.user_id})
-    response = await ChatbotService.chat(session=db, request=request)
+    # The owner always comes from the verified token, never from the request body
+    response = await ChatbotService.chat(session=db, request=request, owner_user_id=user.user_id)
     return ok_response(data=response)
 
 
 @router.get("/chat/sessions", response_model=ResponseEnvelope[list[ChatSessionResponse]], status_code=status.HTTP_200_OK)
 def list_chat_sessions(
     user: CurrentUser,
-    db: Annotated[Session, Depends(get_sync_db)] = None,
+    db: OwnedDb = None,
 ) -> ResponseEnvelope[list[ChatSessionResponse]]:
     """Lists past conversation sessions for a user."""
     sessions = ChatbotService.list_user_sessions(session=db, user_id=user.user_id)
@@ -90,7 +90,7 @@ def list_chat_sessions(
 def get_chat_session(
     session_id: str,
     user: CurrentUser,
-    db: Annotated[Session, Depends(get_sync_db)] = None,
+    db: OwnedDb = None,
 ) -> ResponseEnvelope[ChatSessionDetail]:
     """Retrieves full conversation history and structured messages for a session."""
     session_detail = ChatbotService.get_session_detail(session=db, session_id=session_id, user_id=user.user_id)
@@ -106,7 +106,7 @@ def get_chat_session(
 def delete_chat_session(
     session_id: str,
     user: CurrentUser,
-    db: Annotated[Session, Depends(get_sync_db)] = None,
+    db: OwnedDb = None,
 ) -> ResponseEnvelope[dict]:
     """Deletes a single chat session and cascades to its messages."""
     success = ChatbotService.delete_session(session=db, session_id=session_id, user_id=user.user_id)
@@ -123,7 +123,7 @@ def rename_chat_session(
     session_id: str,
     payload: ChatSessionRenameRequest,
     user: CurrentUser,
-    db: Annotated[Session, Depends(get_sync_db)] = None,
+    db: OwnedDb = None,
 ) -> ResponseEnvelope[dict]:
     """Renames an existing chat session."""
     success = ChatbotService.rename_session(
@@ -142,7 +142,7 @@ def submit_chat_feedback(
     message_id: str,
     payload: ChatFeedbackRequest,
     user: CurrentUser,
-    db: Annotated[Session, Depends(get_sync_db)] = None,
+    db: OwnedDb = None,
 ) -> ResponseEnvelope[dict]:
     """Records helpful / not helpful rating for an assistant message."""
     success = ChatbotService.record_feedback(
@@ -161,7 +161,7 @@ def submit_chat_feedback(
 @router.delete("/chat/sessions", response_model=ResponseEnvelope[dict], status_code=status.HTTP_200_OK)
 def delete_all_chat_sessions(
     user: CurrentUser,
-    db: Annotated[Session, Depends(get_sync_db)] = None,
+    db: OwnedDb = None,
 ) -> ResponseEnvelope[dict]:
     """Deletes all chat sessions belonging to a user."""
     count = ChatbotService.delete_user_sessions(session=db, user_id=user.user_id)
@@ -218,7 +218,7 @@ def get_example_options_for_term(
 @router.post("/explain", response_model=ResponseEnvelope[TermExplainResponse], status_code=status.HTTP_200_OK)
 async def explain_term_in_context(
     request: TermExplainRequest,
-    user: AIUser,
+    user: ChatUser,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[TermExplainResponse]:
     """Generates deterministic, evidence-grounded explanation and reproducible worked example."""

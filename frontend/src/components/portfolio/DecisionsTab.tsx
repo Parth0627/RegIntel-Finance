@@ -11,7 +11,6 @@ import { portfolioApi, Portfolio, DecisionSnapshotItem } from '../../api/portfol
 
 interface DecisionsTabProps {
   portfolio: Portfolio;
-  sessionId?: string;
   onOpenOrderTicket?: () => void;
 }
 
@@ -35,7 +34,6 @@ const HORIZON_LABELS: Record<string, string> = {
 
 export const DecisionsTab: React.FC<DecisionsTabProps> = ({
   portfolio,
-  sessionId,
   onOpenOrderTicket,
 }) => {
   const [decisions, setDecisions] = useState<DecisionSnapshotItem[]>([]);
@@ -48,7 +46,7 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
       setIsLoading(true);
       setError(null);
       try {
-        const data = await portfolioApi.getDecisions(portfolio.portfolio_id, sessionId);
+        const data = await portfolioApi.getDecisions(portfolio.portfolio_id);
         if (isMounted) {
           setDecisions(data || []);
         }
@@ -67,7 +65,7 @@ export const DecisionsTab: React.FC<DecisionsTabProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [portfolio.portfolio_id, sessionId]);
+  }, [portfolio.portfolio_id]);
 
   if (isLoading) {
     return (

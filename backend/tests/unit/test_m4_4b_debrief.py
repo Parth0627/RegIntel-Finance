@@ -517,10 +517,19 @@ def test_debrief_history_and_deletion(db_session: Session):
     )
     content = TemplateDebriefSummarizer.generate_debrief(fact_pack)
 
+    # Owners are accounts (owner_user_id references users)
+    from app.models.auth import User
+
+    alice = User(email="alice-debrief@example.com", password_hash="x")
+    bob = User(email="bob-debrief@example.com", password_hash="x")
+    db_session.add_all([alice, bob])
+    db_session.commit()
+
     # Persist two debriefs
     d1 = SessionDebrief(
         portfolio_id=port_id,
         user_id="user_alice_test",
+        owner_user_id=alice.id,
         pack_hash="hash_1",
         tier="BEGINNER",
         content_json=content.model_dump_json(),
@@ -531,6 +540,7 @@ def test_debrief_history_and_deletion(db_session: Session):
     d2 = SessionDebrief(
         portfolio_id=port_id,
         user_id="user_alice_test",
+        owner_user_id=alice.id,
         pack_hash="hash_2",
         tier="EXPERT",
         content_json=content.model_dump_json(),
@@ -542,23 +552,23 @@ def test_debrief_history_and_deletion(db_session: Session):
     db_session.commit()
 
     # Query history as owner
-    history = SessionDebriefService.get_debriefs_history(db_session, port_id, "user_alice_test")
+    history = SessionDebriefService.get_debriefs_history(db_session, port_id, alice.id)
     assert len(history) == 2
     assert history[0].debrief_id in (d1.debrief_id, d2.debrief_id)
 
     # Query history as different user -> empty
-    other_history = SessionDebriefService.get_debriefs_history(db_session, port_id, "user_bob_intruder")
+    other_history = SessionDebriefService.get_debriefs_history(db_session, port_id, bob.id)
     assert len(other_history) == 0
 
     # Delete debrief as non-owner -> fails
-    del_fail = SessionDebriefService.delete_debrief(db_session, port_id, d1.debrief_id, "user_bob_intruder")
+    del_fail = SessionDebriefService.delete_debrief(db_session, port_id, d1.debrief_id, bob.id)
     assert del_fail is False
 
     # Delete debrief as owner -> succeeds
-    del_ok = SessionDebriefService.delete_debrief(db_session, port_id, d1.debrief_id, "user_alice_test")
+    del_ok = SessionDebriefService.delete_debrief(db_session, port_id, d1.debrief_id, alice.id)
     assert del_ok is True
 
     # Remaining history has 1
-    rem_history = SessionDebriefService.get_debriefs_history(db_session, port_id, "user_alice_test")
+    rem_history = SessionDebriefService.get_debriefs_history(db_session, port_id, alice.id)
     assert len(rem_history) == 1
     assert rem_history[0].debrief_id == d2.debrief_id

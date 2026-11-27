@@ -35,6 +35,8 @@ interface CompareSummaryPanelProps {
   isLimitReached?: boolean;
   /** Nobody signed in: show the sign-in prompt instead of a summary (no AI call is made). */
   signedOut?: boolean;
+  /** The server's own words when a limit was reached */
+  limitMessage?: string | null;
 }
 
 export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
@@ -50,6 +52,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
   metricRows = [],
   isLimitReached = false,
   signedOut = false,
+  limitMessage = null,
 }) => {
   // Persist view mode in localStorage per user
   const [viewMode, setViewMode] = useState<'simple' | 'detailed'>(() => {
@@ -215,7 +218,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
           <div className="p-3.5 rounded bg-warning-soft border border-warning/30 text-warning text-xs flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <span>
-              Hourly AI summary allocation reached for this user session. Showing summary generated from the table data.
+              {limitMessage || 'You have reached the hourly limit for AI summaries.'} The table above still has all the data.
             </span>
           </div>
         )}

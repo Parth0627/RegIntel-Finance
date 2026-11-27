@@ -52,7 +52,7 @@ from app.services.m4_portfolio.order_service import OrderExecutionEngine
 from app.services.m4_portfolio.quote_service import DatedQuoteService
 from app.services.m4_portfolio.report_service import TeacherExportService
 from app.services.m4_portfolio.stress_service import HindsightStressService
-from app.api.deps_auth import CurrentUser, ai_rate_limit, require_user
+from app.api.deps_auth import CurrentUser, OwnedDb, debrief_rate_limit, require_user
 
 router = APIRouter(prefix="/portfolios", tags=["Portfolio Simulation"])
 
@@ -64,7 +64,7 @@ router = APIRouter(prefix="/portfolios", tags=["Portfolio Simulation"])
 
 def verify_portfolio_owner(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     user: CurrentUser,
 ) -> Portfolio:
     """The signed-in user must own the portfolio. A portfolio owned by someone else is
@@ -92,10 +92,9 @@ def verify_portfolio_owner(
 def create_portfolio(
     req: CreatePortfolioRequest,
     user: CurrentUser,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
 ) -> ResponseEnvelope[PortfolioResponse]:
     """Creates a new virtual simulation portfolio owned by the signed-in user."""
-    req = req.model_copy(update={"owner_session_id": f"user-{user.user_id}"})
     created = OrderExecutionEngine.create_portfolio(db, req, owner_user_id=user.user_id)
     return ok_response(data=created)
 
@@ -108,7 +107,7 @@ def create_portfolio(
 )
 def list_portfolios(
     user: CurrentUser,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
 ) -> ResponseEnvelope[list[PortfolioResponse]]:
     """Lists the signed-in user's portfolios."""
     portfolios = OrderExecutionEngine.list_portfolios(db, owner_user_id=user.user_id)
@@ -154,7 +153,7 @@ def lookup_quote(
 )
 def get_portfolio(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
 ) -> ResponseEnvelope[PortfolioResponse]:
     """Retrieves portfolio state and active holdings."""
     res = OrderExecutionEngine.get_portfolio(db, portfolio_id)
@@ -174,7 +173,7 @@ def get_portfolio(
 )
 def delete_portfolio(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
 ) -> ResponseEnvelope[dict]:
     """Deletes a portfolio (owner only)."""
@@ -195,7 +194,7 @@ def delete_portfolio(
 )
 def list_portfolio_orders(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
 ) -> ResponseEnvelope[list[OrderItemResponse]]:
     """Retrieves full order execution log for the portfolio."""
     orders = OrderExecutionEngine.list_orders(db, portfolio_id)
@@ -211,7 +210,7 @@ def list_portfolio_orders(
 def preview_portfolio_order(
     portfolio_id: str,
     req: OrderPreviewRequest,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
 ) -> ResponseEnvelope[OrderPreviewResponse]:
     """Dry-run order execution returning projected balances or exact rejection reasons."""
     try:
@@ -237,7 +236,7 @@ def preview_portfolio_order(
 def submit_order(
     portfolio_id: str,
     req: CreateOrderRequest,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
 ) -> ResponseEnvelope[OrderFillResponse]:
     """Executes a simulated order inside an isolated, row-locked database transaction."""
     try:
@@ -269,7 +268,7 @@ def submit_order(
 )
 def get_portfolio_analytics(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     as_of_date: str | None = None,
 ) -> ResponseEnvelope[PortfolioAnalyticsResponse]:
     """Returns valuation, returns, allocation, and risk metrics for the portfolio."""
@@ -302,7 +301,7 @@ def get_portfolio_analytics(
 )
 def get_portfolio_equity_curve(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     as_of_date: str | None = None,
 ) -> ResponseEnvelope[list[EquityCurvePoint]]:
     """Returns equity curve series for chart visualization."""
@@ -358,7 +357,7 @@ def _check_export_rate_limit(portfolio_id: str, max_calls: int = 10, window_secs
 )
 def get_portfolio_behaviour(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
     from_date: Annotated[str | None, Query(alias="from")] = None,
     to_date: Annotated[str | None, Query(alias="to")] = None,
@@ -394,7 +393,7 @@ def get_portfolio_behaviour(
 )
 def get_portfolio_attribution(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
     from_date: Annotated[str | None, Query(alias="from")] = None,
     to_date: Annotated[str | None, Query(alias="to")] = None,
@@ -432,7 +431,7 @@ def get_portfolio_attribution(
 )
 def get_portfolio_decisions(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
 ) -> ResponseEnvelope[list[DecisionSnapshotResponse]]:
     """Returns chronological decision snapshots for the portfolio (owner only)."""
@@ -448,7 +447,7 @@ def get_portfolio_decisions(
 )
 def export_portfolio_data(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
     format: Literal["pack", "ledger"] = Query(default="pack", description="Export type: pack or ledger"),
     from_date: Annotated[str | None, Query(alias="from")] = None,
@@ -487,7 +486,7 @@ def export_portfolio_data(
 
         ledger_data = {
             "portfolio_id": current_portfolio.portfolio_id,
-            "owner_session_id": current_portfolio.owner_session_id,
+            "owner_user_id": current_portfolio.owner_user_id,
             "base_currency": current_portfolio.base_currency,
             "starting_cash": float(current_portfolio.starting_cash),
             "cash": float(current_portfolio.cash),
@@ -558,12 +557,12 @@ def export_portfolio_data(
         "Generates a verified educational AI debrief grounded strictly in the session fact pack. "
         "Returns dual summaries (Beginner/Expert), 2-4 whitelisted learning points, transparent fact pack, "
         "and legal disclaimers. Zero PII is communicated."
-    ), dependencies=[Depends(verify_portfolio_owner), Depends(ai_rate_limit)],
+    ), dependencies=[Depends(verify_portfolio_owner), Depends(debrief_rate_limit)],
 )
 async def generate_portfolio_debrief(
     portfolio_id: str,
     req: CreateDebriefRequest,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
 ) -> ResponseEnvelope[SessionDebriefResponse]:
     """Generates or retrieves a cached AI debrief for the portfolio (owner only)."""
@@ -572,7 +571,7 @@ async def generate_portfolio_debrief(
         result = await service.generate_debrief(
             session=db,
             portfolio_id=portfolio_id,
-            user_id=current_portfolio.owner_session_id,
+            user_id=current_portfolio.owner_user_id,
             request=req,
         )
         return ok_response(data=result)
@@ -591,14 +590,14 @@ async def generate_portfolio_debrief(
 )
 def get_portfolio_debriefs(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
 ) -> ResponseEnvelope[list[SessionDebriefSummaryItem]]:
     """Lists historical debrief records (owner only)."""
     history = SessionDebriefService.get_debriefs_history(
         session=db,
         portfolio_id=portfolio_id,
-        user_id=current_portfolio.owner_session_id,
+        user_id=current_portfolio.owner_user_id,
     )
     return ok_response(data=history)
 
@@ -612,7 +611,7 @@ def get_portfolio_debriefs(
 def delete_portfolio_debrief(
     portfolio_id: str,
     debrief_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
 ) -> ResponseEnvelope[dict]:
     """Deletes a generated debrief record (owner only)."""
@@ -620,7 +619,7 @@ def delete_portfolio_debrief(
         session=db,
         portfolio_id=portfolio_id,
         debrief_id=debrief_id,
-        user_id=current_portfolio.owner_session_id,
+        user_id=current_portfolio.owner_user_id,
     )
     if not success:
         raise HTTPException(
@@ -642,7 +641,7 @@ def delete_portfolio_debrief(
 )
 def get_practice_goals(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
 ) -> ResponseEnvelope[PracticeGoalsResponse]:
     """Evaluates factual practice goals checklist (owner only)."""
@@ -664,7 +663,7 @@ def get_practice_goals(
 )
 def get_hindsight_stress(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
 ) -> ResponseEnvelope[HindsightStressResponse]:
     """Evaluates historical shock drawdown impact on current mix (owner only)."""
@@ -685,7 +684,7 @@ def get_hindsight_stress(
 )
 def get_teacher_report(
     portfolio_id: str,
-    db: Annotated[Session, Depends(get_sync_db)],
+    db: OwnedDb,
     current_portfolio: Annotated[Portfolio, Depends(verify_portfolio_owner)],
     format: str = Query("json", description="Output format: 'json' or 'html'"),
 ):

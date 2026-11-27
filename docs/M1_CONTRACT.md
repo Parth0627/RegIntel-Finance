@@ -312,6 +312,6 @@ All client errors return HTTP 4xx or 5xx with machine-readable error codes:
 
 ## 7. Frozen State and Known Limitations
 
-1. **Authentication**: Permissions in M1 are modeled as dependency stubs (`editor` field on reviews). M2 will wrap this API in JWT auth and RBAC middleware.
+1. **Authentication** (updated for AUTH-2 to AUTH-5): every `/v1` route declares one access level (`public`, `require_user` or `require_admin`, in `app/api/deps_auth.py`). Pipeline writes, jobs, review and all `/v1/admin` routes are ADMIN only and take a JWT access token (`Authorization: Bearer`); the old shared admin token is gone. Public reads (companies, facts, graph, evidence, filings) need no account. `tests/api/test_route_protection.py` fails for a route without an approved level.
 2. **Corpus Scope**: Pilot corpus encompasses 4 pilot energy companies (Waaree Energies, Premier Energies, Vikram Solar, SAEL Industries / Websol Energy System) with 47 verified gold benchmark items.
 3. **Graph Storage**: Graph queries seamlessly support live Neo4j (`bolt://neo4j:7687`) with high-performance `InMemoryGraphStore` fallback for zero-network testing and single-node development.

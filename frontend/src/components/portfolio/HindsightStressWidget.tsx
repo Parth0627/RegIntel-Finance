@@ -17,10 +17,9 @@ import {
 
 interface HindsightStressWidgetProps {
   portfolio: Portfolio;
-  sessionId?: string;
 }
 
-export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ portfolio, sessionId }) => {
+export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ portfolio }) => {
   const [data, setData] = useState<HindsightStressResponse | null>(null);
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>('covid_crash_2020');
   const [isLoading, setIsLoading] = useState(false);
@@ -30,7 +29,7 @@ export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ po
     setIsLoading(true);
     setError(null);
     try {
-      const resp = await portfolioApi.getHindsightStress(portfolio.portfolio_id, sessionId);
+      const resp = await portfolioApi.getHindsightStress(portfolio.portfolio_id);
       setData(resp);
       if (resp.scenarios.length > 0 && !resp.scenarios.some((s) => s.scenario_id === selectedScenarioId)) {
         setSelectedScenarioId(resp.scenarios[0].scenario_id);
@@ -45,7 +44,7 @@ export const HindsightStressWidget: React.FC<HindsightStressWidgetProps> = ({ po
 
   useEffect(() => {
     fetchStress();
-  }, [portfolio.portfolio_id, sessionId]);
+  }, [portfolio.portfolio_id]);
 
   const activeScenario: HindsightScenarioResult | undefined = data?.scenarios.find(
     (s) => s.scenario_id === selectedScenarioId

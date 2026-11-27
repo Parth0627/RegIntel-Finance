@@ -22,14 +22,12 @@ interface DebriefPanelProps {
   portfolio: Portfolio;
   onOpenWhatWasSent: (debrief: SessionDebrief) => void;
   onOpenExplain: (termId: string, title?: string) => void;
-  sessionId?: string;
 }
 
 export const DebriefPanel: React.FC<DebriefPanelProps> = ({
   portfolio,
   onOpenWhatWasSent,
   onOpenExplain,
-  sessionId,
 }) => {
   const [activeTier, setActiveTier] = useState<'BEGINNER' | 'EXPERT'>('BEGINNER');
   const [viewMode, setViewMode] = useState<'SIMPLE' | 'DETAILED'>('SIMPLE');
@@ -45,7 +43,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
     let isMounted = true;
     const fetchHistory = async () => {
       try {
-        const hist = await portfolioApi.listDebriefs(portfolio.portfolio_id, sessionId);
+        const hist = await portfolioApi.listDebriefs(portfolio.portfolio_id);
         if (isMounted) {
           setHistory(hist);
         }
@@ -57,7 +55,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [portfolio.portfolio_id, sessionId]);
+  }, [portfolio.portfolio_id]);
 
   const handleGenerate = async (tier = activeTier) => {
     if (isLoading) return;
@@ -70,12 +68,10 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
           tier,
           view_mode: viewMode,
           include_private_notes: includePrivateNotes,
-        },
-        sessionId
-      );
+        });
       setDebrief(res);
       // Refresh history list
-      const updatedHist = await portfolioApi.listDebriefs(portfolio.portfolio_id, sessionId);
+      const updatedHist = await portfolioApi.listDebriefs(portfolio.portfolio_id);
       setHistory(updatedHist);
     } catch (err: any) {
       setError(err?.message || 'Failed to generate session debrief.');
@@ -86,7 +82,7 @@ export const DebriefPanel: React.FC<DebriefPanelProps> = ({
 
   const handleDeleteHistory = async (debriefId: string) => {
     try {
-      await portfolioApi.deleteDebrief(portfolio.portfolio_id, debriefId, sessionId);
+      await portfolioApi.deleteDebrief(portfolio.portfolio_id, debriefId);
       setHistory((prev) => prev.filter((d) => d.debrief_id !== debriefId));
       if (debrief?.debrief_id === debriefId) {
         setDebrief(null);

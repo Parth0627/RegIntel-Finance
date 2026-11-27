@@ -14,6 +14,16 @@ Every number returned carries a `ProvenanceClass`:
 
 ## 2. API Endpoints
 
+### 2.0 Access (AUTH-2 to AUTH-5)
+
+- Compare tables, prices, shareholding and instrument metadata are public.
+- `POST /v1/compare/summary`, `GET /v1/instruments/{id}/summary` and `POST /v1/chat/query`
+  need a signed-in account (JWT access token). They are limited per user per hour
+  (summaries: `SUMMARY_PER_USER_PER_HOUR`; filing Q&A: `CHAT_PER_USER_PER_HOUR`), across all AI
+  features per user and per IP, and for all users together (`AI_GLOBAL_PER_HOUR`). Over a
+  limit: 429 with `Retry-After` and a message such as "You've used your 30 AI summaries this
+  hour. Try again in 12 minutes." These routes store no per-user data.
+
 ### 2.1 Scorecard Comparison
 - **`POST /v1/compare`**
   - **Request**:

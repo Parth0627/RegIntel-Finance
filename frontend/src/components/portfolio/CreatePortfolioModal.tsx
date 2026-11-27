@@ -6,14 +6,12 @@ interface CreatePortfolioModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (portfolio: Portfolio) => void;
-  sessionId?: string;
 }
 
 export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
   isOpen,
   onClose,
   onCreated,
-  sessionId: _sessionId,
 }) => {
   const [name, setName] = useState('Virtual Trading Portfolio');
   const [isSubmitting, setIsSubmitting] = useState(false);

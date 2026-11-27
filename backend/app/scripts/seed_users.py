@@ -6,8 +6,9 @@
 - Demo customers: created with random passwords that are printed once to this console and
   never written to a file. Existing demo accounts are left alone unless --reset-demo-passwords
   is given.
-- The seeded demo portfolio (owner session "demo-session-user-primary") is assigned to the
-  first demo customer.
+- The seeded demo portfolios (legacy owner session "demo-session-user-primary") and every row
+  under them (orders, ledger, holdings, snapshots, debriefs) are assigned to the first demo
+  customer. All other rows without an owner stay legacy: see app/scripts/legacy_data.py.
 
 All seeded accounts are verified.
 
@@ -21,13 +22,12 @@ import argparse
 import secrets
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.db.session import sync_session_factory
 from app.models.auth import User, UserRole
-from app.models.portfolio import Portfolio
-from app.services.auth import passwords
+from app.services.auth import ownership, passwords
 
 DEMO_USERS = [
     ("demo.investor@example.com", "Demo Investor"),
@@ -111,18 +111,13 @@ def seed(reset_demo_passwords: bool = False) -> None:
             session.flush()
             first_demo = first_demo or user
 
-        # ---- demo portfolio owner
+        # ---- demo data owner: the seeded demo portfolios (and all their rows) go to the first
+        # demo customer. There are no seeded demo chats; other old rows stay legacy (no owner).
         if first_demo is not None:
-            moved = session.execute(
-                update(Portfolio)
-                .where(
-                    Portfolio.owner_session_id == DEMO_PORTFOLIO_OWNER,
-                    Portfolio.owner_user_id.is_(None),
-                )
-                .values(owner_user_id=first_demo.id)
-            ).rowcount
-            if moved:
-                print(f"Demo portfolio: {moved} assigned to {first_demo.email}.")
+            moved = ownership.assign_portfolios(session, DEMO_PORTFOLIO_OWNER, first_demo.id)
+            if moved.get("portfolio"):
+                detail = ", ".join(f"{t} {n}" for t, n in moved.items())
+                print(f"Demo portfolio data assigned to {first_demo.email}: {detail}.")
 
         session.commit()
 

@@ -11,7 +11,7 @@ from app.schemas.chat import (
     ChatQueryResponseData,
 )
 from app.services.m2_rag.qa_service import FilingQAService
-from app.api.deps_auth import AIUser
+from app.api.deps_auth import ChatUser
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 qa_service = FilingQAService()
@@ -21,7 +21,7 @@ qa_service = FilingQAService()
 async def query_filings(
     req: ChatQueryRequest,
     db: Annotated[Session, Depends(get_sync_db)],
-    user: AIUser,
+    user: ChatUser,
 ) -> ResponseEnvelope[ChatQueryResponseData]:
     """Answers questions on covered SEBI filings using Graph-Augmented RAG and verified facts."""
     # The caller comes from the signed access token, never from a client header

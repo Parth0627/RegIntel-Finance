@@ -12,7 +12,7 @@ from datetime import datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Any
-from pydantic import BaseModel, Field
+from pydantic import PrivateAttr, BaseModel, Field
 
 from app.schemas.terms import ExampleCard, ExampleOption
 
@@ -149,9 +149,9 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1000, description="User question or statement")
     level: str = Field("intermediate", description="'beginner', 'intermediate', 'advanced'")
     context: PageContext | None = Field(None, description="Optional page context")
-    user_id: str | None = Field("anonymous_learner", description="User identifier for rate-limiting and ownership")
-    # Set by the server from the signed-in account; any client value is overwritten
-    owner_user_id: str | None = Field(None, description="Signed-in owner (set by the server)")
+    # Signed-in owner, set by the server from the verified token. A private attribute: a
+    # client cannot supply it in the JSON body.
+    _owner_user_id: str | None = PrivateAttr(default=None)
 
 
 class ChatBlock(BaseModel):

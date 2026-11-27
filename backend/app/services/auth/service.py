@@ -519,10 +519,13 @@ class AuthService:
                 delete(ChatMessage).where(ChatMessage.session_id.in_(session_ids))
             )
             await self.session.execute(delete(ChatSession).where(ChatSession.id.in_(session_ids)))
+        # Sweep: anything else carrying this owner (every per-user table has owner_user_id)
+        for model in (OrderDecisionSnapshot, Holding, SessionDebrief, ChatMessage):
+            await self.session.execute(delete(model).where(model.owner_user_id == user.id))
+        await self.session.execute(delete(ChatSession).where(ChatSession.owner_user_id == user.id))
+        # The customer's ingestion requests are their data too
         await self.session.execute(
-            update(IngestionRequest)
-            .where(IngestionRequest.requested_by_user_id == user.id)
-            .values(requested_by_user_id=None)
+            delete(IngestionRequest).where(IngestionRequest.requested_by_user_id == user.id)
         )
         await self.session.execute(delete(RefreshToken).where(RefreshToken.user_id == user.id))
         await self.session.execute(delete(OtpChallenge).where(OtpChallenge.user_id == user.id))

@@ -87,6 +87,7 @@ export const ComparePage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSummaryLoading, setIsSummaryLoading] = useState<boolean>(false);
   const [isLimitReached, setIsLimitReached] = useState<boolean>(false);
+  const [limitMessage, setLimitMessage] = useState<string | null>(null);
   const [shareCopied, setShareCopied] = useState<boolean>(false);
 
   // Evidence modal state
@@ -224,6 +225,7 @@ export const ComparePage: React.FC = () => {
     }
     setIsSummaryLoading(true);
     setIsLimitReached(false);
+    setLimitMessage(null);
 
     try {
       const sumRes = await apiClient.getCompareSummary({
@@ -236,8 +238,9 @@ export const ComparePage: React.FC = () => {
       }
     } catch (err: any) {
       console.warn('Summary fetch failed or rate limited:', err);
-      if (err?.message?.includes('limit') || err?.message?.includes('429')) {
+      if (/limit|this hour|429/i.test(err?.message || '')) {
         setIsLimitReached(true);
+        setLimitMessage(err.message);
       }
     } finally {
       setIsSummaryLoading(false);
@@ -423,6 +426,7 @@ export const ComparePage: React.FC = () => {
             onTierChange={handleTierChange}
             onRegenerate={() => fetchSummary(true)}
             signedOut={!isSignedIn}
+            limitMessage={limitMessage}
             onHoverValueId={(vid) => setHighlightedMetricId(vid)}
             onOpenEvidence={(citation) => {
               setActiveCitation(citation);
@@ -520,6 +524,7 @@ export const ComparePage: React.FC = () => {
             onTierChange={handleTierChange}
             onRegenerate={() => fetchSummary(true)}
             signedOut={!isSignedIn}
+            limitMessage={limitMessage}
             onHoverValueId={(vid) => setHighlightedMetricId(vid)}
             onOpenEvidence={(citation) => {
               setActiveCitation(citation);

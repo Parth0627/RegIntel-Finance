@@ -17,7 +17,7 @@ from app.schemas.compare import (
 from app.schemas.llm import SummaryResponseData
 from app.services.llm.summary_service import SummaryService
 from app.services.market.compare_service import CompareService
-from app.api.deps_auth import AIUser, public
+from app.api.deps_auth import SummaryUser, public
 
 router = APIRouter(prefix="/compare", tags=["compare"])
 summary_service = SummaryService()
@@ -43,7 +43,7 @@ def compare_stocks(
 @router.post("/summary", response_model=ResponseEnvelope[SummaryResponseData])
 async def get_comparison_summary(
     req: CompareSummaryRequest,
-    user: AIUser,
+    user: SummaryUser,
     db: Annotated[Session, Depends(get_sync_db)],
 ) -> ResponseEnvelope[SummaryResponseData]:
     """Generates a verified, source-grounded LLM summary for a stock comparison."""

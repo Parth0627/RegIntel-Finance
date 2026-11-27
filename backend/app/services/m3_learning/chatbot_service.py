@@ -64,9 +64,11 @@ class ChatbotService:
         cls,
         session: Session,
         request: ChatRequest,
+        owner_user_id: Optional[str] = None,
     ) -> ChatResponse:
         """Processes user message through safety preprocessor, grounding pipeline, and post-checks."""
         settings = get_settings()
+        request._owner_user_id = owner_user_id
 
         # 1. Safety pre-processing: Mask PII
         masked_text, is_pii_masked, pii_categories = ChatPreprocessor.mask_pii(request.message)
@@ -350,8 +352,8 @@ class ChatbotService:
         session_id, message_id = cls._record_chat_history(
             session=session,
             session_id=request.session_id,
-            user_id=request.user_id or "anonymous_learner",
-            owner_user_id=request.owner_user_id,
+            user_id=request._owner_user_id or "anonymous_learner",
+            owner_user_id=request._owner_user_id,
             user_text=request.message,
             assistant_blocks=blocks,
             mode=ChatMode.REDIRECT,
@@ -393,8 +395,8 @@ class ChatbotService:
         session_id, message_id = cls._record_chat_history(
             session=session,
             session_id=request.session_id,
-            user_id=request.user_id or "anonymous_learner",
-            owner_user_id=request.owner_user_id,
+            user_id=request._owner_user_id or "anonymous_learner",
+            owner_user_id=request._owner_user_id,
             user_text=request.message,
             assistant_blocks=blocks,
             mode=ChatMode.GENERAL,
@@ -435,8 +437,8 @@ class ChatbotService:
         session_id, message_id = cls._record_chat_history(
             session=session,
             session_id=request.session_id,
-            user_id=request.user_id or "anonymous_learner",
-            owner_user_id=request.owner_user_id,
+            user_id=request._owner_user_id or "anonymous_learner",
+            owner_user_id=request._owner_user_id,
             user_text=request.message,
             assistant_blocks=blocks,
             mode=ChatMode.REDIRECT,
@@ -872,8 +874,8 @@ class ChatbotService:
         session_id, message_id = cls._record_chat_history(
             session=session,
             session_id=request.session_id,
-            user_id=request.user_id or "anonymous_learner",
-            owner_user_id=request.owner_user_id,
+            user_id=request._owner_user_id or "anonymous_learner",
+            owner_user_id=request._owner_user_id,
             user_text=user_text or request.message,
             assistant_blocks=blocks,
             mode=mode,
@@ -919,7 +921,7 @@ class ChatbotService:
         if sess_id:
             db_session = session.scalar(select(ChatSession).where(ChatSession.id == sess_id))
             # A session id that belongs to someone else starts a new conversation instead
-            if db_session is not None and db_session.user_id != user_id:
+            if db_session is not None and db_session.owner_user_id != owner_user_id:
                 db_session = None
             if not db_session:
                 sess_id = str(uuid4())
@@ -1026,7 +1028,7 @@ class ChatbotService:
         """Lists chat sessions belonging to a user ordered by updated_at descending."""
         stmt = (
             select(ChatSession)
-            .where(ChatSession.user_id == user_id)
+            .where(ChatSession.owner_user_id == user_id)
             .order_by(ChatSession.updated_at.desc())
         )
         sessions = session.scalars(stmt).all()
@@ -1054,7 +1056,7 @@ class ChatbotService:
         """Retrieves full conversation messages for a session."""
         stmt = select(ChatSession).where(ChatSession.id == session_id)
         if user_id:
-            stmt = stmt.where(ChatSession.user_id == user_id)
+            stmt = stmt.where(ChatSession.owner_user_id == user_id)
         db_session = session.scalar(stmt)
         if not db_session:
             return None
@@ -1095,7 +1097,7 @@ class ChatbotService:
         """Deletes a specific session and its associated messages."""
         stmt = select(ChatSession).where(ChatSession.id == session_id)
         if user_id:
-            stmt = stmt.where(ChatSession.user_id == user_id)
+            stmt = stmt.where(ChatSession.owner_user_id == user_id)
         db_session = session.scalar(stmt)
         if not db_session:
             return False
@@ -1110,7 +1112,7 @@ class ChatbotService:
         """Renames a user conversation thread."""
         stmt = select(ChatSession).where(ChatSession.id == session_id)
         if user_id:
-            stmt = stmt.where(ChatSession.user_id == user_id)
+            stmt = stmt.where(ChatSession.owner_user_id == user_id)
         db_session = session.scalar(stmt)
         if not db_session:
             return False
@@ -1132,7 +1134,7 @@ class ChatbotService:
         stmt = select(ChatMessage).where(ChatMessage.id == message_id)
         if user_id is not None:
             stmt = stmt.join(ChatSession, ChatSession.id == ChatMessage.session_id).where(
-                ChatSession.user_id == user_id
+                ChatSession.owner_user_id == user_id
             )
         msg = session.scalar(stmt)
         if not msg:
@@ -1213,7 +1215,7 @@ class ChatbotService:
     @classmethod
     def delete_user_sessions(cls, session: Session, user_id: str) -> int:
         """Deletes all sessions belonging to user_id."""
-        stmt = select(ChatSession).where(ChatSession.user_id == user_id)
+        stmt = select(ChatSession).where(ChatSession.owner_user_id == user_id)
         db_sessions = session.scalars(stmt).all()
         count = len(db_sessions)
         for s in db_sessions:

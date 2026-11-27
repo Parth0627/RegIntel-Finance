@@ -26,8 +26,9 @@
   - Preserved for backward compatibility.
 
 ### 1.2 Conversational Assistant API (M3.8 / M3.9)
+- **Access (AUTH-5):** every chat route needs a signed-in account. Sessions and messages carry `owner_user_id` from the verified token (never from the request body); every query filters on it inside the query, and another account's session or message answers 404. Glossary search, term detail and examples stay public.
 - **`POST /v1/terms/chat`**:
-  - Request: `ChatRequest(message: str, session_id: Optional[str], level: str, context: Optional[PageContext])`
+  - Request: `ChatRequest(message: str, session_id: Optional[str], level: str, context: Optional[PageContext])`. A `session_id` owned by someone else starts a new conversation.
     - Invariant: Message string max length 1000 characters.
   - Response: `ChatResponse`
     - Schema: `session_id`, `message_id`, `mode` (`GROUNDED` | `GENERAL` | `REDIRECT`), `intent` (enum of 10 intents), `blocks: list[ChatBlock]`, `plain_text`, `example_card: Optional[ExampleCard]`, `example_options: list[ExampleOption]`, `follow_ups: list[str]`, `language`, `source_path` (`groq` | `gemini` | `template` | `redirect`), `model_id`, `pii_masked: bool`, `warnings: list[str]`.
@@ -36,7 +37,7 @@
     - Automatic PII pre-masking (email, phone, PAN, Aadhaar) before any LLM invocation.
     - Deterministic template fallback when external LLM unavailable or output fails validation checks.
 - **`GET /v1/terms/chat/sessions`**:
-  - Lists sessions scoped strictly to the calling user (`user_id`).
+  - Lists the signed-in account's sessions (no user id is sent; it comes from the token).
 - **`GET /v1/terms/chat/sessions/{session_id}`**:
   - Returns full session history with structured blocks. Scoped strictly to owner.
 - **`PATCH /v1/terms/chat/sessions/{session_id}`**:
@@ -109,7 +110,7 @@ When a user asks a general question where no approved glossary entry exists:
 
 - **`GROQ_DAILY_REQUEST_CAP`**: 500 requests / day (Free tier protection).
 - **`GROQ_DAILY_TOKEN_CAP`**: 250,000 tokens / day.
-- **`CHAT_PER_USER_PER_HOUR`**: 60 requests / user / hour.
+- **`CHAT_PER_USER_PER_HOUR`**: 60 requests / user / hour, stored in the database (`rate_limits`). Also counted: all AI features per user (`RATE_AI_PER_USER_PER_HOUR`) and per IP, and `AI_GLOBAL_PER_HOUR` for all users together. Over a limit: 429 with `Retry-After` and a plain message.
 - **`LLM_PRIMARY`**: `groq` (llama-3.3-70b-versatile or configured model).
 - **`LLM_FALLBACK`**: `gemini` (gemini-2.5-flash or configured model).
 - **`LAST_RESORT`**: Deterministic template engine (100% offline, zero network, zero token consumption).

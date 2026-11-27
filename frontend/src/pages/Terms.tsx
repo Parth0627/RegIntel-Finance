@@ -65,7 +65,6 @@ interface TermsPageProps {
 
 export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate }) => {
   const { user } = useAuth();
-  const userId = user?.email || 'anonymous_learner';
 
   // Navigation tab state: 'chat' vs 'browse'
   const [activeTab, setActiveTab] = useState<'chat' | 'browse'>('chat');
@@ -116,7 +115,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
   const fetchPastSessions = async () => {
     if (!user) return;
     try {
-      const res = await learningApi.listSessions(userId);
+      const res = await learningApi.listSessions();
       if (res.data) {
         setPastSessions(res.data);
       }
@@ -127,7 +126,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
   useEffect(() => {
     fetchPastSessions();
-  }, [userId]);
+  }, [user?.id]);
 
   // Read URL parameters on mount and pre-seed chat
   useEffect(() => {
@@ -192,7 +191,6 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
       const res = await learningApi.chat({
         message: query,
         session_id: sessionId || undefined,
-        user_id: userId,
         level: learnerLevel,
         context: contextOverride,
       });
@@ -247,7 +245,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
   const handleSelectSession = async (sId: string) => {
     setIsLoading(true);
     try {
-      const res = await learningApi.getSession(sId, userId);
+      const res = await learningApi.getSession(sId);
       if (res.data) {
         setSessionId(sId);
         const mappedMsgs: Message[] = res.data.messages.map((m) => {
@@ -278,7 +276,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
   const handleDeleteSession = async (e: React.MouseEvent, sId: string) => {
     e.stopPropagation();
     try {
-      await learningApi.deleteSession(sId, userId);
+      await learningApi.deleteSession(sId);
       setPastSessions((prev) => prev.filter((s) => s.id !== sId));
       if (sessionId === sId) {
         handleNewChat();
@@ -291,7 +289,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
   const handleDeleteAllSessions = async () => {
     if (!window.confirm('Are you sure you want to delete all past chat conversations?')) return;
     try {
-      await learningApi.deleteAllSessions(userId);
+      await learningApi.deleteAllSessions();
       setPastSessions([]);
       handleNewChat();
       setIsHistoryOpen(false);
@@ -306,7 +304,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
       return;
     }
     try {
-      await learningApi.renameSession(sId, editingTitle.trim(), userId);
+      await learningApi.renameSession(sId, editingTitle.trim());
       setPastSessions((prev) =>
         prev.map((s) => (s.id === sId ? { ...s, title: editingTitle.trim() } : s))
       );

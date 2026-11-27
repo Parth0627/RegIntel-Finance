@@ -21,7 +21,6 @@ interface PortfolioHeaderProps {
   onCreateClick: () => void;
   onDeleteClick: () => void;
   onTradeClick: () => void;
-  sessionId?: string;
 }
 
 export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
@@ -32,7 +31,6 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
   onCreateClick,
   onDeleteClick,
   onTradeClick,
-  sessionId,
 }) => {
   const [isExporting, setIsExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
@@ -42,7 +40,7 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
     setIsExporting(true);
     setExportNotice(`Preparing ${format === 'pack' ? 'Session Fact Pack JSON' : 'Ledger Audit JSON'}...`);
     try {
-      await portfolioApi.downloadExport(selectedPortfolio.portfolio_id, format, sessionId);
+      await portfolioApi.downloadExport(selectedPortfolio.portfolio_id, format);
       setExportNotice(`${format === 'pack' ? 'Fact pack' : 'Ledger'} downloaded successfully.`);
       setTimeout(() => setExportNotice(null), 3000);
     } catch (err: any) {

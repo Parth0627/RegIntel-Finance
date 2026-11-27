@@ -144,6 +144,8 @@ def generous_ai_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = get_settings()
     monkeypatch.setattr(settings, "RATE_AI_PER_USER_PER_HOUR", 1_000_000)
     monkeypatch.setattr(settings, "RATE_AI_PER_IP_PER_HOUR", 1_000_000)
+    for name in ("AI_GLOBAL_PER_HOUR", "SUMMARY_PER_USER_PER_HOUR", "CHAT_PER_USER_PER_HOUR", "DEBRIEF_PER_USER_PER_HOUR"):
+        monkeypatch.setattr(settings, name, 1_000_000)
 
 
 @pytest.fixture(autouse=True)
