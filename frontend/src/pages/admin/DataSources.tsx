@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Database, Play, RefreshCw, AlertTriangle } from 'lucide-react';
 import { apiClient, MarketDataStatus, ProviderRunRecord } from '../../api/client';
-import { ADMIN_TOKEN } from '../../api/adminAuth';
 
 /**
  * Admin: market data sources. Shows provider health, recent refresh runs and a
- * "Run refresh now" button (POST /v1/admin/market/refresh, admin token required).
+ * "Run refresh now" button (POST /v1/admin/market/refresh, admin sign-in required).
  */
 
 const STATE_DOT: Record<string, string> = {
@@ -15,7 +14,6 @@ const STATE_DOT: Record<string, string> = {
 };
 
 export const AdminDataSourcesPage: React.FC = () => {
-  const [adminToken, setAdminToken] = useState(ADMIN_TOKEN);
   const [status, setStatus] = useState<MarketDataStatus | null>(null);
   const [runs, setRuns] = useState<ProviderRunRecord[] | null>(null);
   const [running, setRunning] = useState(false);
@@ -33,9 +31,8 @@ export const AdminDataSourcesPage: React.FC = () => {
   }, []);
 
   const loadRuns = useCallback(async () => {
-    if (!adminToken.trim()) return;
     try {
-      const res = await apiClient.getAdminMarketRuns(adminToken.trim());
+      const res = await apiClient.getAdminMarketRuns();
       if (res.data) {
         setStatus(res.data.status);
         setRuns(res.data.runs);
@@ -43,9 +40,9 @@ export const AdminDataSourcesPage: React.FC = () => {
         setError(null);
       }
     } catch (err: any) {
-      setError(err?.message || 'Failed to load provider runs (check the admin token)');
+      setError(err?.message || 'Failed to load provider runs');
     }
-  }, [adminToken]);
+  }, []);
 
   useEffect(() => {
     loadPublicStatus();
@@ -66,13 +63,13 @@ export const AdminDataSourcesPage: React.FC = () => {
       .map((s) => s.trim().toUpperCase())
       .filter(Boolean);
     try {
-      const res = await apiClient.startAdminMarketRefresh(adminToken.trim(), list);
+      const res = await apiClient.startAdminMarketRefresh(list);
       const st = res.data?.status;
       setMessage(st === 'already_running' ? 'A refresh is already running.' : 'Refresh started. Results appear below when it finishes.');
       setRunning(true);
       loadRuns();
     } catch (err: any) {
-      setError(err?.message || 'Failed to start refresh (check the admin token)');
+      setError(err?.message || 'Failed to start refresh');
     }
   };
 
@@ -130,17 +127,6 @@ export const AdminDataSourcesPage: React.FC = () => {
       <div className="rounded border border-border bg-surface p-4 space-y-3 text-xs">
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col space-y-1">
-            <span className="text-text-muted">Admin token</span>
-            <input
-              type="password"
-              autoComplete="off"
-              value={adminToken}
-              onChange={(e) => setAdminToken(e.target.value)}
-              className="px-2 py-1.5 rounded border border-border bg-surface-raised text-text w-64"
-              placeholder="Value of ADMIN_TOKEN"
-            />
-          </label>
-          <label className="flex flex-col space-y-1">
             <span className="text-text-muted">Symbols (optional)</span>
             <input
               value={symbols}
@@ -152,7 +138,7 @@ export const AdminDataSourcesPage: React.FC = () => {
           <button
             type="button"
             onClick={loadRuns}
-            disabled={!adminToken.trim()}
+            
             className="px-3 py-1.5 rounded border border-border text-text hover:bg-surface-raised disabled:opacity-50 flex items-center space-x-1"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -161,7 +147,7 @@ export const AdminDataSourcesPage: React.FC = () => {
           <button
             type="button"
             onClick={runRefresh}
-            disabled={!adminToken.trim() || running}
+            disabled={running}
             className="px-3 py-1.5 rounded bg-primary text-primary-contrast font-semibold hover:bg-primary-hover disabled:opacity-50 flex items-center space-x-1"
           >
             <Play className="w-3.5 h-3.5" />

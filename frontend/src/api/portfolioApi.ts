@@ -1,3 +1,4 @@
+import { authFetch } from './http';
 /**
  * Virtual Portfolio Simulation API Client (Module 4).
  * Connects to M4.1-M4.4b backend endpoints with typed ResponseEnvelope handling.
@@ -391,16 +392,14 @@ export interface PortfolioAttribution {
 
 const BASE_URL = '/v1';
 
-async function request<T>(endpoint: string, options: RequestInit = {}, sessionHeader?: string): Promise<T> {
+async function request<T>(endpoint: string, options: RequestInit = {}, _legacySession?: string): Promise<T> {
   const headers = new Headers(options.headers || {});
   headers.set('Accept', 'application/json');
   if (options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
-  const activeSession = sessionHeader || (typeof window !== 'undefined' ? localStorage.getItem('regintel_portfolio_session_id') : null) || 'user-default-session';
-  headers.set('X-Session-ID', activeSession);
 
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
+  const res = await authFetch(`${BASE_URL}${endpoint}`, {
     ...options,
     headers,
   });
@@ -493,11 +492,11 @@ export const portfolioApi = {
     return request<Portfolio>(`/portfolios/${portfolioId}`, { method: 'GET' });
   },
 
-  async createPortfolio(params: { owner_session_id?: string; starting_cash?: number; base_currency?: string }): Promise<Portfolio> {
+  async createPortfolio(params: { starting_cash?: number; base_currency?: string }): Promise<Portfolio> {
     return request<Portfolio>('/portfolios', {
       method: 'POST',
       body: JSON.stringify(params),
-    }, params.owner_session_id);
+    });
   },
 
   async deletePortfolio(portfolioId: string, sessionId?: string): Promise<{ deleted: boolean; portfolio_id: string }> {
@@ -641,12 +640,9 @@ export const portfolioApi = {
   },
 
   // Export download
-  async downloadExport(portfolioId: string, format: 'pack' | 'ledger', sessionId?: string): Promise<void> {
+  async downloadExport(portfolioId: string, format: 'pack' | 'ledger', _sessionId?: string): Promise<void> {
     const headers = new Headers();
-    if (sessionId) {
-      headers.set('X-Session-ID', sessionId);
-    }
-    const res = await fetch(`${BASE_URL}/portfolios/${portfolioId}/export?format=${format}`, {
+    const res = await authFetch(`${BASE_URL}/portfolios/${portfolioId}/export?format=${format}`, {
       headers,
     });
     if (!res.ok) {
@@ -682,12 +678,9 @@ export const portfolioApi = {
     return request<TeacherExportResponse>(`/portfolios/${portfolioId}/report`, { method: 'GET' }, sessionId);
   },
 
-  async openTeacherReportHtml(portfolioId: string, sessionId?: string): Promise<void> {
+  async openTeacherReportHtml(portfolioId: string, _sessionId?: string): Promise<void> {
     const headers = new Headers();
-    if (sessionId) {
-      headers.set('X-Session-ID', sessionId);
-    }
-    const res = await fetch(`${BASE_URL}/portfolios/${portfolioId}/report?format=html`, {
+    const res = await authFetch(`${BASE_URL}/portfolios/${portfolioId}/report?format=html`, {
       headers,
     });
     if (!res.ok) {

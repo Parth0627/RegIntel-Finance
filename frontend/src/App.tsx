@@ -5,8 +5,12 @@ import { CustomerShell } from './components/layout/CustomerShell';
 import { AdminShell } from './components/layout/AdminShell';
 
 // Pages
-import { CustomerLoginPage } from './pages/auth/CustomerLoginPage';
-import { AdminLoginPage } from './pages/auth/AdminLoginPage';
+import { SignInPage } from './pages/auth/SignInPage';
+import { SignUpPage } from './pages/auth/SignUpPage';
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { AccountPage } from './pages/AccountPage';
+import { safeReturnTo } from './auth/handoff';
 import { AccessDeniedPage } from './pages/AccessDeniedPage';
 import { LandingPage } from './pages/LandingPage';
 import CompanyPage from './pages/Company';
@@ -30,6 +34,16 @@ import { PortfolioPage } from './pages/PortfolioPage';
 import { TermsPage } from './pages/Terms';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
+/** Replaces the current history entry with another path (used for guards and old addresses). */
+const Redirect: React.FC<{ to: string; replace: (path: string) => void }> = ({ to, replace }) => {
+  useEffect(() => {
+    replace(to);
+  }, [to, replace]);
+  return null;
+};
+
+const signInPath = (returnTo: string) => `/signin?returnTo=${encodeURIComponent(returnTo)}`;
+
 const RouterApp: React.FC = () => {
   const { user, role, isLoading } = useAuth();
   const [currentPath, setCurrentPath] = useState<string>(() => {
@@ -48,8 +62,14 @@ const RouterApp: React.FC = () => {
   });
 
   const navigate = useCallback((path: string) => {
-    setCurrentPath(path);
+    setCurrentPath(path.split('?')[0]);
     window.history.pushState({}, '', path);
+    window.scrollTo(0, 0);
+  }, []);
+
+  const replace = useCallback((path: string) => {
+    setCurrentPath(path.split('?')[0]);
+    window.history.replaceState({}, '', path);
   }, []);
 
   useEffect(() => {
@@ -76,42 +96,35 @@ const RouterApp: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-bg flex items-center justify-center">
-        <div className="text-xs text-text-muted animate-pulse font-mono">
-          Initializing RegIntel Finance authentication...
-        </div>
+      <div className="min-h-screen bg-bg flex items-center justify-center" data-testid="auth-loading">
+        <div className="text-sm text-text-muted animate-pulse">Loading RegIntel Finance…</div>
       </div>
     );
   }
 
-  // Standalone Authentication Pages (No Shell)
-  if (currentPath === '/login') {
-    return <CustomerLoginPage onNavigate={navigate} initialMode="signin" />;
-  }
-  if (currentPath === '/register') {
-    return <CustomerLoginPage onNavigate={navigate} initialMode="register" />;
-  }
-  if (currentPath === '/admin/login') {
-    return <AdminLoginPage onNavigate={navigate} />;
-  }
-  if (currentPath === '/access-denied') {
-    return <AccessDeniedPage onNavigate={navigate} />;
-  }
+  const fullPath = currentPath + window.location.search;
 
-  // Admin Routes (/admin/*)
-  if (currentPath.startsWith('/admin')) {
-    // Guard 1: Not signed in -> send to /admin/login with returnTo
-    if (!user) {
-      if (currentPath !== '/admin/login') {
-        window.history.replaceState({}, '', `/admin/login?returnTo=${encodeURIComponent(currentPath)}`);
-      }
-      return <AdminLoginPage onNavigate={navigate} returnTo={currentPath} />;
-    }
+  // Old addresses from the mock sign-in
+  if (currentPath === '/login' || currentPath === '/admin/login') {
+    return <Redirect to={`/signin${window.location.search}`} replace={replace} />;
+  }
+  if (currentPath === '/register') return <Redirect to="/signup" replace={replace} />;
 
-    // Guard 2: Signed in but NOT ADMIN -> Access Denied page
-    if (role !== 'ADMIN') {
-      return <AccessDeniedPage onNavigate={navigate} />;
-    }
+  // Standalone authentication pages (no shell)
+  if (currentPath === '/signin') {
+    if (user) return <Redirect to={safeReturnTo() || (role === 'ADMIN' ? '/admin' : '/')} replace={replace} />;
+    return <SignInPage onNavigate={navigate} />;
+  }
+  if (currentPath === '/signup') return <SignUpPage onNavigate={navigate} />;
+  if (currentPath === '/verify-email') return <VerifyEmailPage onNavigate={navigate} />;
+  if (currentPath === '/forgot-password') return <ResetPasswordPage key="forgot" onNavigate={navigate} startAtEmail />;
+  if (currentPath === '/reset-password') return <ResetPasswordPage key="reset" onNavigate={navigate} />;
+  if (currentPath === '/access-denied') return <AccessDeniedPage onNavigate={navigate} />;
+
+  // Admin routes (/admin/*): signed out -> sign in; signed in without ADMIN -> no access
+  if (currentPath === '/admin' || currentPath.startsWith('/admin/')) {
+    if (!user) return <Redirect to={signInPath(fullPath)} replace={replace} />;
+    if (role !== 'ADMIN') return <AccessDeniedPage onNavigate={navigate} />;
 
     // Admin Shell Wrap
     return (
@@ -132,6 +145,11 @@ const RouterApp: React.FC = () => {
     );
   }
 
+  // Signed-in customer pages
+  if (!user && (currentPath.startsWith('/portfolio') || currentPath === '/account')) {
+    return <Redirect to={signInPath(fullPath)} replace={replace} />;
+  }
+
   // Customer Routes (/intelligence, /design-system, /)
   return (
     <CustomerShell currentPath={currentPath} onNavigate={navigate}>
@@ -144,6 +162,8 @@ const RouterApp: React.FC = () => {
           <StockPage symbol={currentPath.split('/')[2] || 'WAAREEENER'} onNavigate={navigate} />
         ) : currentPath.startsWith('/markets') ? (
           <MarketsPage onNavigate={navigate} />
+        ) : currentPath === '/account' ? (
+          <AccountPage onNavigate={navigate} />
         ) : currentPath.startsWith('/portfolio') ? (
           <PortfolioPage onNavigate={navigate} />
         ) : currentPath.startsWith('/terms') ? (

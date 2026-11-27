@@ -123,14 +123,13 @@ test.describe('Module 3.9: Financial Terms Chat UI & Admin Workflows', () => {
   test('6. Admin unknown-terms queue, feedback queue and telemetry usage views', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // Ensure Admin Login via seeded button
-    await page.goto('/admin/login');
-    await page.waitForLoadState('networkidle');
-    const adminBtn = page.locator('button:has-text("Sign in as Seeded Admin")');
-    if (await adminBtn.isVisible()) {
-      await adminBtn.click();
-      await page.waitForTimeout(500);
-    }
+    // Real admin sign-in: E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD (see e2e/run-auth-e2e.mjs)
+    test.skip(!process.env.E2E_ADMIN_PASSWORD, 'Needs an admin account: set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD');
+    await page.goto('/signin');
+    await page.getByLabel('Email').fill(process.env.E2E_ADMIN_EMAIL || '');
+    await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD || '');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL(/\/admin$/);
 
     // Visit admin unknown terms
     await page.goto('/admin/terms/unknown');

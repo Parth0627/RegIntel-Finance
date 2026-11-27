@@ -1,4 +1,4 @@
-import { adminAuthHeaders } from './adminAuth';
+import { authFetch } from './http';
 /**
  * RegIntel Finance - Module 3 Curated Financial Terms API Client.
  * Connects to M3 glossary and context resolver endpoints.
@@ -299,7 +299,7 @@ class LearningApiClient {
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ResponseEnvelope<T>> {
-    const res = await fetch(`${this.baseUrl}${endpoint}`, {
+    const res = await authFetch(`${this.baseUrl}${endpoint}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
@@ -415,11 +415,11 @@ class LearningApiClient {
   }
 
   async listFeedback(limit: number = 50): Promise<ResponseEnvelope<ChatFeedbackItem[]>> {
-    return this.request<ChatFeedbackItem[]>(`/admin/terms/feedback?limit=${limit}`, { headers: adminAuthHeaders() });
+    return this.request<ChatFeedbackItem[]>(`/admin/terms/feedback?limit=${limit}`);
   }
 
   async getUsage(): Promise<ResponseEnvelope<ChatUsageResponse>> {
-    return this.request<ChatUsageResponse>('/admin/terms/usage', { headers: adminAuthHeaders() });
+    return this.request<ChatUsageResponse>('/admin/terms/usage');
   }
 
   async listApprovedTerms(query?: string, category?: string): Promise<ResponseEnvelope<GlossaryTermDetail[]>> {
@@ -460,7 +460,7 @@ class LearningApiClient {
     const params = new URLSearchParams();
     if (status && status !== 'ALL') params.set('status', status);
     params.set('limit', limit.toString());
-    return this.request<UnknownTermItem[]>(`/admin/glossary/unknown-terms?${params.toString()}`, { headers: adminAuthHeaders() });
+    return this.request<UnknownTermItem[]>(`/admin/glossary/unknown-terms?${params.toString()}`);
   }
 
   async draftUnknownTerm(unknownTermId: string, reviewerId: string = 'admin', note?: string): Promise<ResponseEnvelope<any>> {
@@ -469,7 +469,6 @@ class LearningApiClient {
     if (note) params.set('note', note);
     return this.request<any>(`/admin/glossary/unknown-terms/${encodeURIComponent(unknownTermId)}/draft?${params.toString()}`, {
       method: 'POST',
-      headers: adminAuthHeaders(),
     });
   }
 }

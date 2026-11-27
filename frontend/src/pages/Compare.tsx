@@ -7,6 +7,7 @@ import { CompareSummaryPanel } from '../components/domain/CompareSummaryPanel';
 import { AtAGlanceSection } from '../components/domain/AtAGlanceSection';
 import { EvidenceModal } from '../components/domain/EvidenceModal';
 import { MarketFooter } from '../components/domain/MarketFooter';
+import { useAuth } from '../auth/AuthContext';
 import {
   apiClient,
   InstrumentItem,
@@ -44,6 +45,7 @@ function saveCompare(state: SavedCompare) {
 }
 
 export const ComparePage: React.FC = () => {
+  const { isAuthenticated: isSignedIn } = useAuth();
   // Segmented Tier (persisted per user)
   const [tier, setTier] = useState<'BEGINNER' | 'EXPERT'>(() => {
     const saved = localStorage.getItem('regintel_compare_tier');
@@ -215,6 +217,11 @@ export const ComparePage: React.FC = () => {
   // Fetch AI summary
   const fetchSummary = useCallback(async (forceRefresh: boolean = false) => {
     if (selectedInstruments.length < 2) return;
+    // The AI summary needs an account; signed-out readers see a sign-in prompt instead
+    if (!isSignedIn) {
+      setSummaryData(null);
+      return;
+    }
     setIsSummaryLoading(true);
     setIsLimitReached(false);
 
@@ -235,7 +242,7 @@ export const ComparePage: React.FC = () => {
     } finally {
       setIsSummaryLoading(false);
     }
-  }, [selectedInstruments, tier]);
+  }, [selectedInstruments, tier, isSignedIn]);
 
   useEffect(() => {
     fetchComparisonData();
@@ -415,6 +422,7 @@ export const ComparePage: React.FC = () => {
             tier={tier}
             onTierChange={handleTierChange}
             onRegenerate={() => fetchSummary(true)}
+            signedOut={!isSignedIn}
             onHoverValueId={(vid) => setHighlightedMetricId(vid)}
             onOpenEvidence={(citation) => {
               setActiveCitation(citation);
@@ -511,6 +519,7 @@ export const ComparePage: React.FC = () => {
             tier={tier}
             onTierChange={handleTierChange}
             onRegenerate={() => fetchSummary(true)}
+            signedOut={!isSignedIn}
             onHoverValueId={(vid) => setHighlightedMetricId(vid)}
             onOpenEvidence={(citation) => {
               setActiveCitation(citation);

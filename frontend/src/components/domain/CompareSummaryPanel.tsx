@@ -19,6 +19,7 @@ import {
   SimpleTakeaway,
 } from '../../api/client';
 import { ValueMarker } from './ValueSourcePopover';
+import { SignInPrompt } from '../auth/SignInPrompt';
 
 interface CompareSummaryPanelProps {
   summaryData: SummaryResponseData | null;
@@ -32,6 +33,8 @@ interface CompareSummaryPanelProps {
   instruments?: ComparedInstrumentHeader[];
   metricRows?: ComparisonMetricRow[];
   isLimitReached?: boolean;
+  /** Nobody signed in: show the sign-in prompt instead of a summary (no AI call is made). */
+  signedOut?: boolean;
 }
 
 export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
@@ -46,6 +49,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
   instruments = [],
   metricRows = [],
   isLimitReached = false,
+  signedOut = false,
 }) => {
   // Persist view mode in localStorage per user
   const [viewMode, setViewMode] = useState<'simple' | 'detailed'>(() => {
@@ -183,7 +187,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
           <button
             type="button"
             onClick={onRegenerate}
-            disabled={isLoading || isLimitReached}
+            disabled={isLoading || isLimitReached || signedOut}
             className="px-2.5 py-1 rounded border border-border bg-surface hover:bg-surface-raised text-xs text-text transition-colors flex items-center space-x-1 disabled:opacity-50"
             title="Regenerate comparison summary"
           >
@@ -195,6 +199,8 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
 
       {/* Body Content */}
       <div className="p-5 space-y-4">
+        {signedOut && <SignInPrompt feature="The AI comparison summary" />}
+
         {/* Loading Skeleton */}
         {isLoading && (
           <div className="space-y-3 py-4 animate-pulse">
@@ -422,7 +428,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
         )}
 
         {/* Fallback empty view */}
-        {!isLoading && !summaryData && (
+        {!isLoading && !summaryData && !signedOut && (
           <div className="p-8 text-center text-xs text-text-subtle space-y-2">
             <Database className="w-6 h-6 mx-auto opacity-60" />
             <p>Select at least 2 stocks in the picker above to generate a comparison summary.</p>

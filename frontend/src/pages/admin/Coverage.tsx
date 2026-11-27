@@ -1,15 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import {
   Inbox,
-  Lock,
   RefreshCw,
   AlertTriangle,
 } from 'lucide-react'
 import { apiClient, AdminCompanyCoverageItem, IngestionRequestResponse } from '../../api/client'
-import { ADMIN_TOKEN } from '../../api/adminAuth'
 
 export const AdminCoveragePage: React.FC = () => {
-  const [adminToken, setAdminToken] = useState(ADMIN_TOKEN)
   const [coverageData, setCoverageData] = useState<AdminCompanyCoverageItem[]>([])
   const [ingestionRequests, setIngestionRequests] = useState<IngestionRequestResponse[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -20,8 +17,8 @@ export const AdminCoveragePage: React.FC = () => {
     setErrorMsg(null)
     try {
       const [covRes, reqRes] = await Promise.all([
-        apiClient.getAdminCoverage(adminToken),
-        apiClient.getAdminIngestionRequests(adminToken),
+        apiClient.getAdminCoverage(),
+        apiClient.getAdminIngestionRequests(),
       ])
 
       if (covRes.data) {
@@ -72,17 +69,6 @@ export const AdminCoveragePage: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-2">
-            <Lock className="w-3.5 h-3.5 text-text-muted" />
-            <input
-              type="password"
-              value={adminToken}
-              onChange={(e) => setAdminToken(e.target.value)}
-              placeholder="Admin Token"
-              className="text-xs px-2.5 py-1 rounded border border-border bg-surface-raised text-text font-mono w-44"
-              title="Authorization Token"
-            />
-          </div>
           <button
             onClick={fetchData}
             disabled={isLoading}

@@ -15,7 +15,7 @@ import {
   X,
   Keyboard,
 } from 'lucide-react'
-import { adminAuthHeaders } from '../../api/adminAuth'
+import { authFetch } from '../../api/http';
 
 interface ReviewItemSummary {
   review_id: string
@@ -123,7 +123,7 @@ export const ReviewPage: React.FC = () => {
       let url = '/v1/review/items?limit=100'
       if (statusFilter !== 'ALL') url += `&status=${statusFilter}`
       if (typeFilter !== 'ALL') url += `&type=${typeFilter}`
-      const res = await fetch(url, { headers: adminAuthHeaders() })
+      const res = await authFetch(url, { headers: {} })
       const json: Envelope<ReviewListResponse> = await res.json()
       if (json.data) {
         setItems(json.data.items)
@@ -145,7 +145,7 @@ export const ReviewPage: React.FC = () => {
     setActionSuccess(null)
     setIsEditing(false)
     try {
-      const res = await fetch(`/v1/review/items/${reviewId}`, { headers: adminAuthHeaders() })
+      const res = await authFetch(`/v1/review/items/${reviewId}`, { headers: {} })
       const json: Envelope<ReviewItemDetail> = await res.json()
       if (json.data) {
         setDetail(json.data)
@@ -206,9 +206,9 @@ export const ReviewPage: React.FC = () => {
     }
 
     try {
-      const res = await fetch(`/v1/review/items/${detail.item.review_id}/decision`, {
+      const res = await authFetch(`/v1/review/items/${detail.item.review_id}/decision`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...adminAuthHeaders() },
+        headers: { 'Content-Type': 'application/json', ...{} },
         body: JSON.stringify(payload),
       })
       const data = await res.json()
@@ -270,7 +270,7 @@ export const ReviewPage: React.FC = () => {
 
   const handleSyncQueue = async () => {
     try {
-      await fetch('/v1/review/sync', { method: 'POST', headers: adminAuthHeaders() })
+      await authFetch('/v1/review/sync', { method: 'POST', headers: {} })
       fetchItems()
     } catch (e) {
       console.error(e)

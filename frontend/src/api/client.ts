@@ -1,4 +1,4 @@
-import { ADMIN_TOKEN } from './adminAuth';
+import { authFetch } from './http';
 /**
  * RegIntel Finance - M1 Typed Public API Client
  * Generated from backend OpenAPI schema for M2, M3, and M4 consumption.
@@ -223,7 +223,7 @@ export class RegIntelApiClient {
 
   private async request<T>(endpoint: string, options?: RequestInit): Promise<ResponseEnvelope<T>> {
     const url = `${this.baseUrl}${endpoint}`;
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       ...options,
       headers: {
         Accept: 'application/json',
@@ -271,31 +271,26 @@ export class RegIntelApiClient {
   /**
    * Admin coverage matrix of all registered companies.
    */
-  async getAdminCoverage(adminToken: string = ADMIN_TOKEN): Promise<ResponseEnvelope<AdminCoverageResponse>> {
-    return this.request<AdminCoverageResponse>('/admin/coverage', {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
+  async getAdminCoverage(): Promise<ResponseEnvelope<AdminCoverageResponse>> {
+    return this.request<AdminCoverageResponse>('/admin/coverage', {});
   }
 
   /**
    * Admin list of ingestion requests.
    */
-  async getAdminIngestionRequests(adminToken: string = ADMIN_TOKEN): Promise<ResponseEnvelope<IngestionRequestResponse[]>> {
-    return this.request<IngestionRequestResponse[]>('/admin/ingestion-requests', {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
+  async getAdminIngestionRequests(): Promise<ResponseEnvelope<IngestionRequestResponse[]>> {
+    return this.request<IngestionRequestResponse[]>('/admin/ingestion-requests', {});
   }
 
   /**
    * Admin filing upload & pipeline execution.
    */
-  async submitAdminIngest(formData: FormData, adminToken: string = ADMIN_TOKEN): Promise<ResponseEnvelope<any>> {
+  async submitAdminIngest(formData: FormData): Promise<ResponseEnvelope<any>> {
     const url = `${this.baseUrl}/admin/ingest`;
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${adminToken}`,
       },
       body: formData,
     });
@@ -410,7 +405,7 @@ export class RegIntelApiClient {
     metric_ids?: string[] | null;
     as_of?: string | null;
   }): Promise<ResponseEnvelope<CompareResponseData>> {
-    const res = await fetch(`${this.baseUrl}/compare`, {
+    const res = await authFetch(`${this.baseUrl}/compare`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req),
@@ -430,7 +425,7 @@ export class RegIntelApiClient {
     tier?: 'BEGINNER' | 'EXPERT';
     force_refresh?: boolean;
   }): Promise<ResponseEnvelope<SummaryResponseData>> {
-    const res = await fetch(`${this.baseUrl}/compare/summary`, {
+    const res = await authFetch(`${this.baseUrl}/compare/summary`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req),
@@ -470,7 +465,7 @@ export class RegIntelApiClient {
     filters?: { period?: string; basis?: string; doc_type?: string };
     ablation_mode?: string;
   }): Promise<ResponseEnvelope<ChatQueryResponseData>> {
-    const res = await fetch(`${this.baseUrl}/chat/query`, {
+    const res = await authFetch(`${this.baseUrl}/chat/query`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req),
@@ -501,22 +496,19 @@ export class RegIntelApiClient {
   /**
    * Admin: recent price-provider runs plus current status.
    */
-  async getAdminMarketRuns(adminToken: string, limit = 20): Promise<ResponseEnvelope<AdminMarketRunsResponse>> {
-    return this.request<AdminMarketRunsResponse>(`/admin/market/runs?limit=${limit}`, {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
+  async getAdminMarketRuns(limit = 20): Promise<ResponseEnvelope<AdminMarketRunsResponse>> {
+    return this.request<AdminMarketRunsResponse>(`/admin/market/runs?limit=${limit}`, {});
   }
 
   /**
    * Admin: start an idempotent price refresh (optionally for specific symbols).
    */
   async startAdminMarketRefresh(
-    adminToken: string,
     symbols?: string[]
   ): Promise<ResponseEnvelope<{ status: string; symbols?: string[] | null }>> {
     return this.request<{ status: string; symbols?: string[] | null }>('/admin/market/refresh', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(symbols && symbols.length ? { symbols } : {}),
     });
   }

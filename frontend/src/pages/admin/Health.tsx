@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Database, Share2, LineChart, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
 import { ResponseEnvelope } from '../../api/client';
+import { authFetch } from '../../api/http';
 
 interface HealthData {
   status: string;
@@ -32,7 +33,7 @@ export const AdminHealthPage: React.FC = () => {
     setLoading(true);
     setFetchError(null);
     try {
-      const res = await fetch('/v1/health');
+      const res = await authFetch('/v1/health');
       const json: ResponseEnvelope<HealthData> = await res.json();
       setHealthEnvelope(json);
     } catch (err) {

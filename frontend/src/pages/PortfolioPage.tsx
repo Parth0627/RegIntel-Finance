@@ -30,7 +30,8 @@ interface PortfolioPageProps {
 
 export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
   const { user } = useAuth();
-  const sessionId = user?.id || user?.email || 'user-default-session';
+  // Ownership comes from the access token; this key only re-runs loads when the account changes
+  const sessionId = user?.id || '';
 
   // Portfolios state
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);

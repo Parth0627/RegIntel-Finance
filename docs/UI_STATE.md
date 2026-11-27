@@ -47,8 +47,9 @@
 - Logo pill with our own `LogoMark` (`frontend/src/components/ui/LogoMark.tsx`).
 - One navigation capsule: 56 px, 6 px padding, `--surface-raised` fill to match the
   sampled reference, `--border`. Items 44 px with 4 px gaps; the active item has the lime fill.
-- Right cluster: the quiet demo chip, 44 px circular search and theme buttons, and the
-  Sign in pill or the initials avatar menu.
+- Right cluster: 44 px circular search and theme buttons, and the Sign in pill or the
+  initials avatar menu (Account, Sign out, and Admin console for admins). The demo chip
+  was removed in AUTH-4.
 
 **Responsive labels:**
 - Full labels from 1600 px (changed to 1360 px in UI-2c).
@@ -77,7 +78,7 @@ padding, 16 px rhythm) and Stage UI-2b.
 - One container for the top bar and all pages: max 1440 px, side padding 24 px (16 px at 1024 px
   and below). Admin, auth and the design-system page use it too.
 - Top bar 72 px: logo pill 48, capsule 48 with 40 px items at 14 px, icon buttons 40.
-- Demo notice: text from 1500 px, otherwise an icon with "Demo authentication, not secure".
+- Demo notice: removed in AUTH-4 (real sign-in).
 - Renamed in visible text and docs: "Practice Portfolio" to "Virtual Portfolio", "Markets
   Overview" to "Market Overview". Routes unchanged.
 - Global search (`frontend/src/components/layout/GlobalSearch.tsx`): companies go to
@@ -148,9 +149,8 @@ viewport. Financial Terms sits in a bordered card.
 
 All 12 admin pages load with no failed API calls. What was fixed:
 
-- **Admin token.** Superseded by AUTH-2: the backend no longer accepts a shared admin token, and
-  `frontend/src/api/adminAuth.ts` holds no token. Admin pages answer 401 until the frontend
-  auth stage sends the signed-in admin's access token.
+- **Admin token.** Removed: since AUTH-4 admin pages send the signed-in admin's access token
+  (`authFetch`). The token inputs on Coverage, Ingest and Data sources are gone.
 - **Review queue.** `/v1/review/*` now requires the admin token; it had no check. Rows show the
   fact in words ("Swiggy Limited — subsidiary of — …") and the company, not a raw ID.
 - **System health.** `/v1/health` reports the real stack: SQLite, the in-memory company graph,
@@ -163,4 +163,15 @@ All 12 admin pages load with no failed API calls. What was fixed:
   any document title.
 
 **Not done yet:** Users is still a placeholder until the user database and JWT sign-in.
-Admin sign-in is demo-only, handled in the browser.
+Admin sign-in is real since AUTH-4 (same `/signin` page; admins land on `/admin`).
+
+## AUTH-4 notes (frontend authentication, 2026-11-27)
+
+- Screens: sign in, sign up (policy checklist and strength hint), confirm email, forgot and
+  reset password (six-box code input with paste, auto-advance, backspace, arrow keys,
+  `one-time-code` autofill, auto-submit, masked email, 60-second resend countdown, "Use a
+  different email", spam tip, wrong / expired / too-many-attempts states), account page
+  (display name, change password, delete account) and a no-access page.
+- Signed-out readers see "Sign in to use this" on the Compare AI summary, the stock filing
+  Q&A and the Terms chat; Portfolio and Account redirect to `/signin?returnTo=`.
+- **Screenshots:** `docs/screenshots/auth-4/` (16 screens, light and dark, 1440 x 900, scale 1).

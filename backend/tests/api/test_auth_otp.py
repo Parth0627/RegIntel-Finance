@@ -453,3 +453,22 @@ async def test_no_code_or_token_in_logs(client: AsyncClient, mailbox, caplog, no
             assert found not in caplog.text
     for secret in (token, PASSWORD, NEW_PASSWORD):
         assert secret not in caplog.text
+
+
+def test_file_backend_writes_json_and_refuses_production(monkeypatch, tmp_path) -> None:
+    import json
+
+    from app.services.email.service import FileBackend
+    from app.services.email.templates import render
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "EMAIL_FILE_DIR", str(tmp_path))
+    FileBackend().send(render("verify_email", "a@example.com", name="A", code="123456", minutes="10"))
+    [written] = list(tmp_path.glob("*.json"))
+    data = json.loads(written.read_text(encoding="utf-8"))
+    assert data["to"] == "a@example.com" and data["template"] == "verify_email"
+    assert "123456" in data["text"]
+
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    with pytest.raises(EmailConfigError):
+        FileBackend()

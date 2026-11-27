@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   RefreshCw,
 } from 'lucide-react';
-import { adminAuthHeaders } from '../../api/adminAuth'
+import { authFetch } from '../../api/http';
 
 interface SourceRef {
   source_type: string;
@@ -71,7 +71,7 @@ export const GlossaryAdminPage: React.FC = () => {
         url += `?${params.toString()}`;
       }
 
-      const res = await fetch(url, { headers: adminAuthHeaders() });
+      const res = await authFetch(url, { headers: {} });
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
       const json = await res.json();
       if (json.data) {
@@ -99,9 +99,9 @@ export const GlossaryAdminPage: React.FC = () => {
     setActionLoading(true);
     setStatusMessage(null);
     try {
-      const res = await fetch(`/v1/admin/glossary/terms/${termId}/approve?reviewer_id=admin_curator`, {
+      const res = await authFetch(`/v1/admin/glossary/terms/${termId}/approve?reviewer_id=admin_curator`, {
         method: 'POST',
-        headers: adminAuthHeaders(),
+        headers: {},
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
@@ -120,9 +120,9 @@ export const GlossaryAdminPage: React.FC = () => {
     setActionLoading(true);
     setStatusMessage(null);
     try {
-      const res = await fetch(`/v1/admin/glossary/terms/${termId}/reject?reviewer_id=admin_curator`, {
+      const res = await authFetch(`/v1/admin/glossary/terms/${termId}/reject?reviewer_id=admin_curator`, {
         method: 'POST',
-        headers: adminAuthHeaders(),
+        headers: {},
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();

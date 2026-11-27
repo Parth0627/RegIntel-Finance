@@ -12,12 +12,16 @@ does not wait for the mail server.
 
 from __future__ import annotations
 
+import json
 import logging
 import smtplib
 import ssl
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from email.message import EmailMessage as MimeMessage
+from pathlib import Path
 from typing import Protocol
+from uuid import uuid4
 
 from app.core.config import get_settings
 
@@ -59,6 +63,38 @@ class ConsoleBackend:
             + "="
             * 72,
             flush=True,
+        )
+
+
+class FileBackend:
+    """Development and test only: writes each message as a JSON file into EMAIL_FILE_DIR.
+
+    Browser tests read verification codes from there instead of using fixed codes.
+    Refuses to run when ENVIRONMENT is production.
+    """
+
+    def __init__(self) -> None:
+        settings = get_settings()
+        if settings.ENVIRONMENT == "production":
+            raise EmailConfigError("The file email backend cannot run in production.")
+        if not settings.EMAIL_FILE_DIR:
+            raise EmailConfigError("EMAIL_BACKEND=file needs EMAIL_FILE_DIR.")
+        self.folder = Path(settings.EMAIL_FILE_DIR)
+        self.folder.mkdir(parents=True, exist_ok=True)
+
+    def send(self, message: OutgoingEmail) -> None:
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
+        path = self.folder / f"{stamp}-{uuid4().hex[:8]}.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "to": message.to,
+                    "subject": message.subject,
+                    "template": message.template,
+                    "text": message.text,
+                }
+            ),
+            encoding="utf-8",
         )
 
 
@@ -116,6 +152,8 @@ def get_email_backend() -> EmailBackend:
             _backend = SmtpBackend()
         elif name == "memory":
             _backend = InMemoryBackend()
+        elif name == "file":
+            _backend = FileBackend()
         else:
             raise EmailConfigError(f"Unknown EMAIL_BACKEND '{name}'")
     return _backend
@@ -129,8 +167,8 @@ def set_email_backend(backend: EmailBackend | None) -> None:
 
 def ensure_email_config() -> None:
     """Startup check: the console backend never runs in production."""
-    if get_settings().ENVIRONMENT == "production" and _configured_name() == "console":
-        raise EmailConfigError("EMAIL_BACKEND=console is not allowed in production.")
+    if get_settings().ENVIRONMENT == "production" and _configured_name() in ("console", "file"):
+        raise EmailConfigError("EMAIL_BACKEND=console or file is not allowed in production.")
 
 
 def send_email(message: OutgoingEmail) -> None:

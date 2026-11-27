@@ -10,14 +10,13 @@ import {
   Users as UsersIcon,
 } from 'lucide-react';
 import { apiClient, AdminCompanyCoverageItem, IngestionRequestResponse } from '../../api/client';
-import { ADMIN_TOKEN, adminAuthHeaders } from '../../api/adminAuth'
+import { authFetch } from '../../api/http';
 
 interface AdminOverviewProps {
   onNavigate: (path: string) => void;
 }
 
 export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) => {
-  const [adminToken] = useState(ADMIN_TOKEN);
   const [reviewCount, setReviewCount] = useState<number>(0);
   const [companies, setCompanies] = useState<AdminCompanyCoverageItem[]>([]);
   const [requests, setRequests] = useState<IngestionRequestResponse[]>([]);
@@ -29,9 +28,9 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
       setIsLoading(true);
       try {
         const [covRes, reqRes, reviewRes, healthRes] = await Promise.allSettled([
-          apiClient.getAdminCoverage(adminToken),
-          apiClient.getAdminIngestionRequests(adminToken),
-          fetch('/v1/review/items?limit=1', { headers: adminAuthHeaders() }).then((r) => r.json()),
+          apiClient.getAdminCoverage(),
+          apiClient.getAdminIngestionRequests(),
+          authFetch('/v1/review/items?limit=1', { headers: {} }).then((r) => r.json()),
           fetch('/v1/health').then((r) => r.json()),
         ]);
 
@@ -56,7 +55,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
     };
 
     loadOverviewData();
-  }, [adminToken]);
+  }, []);
 
   // Derived metrics
   const verifiedCount = companies.filter((c) => c.coverage_state === 'VERIFIED').length;

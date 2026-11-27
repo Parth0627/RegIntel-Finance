@@ -12,7 +12,6 @@ import {
   ChevronDown,
   LogOut,
   ExternalLink,
-  ShieldAlert,
   Shield,
   Palette,
   BookOpen,
@@ -33,7 +32,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
   onNavigate,
   children,
 }) => {
-  const { user, logout, isMockMode } = useAuth();
+  const { user, logout } = useAuth();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -88,13 +87,6 @@ export const AdminShell: React.FC<AdminShellProps> = ({
 
         {/* Right Controls */}
         <div className="flex items-center space-x-4">
-          {isMockMode && (
-            <div className="hidden md:flex items-center space-x-1 px-2 py-0.5 rounded border border-warning/30 bg-warning-soft text-warning text-[13px] font-mono">
-              <ShieldAlert className="w-3 h-3" />
-              <span>Demo auth, not secure</span>
-            </div>
-          )}
-
           <ThemeToggle />
 
           {/* User Menu with "Customer view" */}
@@ -107,10 +99,10 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 aria-label="Admin account menu"
               >
                 <div className="w-7 h-7 rounded-full bg-primary-soft text-primary font-bold text-xs flex items-center justify-center">
-                  {user.name.charAt(0).toUpperCase()}
+                  {(user.displayName || user.email).charAt(0).toUpperCase()}
                 </div>
                 <div className="hidden sm:block text-left">
-                  <div className="text-xs font-medium leading-none text-text">{user.name}</div>
+                  <div className="text-xs font-medium leading-none text-text">{user.displayName || user.email.split('@')[0]}</div>
                   <div className="text-[13px] text-primary font-mono mt-0.5">Admin Operator</div>
                 </div>
                 <ChevronDown className="w-3.5 h-3.5 text-text-muted" />
@@ -119,7 +111,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
               {isUserMenuOpen && (
                 <div className="absolute right-0 mt-2 w-56 rounded border border-border bg-surface-raised shadow-lg py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
                   <div className="px-3.5 py-2.5 border-b border-border">
-                    <div className="font-semibold text-text">{user.name}</div>
+                    <div className="font-semibold text-text">{user.displayName || user.email.split('@')[0]}</div>
                     <div className="text-[13px] text-text-muted truncate">{user.email}</div>
                     <span className="inline-block mt-1 px-1.5 py-0.5 rounded text-[13px] font-mono bg-primary-soft text-primary font-semibold">
                       Role: ADMIN
@@ -157,7 +149,7 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                       onClick={async () => {
                         setIsUserMenuOpen(false);
                         await logout();
-                        onNavigate('/admin/login');
+                        onNavigate('/');
                       }}
                       className="w-full px-3.5 py-2 text-left hover:bg-surface text-danger flex items-center space-x-2 transition-colors"
                     >

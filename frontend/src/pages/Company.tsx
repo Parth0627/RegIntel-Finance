@@ -38,6 +38,8 @@ import { useTheme } from '../design/theme'
 import { MOCK_FIXTURES } from './fixtures'
 import { OTHER_SECTOR_GROUP, presentSectorGroups } from '../config/sectorGroups'
 import { WrappingCapsules } from '../components/ui/WrappingCapsules'
+import { useAuth } from '../auth/AuthContext'
+import { goTo, signInHere } from '../components/auth/SignInPrompt'
 
 
 const LAST_COMPANY_KEY = 'regintel_last_company'
@@ -54,6 +56,7 @@ function findCompany(list: CompanySearchItem[], key: string | null): CompanySear
 }
 
 export const CompanyPage: React.FC<{ routeKey?: string }> = ({ routeKey }) => {
+  const { isAuthenticated } = useAuth()
   const { resolvedTheme } = useTheme()
 
   // Search & Company State
@@ -293,6 +296,10 @@ export const CompanyPage: React.FC<{ routeKey?: string }> = ({ routeKey }) => {
 
   // Request Ingestion handler
   const handleRequestIngestion = async (companyId: string) => {
+    if (!isAuthenticated) {
+      goTo(signInHere())
+      return
+    }
     setRequestStatus((prev) => ({ ...prev, [companyId]: 'loading' }))
     try {
       await apiClient.requestIngestion(companyId, 'End-user requested ingestion from search result')

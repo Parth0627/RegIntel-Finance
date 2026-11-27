@@ -13,7 +13,7 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
   isOpen,
   onClose,
   onCreated,
-  sessionId,
+  sessionId: _sessionId,
 }) => {
   const [name, setName] = useState('Virtual Trading Portfolio');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,7 +47,6 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
     setError(null);
     try {
       const created = await portfolioApi.createPortfolio({
-        owner_session_id: sessionId,
         starting_cash: 1000000.0,
         base_currency: 'INR',
       });

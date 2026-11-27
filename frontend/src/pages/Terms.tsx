@@ -31,6 +31,7 @@ import {
 } from '../api/learningApi';
 import { ExampleCardView } from '../components/terms/ExampleCardView';
 import { useAuth } from '../auth/AuthContext';
+import { SignInPrompt } from '../components/auth/SignInPrompt';
 
 interface Message {
   id: string;
@@ -64,7 +65,7 @@ interface TermsPageProps {
 
 export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate }) => {
   const { user } = useAuth();
-  const userId = user?.name || user?.email || 'anonymous_learner';
+  const userId = user?.email || 'anonymous_learner';
 
   // Navigation tab state: 'chat' vs 'browse'
   const [activeTab, setActiveTab] = useState<'chat' | 'browse'>('chat');
@@ -113,6 +114,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
   // Load past sessions
   const fetchPastSessions = async () => {
+    if (!user) return;
     try {
       const res = await learningApi.listSessions(userId);
       if (res.data) {
@@ -136,6 +138,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
     if (term) {
       setActiveTab('chat');
+      if (!user) return; // the chat tab shows the sign-in prompt instead
       const initialQuery = companyId
         ? `Explain ${term.replace(/-/g, ' ')} for ${companyId}`
         : `What is ${term.replace(/-/g, ' ')}?`;
@@ -540,7 +543,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
             </div>
           </div>
 
-          {activeTab === 'chat' && (
+          {activeTab === 'chat' && user && (
             <div className="flex items-center space-x-3">
               {/* Simple / Detailed Level Toggle */}
               <div className="flex items-center space-x-1 bg-surface-raised p-0.5 rounded border border-border">
@@ -583,8 +586,15 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
           )}
         </header>
 
-        {/* VIEW 1: Chat Assistant Layout */}
-        {activeTab === 'chat' && (
+        {/* VIEW 1: Chat Assistant Layout (needs an account; signed-out readers see a prompt) */}
+        {activeTab === 'chat' && !user && (
+          <div className="flex-1 flex items-center justify-center p-6">
+            <div className="w-full max-w-lg">
+              <SignInPrompt feature="The Financial Terms chat" />
+            </div>
+          </div>
+        )}
+        {activeTab === 'chat' && user && (
           <div className="flex-1 flex flex-col h-full overflow-hidden">
             {/* Message Thread Scroll Area */}
             <div

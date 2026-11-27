@@ -3,25 +3,16 @@ export type UserRole = 'USER' | 'ADMIN';
 export interface User {
   id: string;
   email: string;
-  name: string;
+  displayName: string | null;
   role: UserRole;
-  createdAt: string;
+  emailVerified: boolean;
+  createdAt: string | null;
 }
 
 export interface AuthSession {
   user: User;
-  token: string;
+  accessToken: string;
   expiresAt: string;
 }
 
-export interface LoginCredentials {
-  email: string;
-  password: string;
-}
-
-export interface RegisterData {
-  name: string;
-  email: string;
-  password: string;
-}
-
+export type CodePurpose = 'SIGNUP_VERIFY' | 'PASSWORD_RESET';

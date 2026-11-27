@@ -6,10 +6,8 @@ import {
   ArrowRight,
   ShieldAlert,
   FileText,
-  Lock,
 } from 'lucide-react'
 import { apiClient, CompanySearchItem } from '../../api/client'
-import { ADMIN_TOKEN } from '../../api/adminAuth'
 
 const STAGES = [
   { key: 'register', label: '1. Register Document', desc: 'SHA-256 hash & metadata' },
@@ -21,7 +19,6 @@ const STAGES = [
 ]
 
 export const AdminIngestPage: React.FC = () => {
-  const [adminToken, setAdminToken] = useState(ADMIN_TOKEN)
   const [companies, setCompanies] = useState<CompanySearchItem[]>([])
   const [selectedCompanyId, setSelectedCompanyId] = useState('')
   const [filingType, setFilingType] = useState('DRHP')
@@ -76,7 +73,7 @@ export const AdminIngestPage: React.FC = () => {
     }, 1200)
 
     try {
-      const res = await apiClient.submitAdminIngest(formData, adminToken)
+      const res = await apiClient.submitAdminIngest(formData)
       clearInterval(interval)
       setCurrentStageIndex(6) // all complete
       setIngestResult(res.data)
@@ -103,17 +100,6 @@ export const AdminIngestPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
-          <Lock className="w-3.5 h-3.5 text-text-muted" />
-          <input
-            type="password"
-            value={adminToken}
-            onChange={(e) => setAdminToken(e.target.value)}
-            placeholder="Admin Token"
-            className="text-xs px-2.5 py-1 rounded border border-border bg-surface-raised text-text font-mono w-48"
-            title="Authorization Token"
-          />
-        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">

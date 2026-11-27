@@ -94,6 +94,8 @@ class Settings(BaseSettings):
     # Outgoing email: "console" (development only), "smtp", or "memory" (tests).
     # Empty means console in development and smtp everywhere else.
     EMAIL_BACKEND: str = ""
+    # Folder for EMAIL_BACKEND=file (development and test only; used by browser tests)
+    EMAIL_FILE_DIR: str = ""
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
     SMTP_USER: str = ""

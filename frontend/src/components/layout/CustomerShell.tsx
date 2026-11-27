@@ -10,7 +10,8 @@ import {
   ChevronRight,
   LogOut,
   Menu,
-  ShieldAlert,
+  ShieldCheck,
+  User as UserIcon,
   ArrowLeft,
   X,
 } from 'lucide-react';
@@ -61,8 +62,11 @@ function isActiveItem(item: NavItem, currentPath: string): boolean {
   return [item.path, ...(item.also ?? [])].some((p) => currentPath.startsWith(p));
 }
 
+const initialOf = (user: { displayName: string | null; email: string }) =>
+  (user.displayName || user.email).trim().charAt(0).toUpperCase();
+
 export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNavigate, children }) => {
-  const { user, role, logout, isMockMode, switchUser } = useAuth();
+  const { user, role, logout } = useAuth();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -215,19 +219,6 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
 
         {/* Right cluster */}
         <div className="flex items-center gap-2 justify-end">
-          {isMockMode && (
-            <span
-              data-testid="demo-auth-chip"
-              className="inline-flex items-center gap-1 h-8 px-2 min-[1500px]:px-2.5 rounded-full bg-surface text-warning text-[12px] whitespace-nowrap"
-              title="Demo authentication, not secure"
-              aria-label="Demo authentication, not secure"
-              role="note"
-            >
-              <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-              <span className="hidden min-[1500px]:inline">Demo auth, not secure</span>
-            </span>
-          )}
-
           <GlobalSearch onNavigate={onNavigate} buttonClassName={circleBtn} />
 
           <ThemeToggle />
@@ -271,7 +262,6 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
                     );
                   })}
                 </ul>
-                {isMockMode && <p className="mt-2 px-4 text-xs text-warning">Demo auth, not secure</p>}
               </nav>
             )}
           </div>
@@ -284,58 +274,61 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                 className="h-10 pl-1 pr-2 rounded-full border border-border bg-surface-raised hover:bg-surface flex items-center gap-1.5 text-text transition-colors"
                 aria-expanded={isUserMenuOpen}
-                aria-label="User account menu"
+                aria-haspopup="menu"
+                aria-label="Account menu"
+                data-testid="avatar-menu-button"
               >
                 <span className="w-8 h-8 rounded-full bg-primary-soft text-primary font-semibold text-sm flex items-center justify-center">
-                  {user.name.charAt(0).toUpperCase()}
+                  {initialOf(user)}
                 </span>
                 <ChevronDown className="w-4 h-4 text-text-muted" />
               </button>
 
               {isUserMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-md border border-border bg-surface-raised shadow-lg py-1 z-50 text-sm">
+                <div
+                  role="menu"
+                  data-testid="avatar-menu"
+                  className="absolute right-0 mt-2 w-64 rounded-md border border-border bg-surface-raised shadow-lg py-1 z-50 text-sm"
+                >
                   <div className="px-4 py-3 border-b border-border">
-                    <div className="font-medium text-text">{user.name}</div>
+                    {user.displayName && <div className="font-medium text-text truncate">{user.displayName}</div>}
                     <div className="text-xs text-text-muted truncate">{user.email}</div>
-                    <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full text-xs bg-surface border border-border text-text-muted">
-                      {user.role === 'ADMIN' ? 'Administrator' : 'Customer'}
-                    </span>
-                    {isMockMode && <div className="mt-1.5 text-xs text-warning">Demo auth, not secure</div>}
                   </div>
-
                   <div className="py-1">
-                    {user.role === 'ADMIN' ? (
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        onNavigate('/account');
+                      }}
+                      className="w-full px-4 py-2 text-left hover:bg-surface text-text flex items-center gap-2 transition-colors"
+                    >
+                      <UserIcon className="w-4 h-4" />
+                      <span>Account</span>
+                    </button>
+                    {role === 'ADMIN' && (
                       <button
+                        role="menuitem"
+                        data-testid="admin-console-link"
                         onClick={() => {
                           setIsUserMenuOpen(false);
                           onNavigate('/admin');
                         }}
-                        className="w-full px-4 py-2 text-left hover:bg-surface text-primary font-medium flex items-center space-x-2 transition-colors"
+                        className="w-full px-4 py-2 text-left hover:bg-surface text-primary font-medium flex items-center gap-2 transition-colors"
                       >
-                        <ShieldAlert className="w-4 h-4" />
-                        <span>Open Admin Console</span>
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>Admin console</span>
                       </button>
-                    ) : isMockMode ? (
-                      <button
-                        onClick={async () => {
-                          setIsUserMenuOpen(false);
-                          await switchUser('ADMIN');
-                          onNavigate('/admin');
-                        }}
-                        className="w-full px-4 py-2 text-left hover:bg-surface text-primary font-medium flex items-center space-x-2 transition-colors"
-                      >
-                        <ShieldAlert className="w-4 h-4" />
-                        <span>Switch to Admin (Demo)</span>
-                      </button>
-                    ) : null}
-
+                    )}
                     <button
+                      role="menuitem"
+                      data-testid="sign-out"
                       onClick={async () => {
                         setIsUserMenuOpen(false);
                         await logout();
-                        onNavigate('/login');
+                        onNavigate('/');
                       }}
-                      className="w-full px-4 py-2 text-left hover:bg-surface text-danger flex items-center space-x-2 transition-colors"
+                      className="w-full px-4 py-2 text-left hover:bg-surface text-danger flex items-center gap-2 transition-colors"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>Sign out</span>
@@ -347,7 +340,11 @@ export const CustomerShell: React.FC<CustomerShellProps> = ({ currentPath, onNav
           ) : (
             <button
               type="button"
-              onClick={() => onNavigate('/login')}
+              data-testid="header-sign-in"
+              onClick={() => {
+                const here = window.location.pathname + window.location.search;
+                onNavigate(here === '/' ? '/signin' : `/signin?returnTo=${encodeURIComponent(here)}`);
+              }}
               className="h-10 px-5 rounded-full bg-primary text-primary-contrast text-[14px] font-medium hover:bg-primary-hover transition-colors whitespace-nowrap"
             >
               Sign in

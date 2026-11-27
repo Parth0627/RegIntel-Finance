@@ -26,6 +26,7 @@ test.describe('Customer navigation capsule', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/markets');
     const items = page.getByTestId('nav-capsule').locator('li button');
+    await expect(items).toHaveCount(FULL.length); // wait for the session check to finish
     expect((await items.allInnerTexts()).map((t) => t.trim())).toEqual(FULL);
     for (const b of await items.all()) {
       expect(Math.round((await b.boundingBox())!.height)).toBe(40);
@@ -69,10 +70,11 @@ test.describe('Customer navigation capsule', () => {
     await expect(menu.getByRole('button', { name: 'Market Overview' })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('demo auth chip is visible and no admin links are in the customer DOM', async ({ page }) => {
+  test('no demo auth chip and no admin links in the customer DOM', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/markets');
-    await expect(page.getByTestId('demo-auth-chip')).toBeVisible();
+    await expect(page.getByTestId('header-sign-in').or(page.getByTestId('avatar-menu-button'))).toBeVisible();
+    await expect(page.getByTestId('demo-auth-chip')).toHaveCount(0);
     expect(await page.locator('a[href*="/admin"]').count()).toBe(0);
     const body = await page.locator('body').innerText();
     for (const t of ['Review Queue', 'Coverage Matrix', 'System Health']) expect(body).not.toContain(t);

@@ -31,7 +31,7 @@ RegIntel Finance is a FastAPI and React app for Indian IPO and filing documents.
 - **M2** provides market and compare views, LLM summaries (Groq, then Gemini, then a template) gated by a validator, and filing Q&A using retrieval.
 - **M3** is a curated glossary plus a terms chatbot.
 - **M4** is a virtual-portfolio ledger and order engine with analytics, behaviour, attribution, goals, stress tests, replay scenarios and an LLM debrief.
-- **Auth:** real accounts with JWT access tokens and rotating refresh cookies (see Auth and guards). The UI still uses its browser-side mock until the frontend auth stage.
+- **Auth:** real accounts with JWT access tokens and rotating refresh cookies, used by the backend and the frontend (see Auth and guards).
 
 ## Module map
 
@@ -115,11 +115,17 @@ Updated for the auth branch (AUTH-2, 2026-11-27).
   - **Sign-up:** registration always creates an unverified account (or, for a verified address, sends an "account exists" email) with the same response, and unverified users get `EMAIL_NOT_VERIFIED` at login.
   - **Endpoints:** `verify-email`, `resend-code`, `forgot-password`, `reset-password/verify` (returns a one-time 10-minute reset token) and `reset-password`, which revokes every refresh token, clears the lockout and sends a notice. No code at ordinary sign-in.
 - **Email** (`services/email/`, templates in `app/emails/`):
-  - **Backends:** `smtp`, `console` (development only, refused in production) and `memory` (tests).
+  - **Backends:** `smtp`, `console` (development only, refused in production), `memory` (unit tests) and `file` (development and test only; writes JSON to `EMAIL_FILE_DIR` for browser tests).
   - **Sending:** after the response, as a background task. Failures are logged with a masked address and never the code.
   - **Setup:** see `docs/EMAIL_SETUP.md`.
 - **Seeding:** `PYTHONPATH=. python -m app.scripts.seed_users` (run from `backend/`) creates the admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, plus demo customers whose passwords are printed once. Running it again changes nothing.
-- **Frontend:** still the browser mock until the frontend auth stage. Admin, portfolio, chat and AI-summary calls get 401 until then.
+- **Frontend** (AUTH-4):
+  - `api/http.ts`: `authFetch` keeps the access token in memory only (never in storage), adds `Authorization` and `X-Requested-With`, and after a 401 refreshes once (shared between calls) and retries once; if that fails the session is cleared. Every API client and admin page uses it.
+  - `auth/AuthContext.tsx`: restores the session from the refresh cookie on load, refreshes 60 seconds before expiry, and takes the role from `/me` and the login answer. `auth/authClient.ts` covers every `/v1/auth` endpoint.
+  - Screens (`pages/auth/`): `/signin`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password`; `pages/AccountPage.tsx` at `/account`. Shared parts in `components/auth/` (six-box `CodeInput`, `CodeStep`, `PasswordPolicy`, `AuthLayout`, `SignInPrompt`). Old `/login`, `/register` and `/admin/login` redirect.
+  - Guards (`App.tsx`): `/portfolio` and `/account` need sign-in; `/admin/*` needs sign-in and ADMIN, and a customer gets the no-access page. Admin links appear only for admins.
+  - AI features (Compare summary, stock filing Q&A, Terms chat, ingestion requests) show "Sign in to use this" when signed out and make no API call.
+- **Browser tests:** `npm run test:auth-e2e` (`frontend/e2e/run-auth-e2e.mjs`) copies the database into a temporary folder, migrates it, seeds an admin with a random in-memory password, runs the API on 8001 with the file email backend and LLM keys blank, and runs `e2e/auth-roles.spec.ts` against Vite on 5174. Everything is deleted afterwards.
 
 ## Replay (as-of date) correctness
 
@@ -153,7 +159,8 @@ Updated for the auth branch (AUTH-2, 2026-11-27).
   - `tests/api` has 104 (25 for M2, about 79 for the M1 pipeline, review, graph and coverage).
   - Unit tests: 82 for M4, 77 for M3, 20 for M2, about 25 for core, config, seed, eval and lint.
 - **E2E, about 43:** auth roles 9, graph 9, compare 5, M3 terms and chat 9, portfolio 5, screenshots 2, theme 2, verification 2.
-- **Gaps:** no frontend unit tests, no replay look-ahead tests, no auth tests for non-admin write routes, and no E2E tests for most admin pages.
+- **Frontend unit tests:** `npm test` (Vitest, jsdom): code input, password policy, returnTo, route guards and header menus (20).
+- **Gaps:** no replay look-ahead tests, no auth tests for non-admin write routes, and no E2E tests for most admin pages.
 
 ## Seed and demo data
 
@@ -170,9 +177,7 @@ Updated for the auth branch (AUTH-2, 2026-11-27).
 ## Secret-like strings (paths only)
 
 - `backend/app/core/config.py` (ADMIN_TOKEN default)
-- `frontend/src/api/client.ts` and `frontend/src/pages/admin/{Coverage,Ingest,Overview,Requests}.tsx` (the same token)
 - `infra/docker-compose.yml` (default database passwords)
-- `frontend/src/auth/authClient.ts` (mock passwords)
 - `.ssh/id_ed25519` (private key in the project folder; ignored by git, never committed)
 - `.env` (ignored by git)
 

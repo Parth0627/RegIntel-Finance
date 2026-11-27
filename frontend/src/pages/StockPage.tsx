@@ -4,6 +4,8 @@ import { ComparisonTable } from '../components/domain/ComparisonTable';
 import { CompareCharts } from '../components/domain/CompareCharts';
 import { EvidenceModal } from '../components/domain/EvidenceModal';
 import { MarketFooter } from '../components/domain/MarketFooter';
+import { useAuth } from '../auth/AuthContext';
+import { SignInPrompt } from '../components/auth/SignInPrompt';
 import {
   apiClient,
   InstrumentItem,
@@ -31,6 +33,7 @@ interface StockPageProps {
 }
 
 export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
+  const { isAuthenticated } = useAuth();
   const [instrument, setInstrument] = useState<InstrumentItem | null>(null);
   const [tier, setTier] = useState<'BEGINNER' | 'EXPERT'>('BEGINNER');
   const [compareData, setCompareData] = useState<CompareResponseData | null>(null);
@@ -230,7 +233,9 @@ export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
           )}
         </div>
 
-        {hasFilingEvidence ? (
+        {hasFilingEvidence && !isAuthenticated ? (
+          <SignInPrompt feature="Asking questions about this company's filings" compact />
+        ) : hasFilingEvidence ? (
           <div className="space-y-4">
             <form onSubmit={handleAskFiling} className="flex gap-2">
               <input

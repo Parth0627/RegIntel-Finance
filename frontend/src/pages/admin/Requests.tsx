@@ -1,14 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, Clock, UploadCloud, RefreshCw } from 'lucide-react';
 import { apiClient, IngestionRequestResponse } from '../../api/client';
-import { ADMIN_TOKEN } from '../../api/adminAuth'
 
 interface AdminRequestsPageProps {
   onNavigate?: (path: string) => void;
 }
 
 export const AdminRequestsPage: React.FC<AdminRequestsPageProps> = ({ onNavigate }) => {
-  const [adminToken] = useState(ADMIN_TOKEN);
   const [requests, setRequests] = useState<IngestionRequestResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +15,7 @@ export const AdminRequestsPage: React.FC<AdminRequestsPageProps> = ({ onNavigate
     setIsLoading(true);
     setError(null);
     try {
-      const res = await apiClient.getAdminIngestionRequests(adminToken);
+      const res = await apiClient.getAdminIngestionRequests();
       setRequests(res.data || []);
     } catch (err: any) {
       setError(err?.message || 'Failed to load ingestion requests');
@@ -28,7 +26,7 @@ export const AdminRequestsPage: React.FC<AdminRequestsPageProps> = ({ onNavigate
 
   useEffect(() => {
     loadRequests();
-  }, [adminToken]);
+  }, []);
 
   return (
     <div className="w-full max-w-content mx-auto px-gutter py-4 space-y-4">
