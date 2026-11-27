@@ -8,14 +8,14 @@
     <script>
       (function() {
         try {
-          var preference = localStorage.getItem('regintel_theme') || 'dark';
+          var preference = localStorage.getItem('regintel_theme') || 'light';
           var resolved = preference;
           if (preference === 'system') {
             resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
           }
           document.documentElement.setAttribute('data-theme', resolved);
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.setAttribute('data-theme', 'light');
         }
       })();
     </script>

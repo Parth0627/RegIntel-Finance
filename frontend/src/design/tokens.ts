@@ -162,8 +162,8 @@ export const darkTokens = {
   },
 } as const;
 
-// Backward-compatible default export (dark is the default theme)
-export const tokens = darkTokens;
+// Backward-compatible default export (light is the default theme)
+export const tokens = lightTokens;
 
 export type DesignTokens = typeof lightTokens;
 export type ThemeTokens = typeof lightTokens;
