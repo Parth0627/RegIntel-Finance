@@ -4,6 +4,13 @@ import * as path from 'path';
 const ARTIFACT_DIR = 'C:/Users/artha/.gemini/antigravity/brain/6abc9f49-0237-4c91-9cb7-1883270b3edb';
 
 test.describe('M1.14 Theme Switching & Visual Fidelity', () => {
+  test('a first visit with no saved choice opens in light', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => localStorage.removeItem('regintel_theme'));
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  });
+
   test('Toggle switches html[data-theme] and persists across reloads', async ({ page }) => {
     await page.goto('/');
 
