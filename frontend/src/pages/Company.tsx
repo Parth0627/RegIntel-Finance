@@ -773,21 +773,6 @@ export const CompanyPage: React.FC<{ routeKey?: string }> = ({ routeKey }) => {
         </div>
       )}
 
-      {/* AUTO_EXTRACTED Banner: Not Manually Reviewed */}
-      {selectedCompany && selectedCompany.coverage_state === 'AUTO_EXTRACTED' && (
-        <div className="bg-warning-soft border border-warning/30 rounded-control px-4 py-1.5 text-sm flex items-center justify-between gap-3 text-warning" data-testid="review-strip">
-          <div className="flex items-center space-x-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span className="font-medium">
-              Not manually reviewed yet: facts were extracted automatically from SEBI filings.
-            </span>
-          </div>
-          <a href="#review" className="text-sm font-medium underline hover:text-warning-dark shrink-0">
-            Open Review Queue
-          </a>
-        </div>
-      )}
-
       {/* NOT_INGESTED State Banner & Intake Request */}
       {selectedCompany && selectedCompany.coverage_state === 'NOT_INGESTED' && (
         <div className="p-8 max-w-xl mx-auto text-center bg-surface border border-border rounded-card space-y-4">
