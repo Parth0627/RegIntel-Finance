@@ -68,3 +68,8 @@ design/reference/
 
 # Local exports of user data (AUTH-5 backups)
 data/backups/
+
+# SQLite working files (can contain recent rows such as account data)
+*.db-wal
+*.db-shm
+*.db-journal
