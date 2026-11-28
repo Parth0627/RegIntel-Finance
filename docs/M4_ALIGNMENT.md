@@ -142,7 +142,7 @@ The `GET /v1/portfolios/{portfolio_id}/analytics` endpoint returns `PortfolioAna
     ```typescript
     {
       id: 'portfolio',
-      title: 'Practice Portfolio',
+      title: 'Virtual Portfolio',
       path: '/portfolio',
       status: 'in_development',
       description: 'Simulated tracking portfolio and disclosure alerts.',
@@ -204,7 +204,7 @@ The `GET /v1/portfolios/{portfolio_id}/analytics` endpoint returns `PortfolioAna
 | **5. Benchmark Data** | **NO** Nifty 50 index bars in database; Nifty 50 not in `instrument` table. | **Requires Seed or Fallback**. Seed Nifty 50 daily bars into `price_bar` or label benchmark comparison `UNAVAILABLE` in charts. |
 | **6. LLM Service** | **YES**. `LlmClient`, `GroqClient`, `GeminiClient`, `TemplateSummarizer`, banned-phrase validator, caps, and caching are built. | **Ready**. M4.4c debrief can plug directly into `SummaryService` and `TemplateSummarizer` with zero new LLM provider code. |
 | **7. Glossary (M3)** | **NO**. `terms.yaml` is empty; `backend/app/api/v1/glossary.py` is an empty placeholder. | **Adaptation needed**. Use inline plain-language explanations in M4.4 UI instead of linking to `/terms/:slug`. |
-| **8. Frontend Screens** | `Portfolio.tsx` is placeholder; `/portfolio` unmounted in `App.tsx`; `features.ts` has `portfolio` flagged `'in_development'`. | **Ready for M4.4a build**. Create practice portfolio screen inside `CustomerShell` and mount in `App.tsx`. |
+| **8. Frontend Screens** | `Portfolio.tsx` is placeholder; `/portfolio` unmounted in `App.tsx`; `features.ts` has `portfolio` flagged `'in_development'`. | **Ready for M4.4a build**. Create virtual portfolio screen inside `CustomerShell` and mount in `App.tsx`. |
 | **9. Invariants & Tests** | Cash $\ge 0$, shares $\ge 0$, whole shares, append-only triggers, idempotency, concurrency row locking all pass 26/26 tests. | **Rock solid foundation**. Core execution and ledger invariants are fully protected against regression. |
 | **10. Privacy & Safety** | Banned-word scanner rejects advice/predictions; fact packs contain no PII; no model training. | **Clean match**. Debrief prompt can enforce the educational-only mandate using existing guard patterns. |
 

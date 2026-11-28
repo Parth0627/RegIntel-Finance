@@ -28,6 +28,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
 }) => {
   const { resolvedTheme } = useTheme();
   const currentTokens = (resolvedTheme === 'dark' ? darkTokens : lightTokens).colors;
+  const chartPalette = (resolvedTheme === 'dark' ? darkTokens : lightTokens).chart.palette;
 
   const [selectedSymbol, setSelectedSymbol] = useState<string>('PORTFOLIO');
   const [showTableView, setShowTableView] = useState(false);
@@ -132,8 +133,8 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
           data: firstBuysEquities,
           smooth: true,
           showSymbol: false,
-          lineStyle: { width: 2, color: '#f59e0b' },
-          itemStyle: { color: '#f59e0b' },
+          lineStyle: { width: 2, color: chartPalette[5] },
+          itemStyle: { color: chartPalette[5] },
         },
         {
           name: 'Cash Only',
@@ -202,7 +203,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
           <div className="flex items-center space-x-3 text-xs">
             <div className="px-3 py-1.5 rounded bg-surface-raised border border-border flex items-center space-x-2">
               <CheckCircle className="w-3.5 h-3.5 text-primary" />
-              <span className="font-mono text-[11px] text-text">
+              <span className="font-mono text-[13px] text-text">
                 Reconciliation: {Math.abs(reconcileDiff) <= 0.01 ? 'Reconciled to 0.00%' : `${reconcileDiff.toFixed(2)}% diff`}
               </span>
             </div>
@@ -212,18 +213,18 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
         {/* Headline Metrics Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-4 rounded-lg bg-surface-raised border border-border">
-            <span className="text-[11px] font-mono uppercase text-text-subtle">Total Portfolio Return</span>
+            <span className="text-[13px] font-mono uppercase text-text-subtle">Total Portfolio Return</span>
             <div className={`text-xl font-bold font-mono mt-1 ${totalReturn >= 0 ? 'text-primary' : 'text-danger'}`}>
               {totalReturn >= 0 ? `+${totalReturn.toFixed(2)}%` : `${totalReturn.toFixed(2)}%`}
             </div>
-            <span className="text-[11px] text-text-muted mt-1 block">
+            <span className="text-[13px] text-text-muted mt-1 block">
               Cumulative mark-to-market performance
             </span>
           </div>
 
           <div className="p-4 rounded-lg bg-surface-raised border border-border">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase text-text-subtle">Trading Friction Costs</span>
+              <span className="text-[13px] font-mono uppercase text-text-subtle">Trading Friction Costs</span>
               <button
                 onClick={() => onOpenExplain('transaction-costs', 'Transaction Costs')}
                 className="text-text-muted hover:text-text"
@@ -235,14 +236,14 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
             <div className="text-xl font-bold font-mono mt-1 text-text">
               -{feeDrag.toFixed(2)}%
             </div>
-            <span className="text-[11px] text-text-muted mt-1 block">
+            <span className="text-[13px] text-text-muted mt-1 block">
               Total transaction fees as % of starting capital
             </span>
           </div>
 
           <div className="p-4 rounded-lg bg-surface-raised border border-border">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase text-text-subtle">Active Stock Contributions</span>
+              <span className="text-[13px] font-mono uppercase text-text-subtle">Active Stock Contributions</span>
               <button
                 onClick={() => onOpenExplain('contribution', 'Return Contribution')}
                 className="text-text-muted hover:text-text"
@@ -254,7 +255,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
             <div className="text-xl font-bold font-mono mt-1 text-text">
               {attribution.contributions.length} Holdings
             </div>
-            <span className="text-[11px] text-text-muted mt-1 block">
+            <span className="text-[13px] text-text-muted mt-1 block">
               Sum of stock contributions: {(totalReturn + feeDrag).toFixed(2)} pts
             </span>
           </div>
@@ -277,7 +278,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
               <HelpCircle className="w-3.5 h-3.5" />
             </button>
           </div>
-          <span className="text-[11px] text-text-muted">
+          <span className="text-[13px] text-text-muted">
             Daily start-of-day weight &times; stock daily return
           </span>
         </div>
@@ -300,10 +301,10 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
                     <div className="flex items-center space-x-2">
                       <span className="font-semibold text-text font-mono">{c.symbol}</span>
                       {c.company_name && (
-                        <span className="text-text-muted text-[11px]">({c.company_name})</span>
+                        <span className="text-text-muted text-[13px]">({c.company_name})</span>
                       )}
                     </div>
-                    <div className="flex items-center space-x-4 text-[11px]">
+                    <div className="flex items-center space-x-4 text-[13px]">
                       <span className="text-text-muted">
                         Avg Weight: <strong className="text-text font-mono">{Number(c.avg_weight_pct.value ?? 0).toFixed(1)}%</strong>
                       </span>
@@ -325,7 +326,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
                   </div>
 
                   {/* Plain English Reading */}
-                  <p className="text-[11px] text-text-muted italic">
+                  <p className="text-[13px] text-text-muted italic">
                     {c.plain_reading}
                   </p>
                 </div>
@@ -353,7 +354,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
           </div>
 
           <div className="flex items-center space-x-2 text-xs">
-            <span className="text-text-muted text-[11px]">Select Position:</span>
+            <span className="text-text-muted text-[13px]">Select Position:</span>
             <select
               value={selectedSymbol}
               onChange={(e) => setSelectedSymbol(e.target.value)}
@@ -372,7 +373,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="p-3.5 rounded bg-surface-raised border border-border">
-                <span className="text-[10px] uppercase font-mono text-text-subtle">
+                <span className="text-[13px] uppercase font-mono text-text-subtle">
                   Trailing 250-Day Beta
                 </span>
                 <div className="text-lg font-bold font-mono mt-1 text-text">
@@ -380,7 +381,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
                     ? Number(activeMoveSplit.beta.value).toFixed(2)
                     : 'Not Available'}
                 </div>
-                <span className="text-[10px] text-text-muted mt-1 block">
+                <span className="text-[13px] text-text-muted mt-1 block">
                   {activeMoveSplit.is_available
                     ? `Estimated from ${activeMoveSplit.beta_observations} trading days`
                     : activeMoveSplit.unavailable_reason || 'Requires 200 observation pairs'}
@@ -388,7 +389,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
               </div>
 
               <div className="p-3.5 rounded bg-surface-raised border border-border">
-                <span className="text-[10px] uppercase font-mono text-text-subtle">
+                <span className="text-[13px] uppercase font-mono text-text-subtle">
                   Market-Explained Move
                 </span>
                 <div className="text-lg font-bold font-mono mt-1 text-text">
@@ -396,13 +397,13 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
                     ? `${Number(activeMoveSplit.market_explained_pct.value).toFixed(2)} pts`
                     : '—'}
                 </div>
-                <span className="text-[10px] text-text-muted mt-1 block">
+                <span className="text-[13px] text-text-muted mt-1 block">
                   Beta &times; Nifty 50 Return ({Number(activeMoveSplit.benchmark_return_pct.value ?? 0).toFixed(1)}%)
                 </span>
               </div>
 
               <div className="p-3.5 rounded bg-surface-raised border border-border">
-                <span className="text-[10px] uppercase font-mono text-text-subtle">
+                <span className="text-[13px] uppercase font-mono text-text-subtle">
                   Stock-Own Residual Part
                 </span>
                 <div className="text-lg font-bold font-mono mt-1 text-text">
@@ -410,7 +411,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
                     ? `${Number(activeMoveSplit.stock_own_pct.value).toFixed(2)} pts`
                     : '—'}
                 </div>
-                <span className="text-[10px] text-text-muted mt-1 block">
+                <span className="text-[13px] text-text-muted mt-1 block">
                   Move not explained by general market direction
                 </span>
               </div>
@@ -418,7 +419,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
 
             <div className="p-3 rounded bg-surface-raised border border-border text-xs text-text-muted space-y-1">
               <p className="italic text-text">{activeMoveSplit.plain_reading}</p>
-              <p className="text-[11px] text-text-subtle">
+              <p className="text-[13px] text-text-subtle">
                 <strong>Educational Notice:</strong> Beta measures how much a stock historically moved for each 1% move in the Nifty 50. It is an empirical estimate, not a cause.
               </p>
             </div>
@@ -450,8 +451,8 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="p-3.5 rounded-lg bg-surface-raised border border-border">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase font-mono text-text-subtle">Cash Allocation Effect</span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-surface border border-border text-text-muted">
+              <span className="text-[13px] uppercase font-mono text-text-subtle">Cash Allocation Effect</span>
+              <span className="text-[13px] font-semibold px-2 py-0.5 rounded bg-surface border border-border text-text-muted">
                 {attribution.benchmark_decomposition.cash_impact_type === 'CASH_DRAG'
                   ? 'Cash Drag'
                   : attribution.benchmark_decomposition.cash_impact_type === 'CASH_CUSHION'
@@ -462,27 +463,27 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
             <div className="text-lg font-bold font-mono mt-1 text-text">
               {Number(attribution.benchmark_decomposition.cash_impact_pct.value ?? 0).toFixed(2)} pts
             </div>
-            <span className="text-[10px] text-text-muted mt-1 block">
+            <span className="text-[13px] text-text-muted mt-1 block">
               Impact of holding unallocated cash vs market return
             </span>
           </div>
 
           <div className="p-3.5 rounded-lg bg-surface-raised border border-border">
-            <span className="text-[10px] uppercase font-mono text-text-subtle">Trading Friction</span>
+            <span className="text-[13px] uppercase font-mono text-text-subtle">Trading Friction</span>
             <div className="text-lg font-bold font-mono mt-1 text-text">
               -{Number(attribution.benchmark_decomposition.fee_drag_pct.value ?? 0).toFixed(2)} pts
             </div>
-            <span className="text-[10px] text-text-muted mt-1 block">
+            <span className="text-[13px] text-text-muted mt-1 block">
               Direct drag from execution fees and turnover
             </span>
           </div>
 
           <div className="p-3.5 rounded-lg bg-surface-raised border border-border">
-            <span className="text-[10px] uppercase font-mono text-text-subtle">Stock Choices &amp; Timing</span>
+            <span className="text-[13px] uppercase font-mono text-text-subtle">Stock Choices &amp; Timing</span>
             <div className="text-lg font-bold font-mono mt-1 text-text">
               {Number(attribution.benchmark_decomposition.stock_selection_timing_pct.value ?? 0).toFixed(2)} pts
             </div>
-            <span className="text-[10px] text-text-muted mt-1 block">
+            <span className="text-[13px] text-text-muted mt-1 block">
               Residual effect of specific equity selections and trade entry/exit dates
             </span>
           </div>
@@ -533,7 +534,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
         {showTableView ? (
           <div className="overflow-x-auto border border-border rounded-lg">
             <table className="w-full text-xs text-left">
-              <thead className="bg-surface-raised text-[11px] uppercase font-mono text-text-subtle border-b border-border">
+              <thead className="bg-surface-raised text-[13px] uppercase font-mono text-text-subtle border-b border-border">
                 <tr>
                   <th className="py-2.5 px-4 font-semibold">Date</th>
                   <th className="py-2.5 px-4 font-semibold text-right">Actual Portfolio</th>
@@ -542,7 +543,7 @@ export const AttributionTab: React.FC<AttributionTabProps> = ({
                   <th className="py-2.5 px-4 font-semibold text-right">Cash Baseline</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border font-mono text-[11px]">
+              <tbody className="divide-y divide-border font-mono text-[13px]">
                 {attribution.baselines.series.map((pt) => (
                   <tr key={pt.date} className="hover:bg-surface-raised/50 transition-colors">
                     <td className="py-2 px-4 text-text">{pt.date}</td>

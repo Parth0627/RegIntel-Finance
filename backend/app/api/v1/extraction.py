@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps_auth import require_admin
 from app.core.envelope import ResponseEnvelope, ok_response
 from app.core.errors import NotFoundError
 from app.db.session import get_db_session
@@ -16,7 +17,7 @@ from app.schemas.extraction import (
 router = APIRouter(prefix="/extraction-runs", tags=["Extraction Runs"])
 
 
-@router.get("/{run_id}", response_model=ResponseEnvelope[ExtractionRunResponse])
+@router.get("/{run_id}", response_model=ResponseEnvelope[ExtractionRunResponse], dependencies=[Depends(require_admin)])
 async def get_extraction_run(
     run_id: str,
     session: AsyncSession = Depends(get_db_session),

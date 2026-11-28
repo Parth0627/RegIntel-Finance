@@ -11,9 +11,10 @@ from app.schemas.chat import AblationMode, ChatRoute
 from app.services.llm.client_interface import LlmCallResult
 from app.services.m2_rag.retriever import RetrievedItem
 from app.services.m2_rag.validator import validate_qa_output
+from tests.conftest import admin_auth_headers
 
 
-client = TestClient(app)
+client = TestClient(app, headers=admin_auth_headers())
 
 MOCK_NARRATIVE_RESULT = LlmCallResult(
     raw_text='{"direct_answer": "Waaree Energies operates solar module manufacturing facilities with multi-GW capacity.", "claims": [{"text": "Waaree Energies operates solar module manufacturing facilities.", "evidence_ids": ["e1"]}], "data_gaps": []}',
@@ -82,12 +83,13 @@ def test_acceptance_3_uncovered_company_not_covered():
     """Acceptance Check 3b: An uncovered company returns NOT_COVERED with link to compare page."""
     resp = client.post(
         "/v1/chat/query",
-        json={"question": "What were the quarterly earnings of TCS?"},
+        # A listed stock with no filing in the registry (TCS is covered since its annual report was imported)
+        json={"question": "What were the quarterly earnings of Coforge?"},
     )
     assert resp.status_code == 200
     res = resp.json()["data"]
     assert res["route"] == ChatRoute.NOT_COVERED.value
-    assert "Tata Consultancy Services" in res["answer"] or "TCS" in res["answer"]
+    assert "Coforge" in res["answer"] or "COFORGE" in res["answer"]
     assert "/compare" in res["answer"]
     assert len(res["citations"]) == 0
 

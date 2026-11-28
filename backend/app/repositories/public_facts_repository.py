@@ -18,6 +18,7 @@ from app.models.filings import (
 )
 from app.models.review import ReviewDecision, ReviewItem, ReviewStatus
 from app.models.validation import Evidence, Fact, FactStatus
+from app.services.sector_groups import group_for_registry
 
 
 class PublicFactsRepository:
@@ -160,6 +161,7 @@ class PublicFactsRepository:
             .options(
                 selectinload(Company.documents).selectinload(Document.versions),
             )
+            .where(Company.is_active.is_(True))
             .order_by(Company.canonical_name)
         )
 
@@ -189,6 +191,19 @@ class PublicFactsRepository:
             ]
             if matching_names:
                 conditions.append(Company.canonical_name.in_(matching_names))
+
+            # Also match the shared sector group names (e.g. "Power and renewables").
+            q_raw = query.strip().lower()
+            all_companies = (
+                await self.session.execute(select(Company).where(Company.is_active.is_(True)))
+            ).scalars().all()
+            group_names = [
+                c.canonical_name
+                for c in all_companies
+                if q_raw in group_for_registry(c.sector_group, c.sector, c.canonical_name).lower()
+            ]
+            if group_names:
+                conditions.append(Company.canonical_name.in_(group_names))
 
             stmt = stmt.where(or_(*conditions))
 
@@ -236,7 +251,7 @@ class PublicFactsRepository:
                     "cin": comp.cin,
                     "isin": comp.isin,
                     "sector": comp.sector,
-                    "sector_group": comp.sector_group or comp.sector,
+                    "sector_group": group_for_registry(comp.sector_group, comp.sector, comp.canonical_name),
                     "coverage_state": cov["coverage_state"],
                     "filing_count": cov["filing_count"],
                     "accepted_fact_count": cov["accepted_fact_count"],
@@ -512,7 +527,8 @@ class PublicFactsRepository:
                 {
                     "company_id": comp.company_id,
                     "canonical_name": comp.canonical_name,
-                    "sector_group": comp.sector_group or comp.sector,
+                    "is_active": bool(getattr(comp, "is_active", True)),
+                    "sector_group": group_for_registry(comp.sector_group, comp.sector, comp.canonical_name),
                     "cin": comp.cin,
                     "isin": comp.isin,
                     "coverage_state": cov["coverage_state"],
@@ -541,6 +557,7 @@ class PublicFactsRepository:
         company_id: str,
         notes: str | None = None,
         requested_by: str = "user",
+        requested_by_user_id: str | None = None,
     ) -> IngestionRequest:
         """Records an end-user request to ingest regulatory filings for an uningested company."""
         from uuid import uuid4
@@ -559,6 +576,7 @@ class PublicFactsRepository:
             canonical_name=company.canonical_name,
             cin=company.cin,
             requested_by=requested_by,
+            requested_by_user_id=requested_by_user_id,
             notes=notes,
         )
         self.session.add(request_item)

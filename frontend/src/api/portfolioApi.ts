@@ -1,3 +1,4 @@
+import { authFetch } from './http';
 /**
  * Virtual Portfolio Simulation API Client (Module 4).
  * Connects to M4.1-M4.4b backend endpoints with typed ResponseEnvelope handling.
@@ -25,7 +26,6 @@ export interface HoldingItem {
 
 export interface Portfolio {
   portfolio_id: string;
-  owner_session_id: string;
   base_currency: string;
   starting_cash: number;
   cash: number;
@@ -88,7 +88,10 @@ export interface HoldingAnalytics {
 
 export interface AllocationItem {
   asset_type: 'CASH' | 'EQUITY';
-  symbol: string;
+  /** CASH or the ticker symbol (the API field) */
+  asset_name?: string;
+  /** Older name of the same field, kept for recorded test data */
+  symbol?: string;
   market_value: number;
   weight_pct: number;
 }
@@ -370,7 +373,6 @@ export interface BaselineComparison {
 
 export interface PortfolioAttribution {
   portfolio_id: string;
-  owner_session_id: string;
   base_currency: string;
   window_from: string;
   window_to: string;
@@ -388,16 +390,14 @@ export interface PortfolioAttribution {
 
 const BASE_URL = '/v1';
 
-async function request<T>(endpoint: string, options: RequestInit = {}, sessionHeader?: string): Promise<T> {
+async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
   headers.set('Accept', 'application/json');
   if (options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
-  const activeSession = sessionHeader || (typeof window !== 'undefined' ? localStorage.getItem('regintel_portfolio_session_id') : null) || 'user-default-session';
-  headers.set('X-Session-ID', activeSession);
 
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
+  const res = await authFetch(`${BASE_URL}${endpoint}`, {
     ...options,
     headers,
   });
@@ -409,7 +409,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}, sessionHe
   }));
 
   if (!res.ok || (body && typeof body === 'object' && 'status' in body && body.status === 'error')) {
-    const errorMsg = (body as any)?.error?.message || `HTTP ${res.status}: ${res.statusText}`;
+    const errorMsg = (body as any)?.data?.message || (body as any)?.error?.message || `HTTP ${res.status}: ${res.statusText}`;
     throw new Error(errorMsg);
   }
 
@@ -482,26 +482,25 @@ export interface TeacherExportResponse {
 
 export const portfolioApi = {
   // Portfolios CRUD
-  async listPortfolios(sessionId?: string): Promise<Portfolio[]> {
-    return request<Portfolio[]>('/portfolios', { method: 'GET' }, sessionId);
+  async listPortfolios(): Promise<Portfolio[]> {
+    return request<Portfolio[]>('/portfolios', { method: 'GET' });
   },
 
   async getPortfolio(portfolioId: string): Promise<Portfolio> {
     return request<Portfolio>(`/portfolios/${portfolioId}`, { method: 'GET' });
   },
 
-  async createPortfolio(params: { owner_session_id?: string; starting_cash?: number; base_currency?: string }): Promise<Portfolio> {
+  async createPortfolio(params: { starting_cash?: number; base_currency?: string }): Promise<Portfolio> {
     return request<Portfolio>('/portfolios', {
       method: 'POST',
       body: JSON.stringify(params),
-    }, params.owner_session_id);
+    });
   },
 
-  async deletePortfolio(portfolioId: string, sessionId?: string): Promise<{ deleted: boolean; portfolio_id: string }> {
+  async deletePortfolio(portfolioId: string): Promise<{ deleted: boolean; portfolio_id: string }> {
     return request<{ deleted: boolean; portfolio_id: string }>(
       `/portfolios/${portfolioId}`,
-      { method: 'DELETE' },
-      sessionId
+      { method: 'DELETE' }
     );
   },
 
@@ -567,8 +566,8 @@ export const portfolioApi = {
     return request<OrderItem[]>(`/portfolios/${portfolioId}/orders`);
   },
 
-  async getDecisions(portfolioId: string, sessionId?: string): Promise<DecisionSnapshotItem[]> {
-    return request<DecisionSnapshotItem[]>(`/portfolios/${portfolioId}/decisions`, { method: 'GET' }, sessionId);
+  async getDecisions(portfolioId: string): Promise<DecisionSnapshotItem[]> {
+    return request<DecisionSnapshotItem[]>(`/portfolios/${portfolioId}/decisions`, { method: 'GET' });
   },
 
   // Analytics & Behaviour
@@ -582,26 +581,25 @@ export const portfolioApi = {
     return request<EquityCurvePoint[]>(`/portfolios/${portfolioId}/equity-curve${q}`);
   },
 
-  async getBehaviour(portfolioId: string, fromDate?: string, toDate?: string, sessionId?: string): Promise<BehaviourAnalytics> {
+  async getBehaviour(portfolioId: string, fromDate?: string, toDate?: string): Promise<BehaviourAnalytics> {
     const params = new URLSearchParams();
     if (fromDate) params.set('from', fromDate);
     if (toDate) params.set('to', toDate);
     const qs = params.toString() ? `?${params.toString()}` : '';
-    return request<BehaviourAnalytics>(`/portfolios/${portfolioId}/behaviour${qs}`, { method: 'GET' }, sessionId);
+    return request<BehaviourAnalytics>(`/portfolios/${portfolioId}/behaviour${qs}`, { method: 'GET' });
   },
 
   // Return Attribution & Baselines (M4.8)
   async getAttribution(
     portfolioId: string,
-    query?: { from?: string; to?: string; as_of?: string },
-    sessionId?: string
+    query?: { from?: string; to?: string; as_of?: string }
   ): Promise<PortfolioAttribution> {
     const params = new URLSearchParams();
     if (query?.from) params.set('from', query.from);
     if (query?.to) params.set('to', query.to);
     if (query?.as_of) params.set('as_of', query.as_of);
     const qs = params.toString() ? `?${params.toString()}` : '';
-    return request<PortfolioAttribution>(`/portfolios/${portfolioId}/attribution${qs}`, { method: 'GET' }, sessionId);
+    return request<PortfolioAttribution>(`/portfolios/${portfolioId}/attribution${qs}`, { method: 'GET' });
   },
 
   // AI Debriefs
@@ -611,38 +609,35 @@ export const portfolioApi = {
     to_date?: string;
     view_mode?: 'SIMPLE' | 'DETAILED';
     include_private_notes?: boolean;
-  }, sessionId?: string): Promise<SessionDebrief> {
+  }): Promise<SessionDebrief> {
     return request<SessionDebrief>(`/portfolios/${portfolioId}/debrief`, {
       method: 'POST',
       body: JSON.stringify(req),
-    }, sessionId);
+    });
   },
 
-  async listDebriefs(portfolioId: string, sessionId?: string): Promise<SessionDebriefSummary[]> {
-    return request<SessionDebriefSummary[]>(`/portfolios/${portfolioId}/debriefs`, { method: 'GET' }, sessionId);
+  async listDebriefs(portfolioId: string): Promise<SessionDebriefSummary[]> {
+    return request<SessionDebriefSummary[]>(`/portfolios/${portfolioId}/debriefs`, { method: 'GET' });
   },
 
-  async deleteDebrief(portfolioId: string, debriefId: string, sessionId?: string): Promise<{ deleted: boolean; debrief_id: string }> {
+  async deleteDebrief(portfolioId: string, debriefId: string): Promise<{ deleted: boolean; debrief_id: string }> {
     return request<{ deleted: boolean; debrief_id: string }>(
       `/portfolios/${portfolioId}/debriefs/${debriefId}`,
-      { method: 'DELETE' },
-      sessionId
+      { method: 'DELETE' }
     );
   },
 
   // Instrument search
   async searchInstruments(query: string): Promise<InstrumentItem[]> {
-    const res = await request<InstrumentItem[]>(`/instruments?query=${encodeURIComponent(query)}&limit=10`);
+    // Practice trading uses the same 33-company demo set as Compare and Company Intelligence
+    const res = await request<InstrumentItem[]>(`/instruments?query=${encodeURIComponent(query)}&limit=10&demo_set=true`);
     return res || [];
   },
 
   // Export download
-  async downloadExport(portfolioId: string, format: 'pack' | 'ledger', sessionId?: string): Promise<void> {
+  async downloadExport(portfolioId: string, format: 'pack' | 'ledger'): Promise<void> {
     const headers = new Headers();
-    if (sessionId) {
-      headers.set('X-Session-ID', sessionId);
-    }
-    const res = await fetch(`${BASE_URL}/portfolios/${portfolioId}/export?format=${format}`, {
+    const res = await authFetch(`${BASE_URL}/portfolios/${portfolioId}/export?format=${format}`, {
       headers,
     });
     if (!res.ok) {
@@ -666,24 +661,21 @@ export const portfolioApi = {
   },
 
   // M4.10 Optional Extras
-  async getPracticeGoals(portfolioId: string, sessionId?: string): Promise<PracticeGoalsResponse> {
-    return request<PracticeGoalsResponse>(`/portfolios/${portfolioId}/goals`, { method: 'GET' }, sessionId);
+  async getPracticeGoals(portfolioId: string): Promise<PracticeGoalsResponse> {
+    return request<PracticeGoalsResponse>(`/portfolios/${portfolioId}/goals`, { method: 'GET' });
   },
 
-  async getHindsightStress(portfolioId: string, sessionId?: string): Promise<HindsightStressResponse> {
-    return request<HindsightStressResponse>(`/portfolios/${portfolioId}/stress-test`, { method: 'GET' }, sessionId);
+  async getHindsightStress(portfolioId: string): Promise<HindsightStressResponse> {
+    return request<HindsightStressResponse>(`/portfolios/${portfolioId}/stress-test`, { method: 'GET' });
   },
 
-  async getTeacherReport(portfolioId: string, sessionId?: string): Promise<TeacherExportResponse> {
-    return request<TeacherExportResponse>(`/portfolios/${portfolioId}/report`, { method: 'GET' }, sessionId);
+  async getTeacherReport(portfolioId: string): Promise<TeacherExportResponse> {
+    return request<TeacherExportResponse>(`/portfolios/${portfolioId}/report`, { method: 'GET' });
   },
 
-  async openTeacherReportHtml(portfolioId: string, sessionId?: string): Promise<void> {
+  async openTeacherReportHtml(portfolioId: string): Promise<void> {
     const headers = new Headers();
-    if (sessionId) {
-      headers.set('X-Session-ID', sessionId);
-    }
-    const res = await fetch(`${BASE_URL}/portfolios/${portfolioId}/report?format=html`, {
+    const res = await authFetch(`${BASE_URL}/portfolios/${portfolioId}/report?format=html`, {
       headers,
     });
     if (!res.ok) {

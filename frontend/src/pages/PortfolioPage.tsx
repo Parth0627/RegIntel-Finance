@@ -17,12 +17,12 @@ import { BehaviourTab } from '../components/portfolio/BehaviourTab';
 import { AttributionTab } from '../components/portfolio/AttributionTab';
 import { DebriefPanel } from '../components/portfolio/DebriefPanel';
 import { DecisionsTab } from '../components/portfolio/DecisionsTab';
-import { ExtrasTab } from '../components/portfolio/ExtrasTab';
+import { PortfolioTabs, PortfolioTabId } from '../components/portfolio/PortfolioTabs';
 import { OrderTicketModal } from '../components/portfolio/OrderTicketModal';
 import { CreatePortfolioModal } from '../components/portfolio/CreatePortfolioModal';
 import { WhatWasSentDrawer } from '../components/portfolio/WhatWasSentDrawer';
 import { GlossaryExplainModal } from '../components/portfolio/GlossaryExplainModal';
-import { Layers, Activity, Sparkles, TrendingUp, AlertTriangle, Compass, BookOpen, CheckSquare } from 'lucide-react';
+import { Layers, AlertTriangle } from 'lucide-react';
 
 interface PortfolioPageProps {
   onNavigate?: (path: string) => void;
@@ -30,7 +30,8 @@ interface PortfolioPageProps {
 
 export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
   const { user } = useAuth();
-  const sessionId = user?.id || user?.email || 'user-default-session';
+  // Ownership comes from the access token; this key only re-runs loads when the account changes
+  const accountKey = user?.id || '';
 
   // Portfolios state
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
@@ -39,7 +40,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
   const [error, setError] = useState<string | null>(null);
 
   // Tab state
-  const [activeTab, setActiveTab] = useState<'holdings' | 'decisions' | 'analytics' | 'behaviour' | 'attribution' | 'debrief' | 'extras'>('holdings');
+  const [activeTab, setActiveTab] = useState<PortfolioTabId>('holdings');
 
   // Analytical data state
   const [analytics, setAnalytics] = useState<PortfolioAnalytics | null>(null);
@@ -63,7 +64,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
     setIsLoadingPortfolios(true);
     setError(null);
     try {
-      const rawList = await portfolioApi.listPortfolios(sessionId);
+      const rawList = await portfolioApi.listPortfolios();
       const list = Array.isArray(rawList) ? rawList : [];
       setPortfolios(list);
       if (list.length > 0) {
@@ -82,7 +83,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
     } finally {
       setIsLoadingPortfolios(false);
     }
-  }, [sessionId]);
+  }, [accountKey]);
 
   useEffect(() => {
     loadPortfolios();
@@ -97,11 +98,11 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
           console.warn('Analytics fetch error', err);
           return null;
         }),
-        portfolioApi.getBehaviour(portfolioId, undefined, undefined, sessionId).catch((err) => {
+        portfolioApi.getBehaviour(portfolioId, undefined, undefined).catch((err) => {
           console.warn('Behaviour fetch error', err);
           return null;
         }),
-        portfolioApi.getAttribution(portfolioId, undefined, sessionId).catch((err) => {
+        portfolioApi.getAttribution(portfolioId, undefined).catch((err) => {
           console.warn('Attribution fetch error', err);
           return null;
         }),
@@ -120,7 +121,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
     } finally {
       setIsLoadingDetails(false);
     }
-  }, [sessionId]);
+  }, [accountKey]);
 
   useEffect(() => {
     if (selectedPortfolio) {
@@ -153,7 +154,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
   const handleDeletePortfolio = async () => {
     if (!selectedPortfolio) return;
     try {
-      await portfolioApi.deletePortfolio(selectedPortfolio.portfolio_id, sessionId);
+      await portfolioApi.deletePortfolio(selectedPortfolio.portfolio_id);
       setIsDeleteConfirmOpen(false);
       await loadPortfolios();
     } catch (err: any) {
@@ -180,7 +181,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="w-full py-4 space-y-4">
       {/* Header & Controls */}
       <PortfolioHeader
         portfolios={portfolios}
@@ -190,7 +191,6 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
         onCreateClick={() => setIsCreateModalOpen(true)}
         onDeleteClick={() => setIsDeleteConfirmOpen(true)}
         onTradeClick={() => handleOpenTradeModal('')}
-        sessionId={sessionId}
       />
 
       {/* Error Alert */}
@@ -199,7 +199,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
           <span>{error}</span>
           <button
             onClick={() => loadPortfolios()}
-            className="px-2.5 py-1 rounded bg-danger/10 hover:bg-danger/20 font-medium text-[11px] transition-colors"
+            className="px-2.5 py-1 rounded bg-danger/10 hover:bg-danger/20 font-medium text-[13px] transition-colors"
           >
             Retry
           </button>
@@ -231,95 +231,19 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
         </div>
       ) : selectedPortfolio ? (
         <div className="space-y-4">
-          {/* Navigation Tabs */}
-          <div className="flex items-center space-x-1 border-b border-border bg-surface px-4 rounded-t-lg overflow-x-auto">
-            <button
-              onClick={() => setActiveTab('holdings')}
-              className={`py-3 px-4 text-xs font-semibold border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
-                activeTab === 'holdings'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-muted hover:text-text'
-              }`}
-            >
-              <Layers className="w-4 h-4" />
-              <span>Holdings & Orders ({(selectedPortfolio.holdings || []).length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('decisions')}
-              className={`py-3 px-4 text-xs font-semibold border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
-                activeTab === 'decisions'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-muted hover:text-text'
-              }`}
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>Decisions Journal</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('analytics')}
-              className={`py-3 px-4 text-xs font-semibold border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
-                activeTab === 'analytics'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-muted hover:text-text'
-              }`}
-            >
-              <TrendingUp className="w-4 h-4" />
-              <span>Performance Analytics</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('behaviour')}
-              className={`py-3 px-4 text-xs font-semibold border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
-                activeTab === 'behaviour'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-muted hover:text-text'
-              }`}
-            >
-              <Activity className="w-4 h-4" />
-              <span>Trading Behaviour</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('attribution')}
-              className={`py-3 px-4 text-xs font-semibold border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
-                activeTab === 'attribution'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-muted hover:text-text'
-              }`}
-            >
-              <Compass className="w-4 h-4" />
-              <span>Understand Your Return</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('debrief')}
-              className={`py-3 px-4 text-xs font-semibold border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
-                activeTab === 'debrief'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-muted hover:text-text'
-              }`}
-            >
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span>AI Session Debrief</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('extras')}
-              className={`py-3 px-4 text-xs font-semibold border-b-2 flex items-center space-x-2 transition-colors whitespace-nowrap ${
-                activeTab === 'extras'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-text-muted hover:text-text'
-              }`}
-            >
-              <CheckSquare className="w-4 h-4 text-primary" />
-              <span>Goals & Stress Review</span>
-            </button>
-          </div>
+          {/* Section tabs (wrapping pills; less used views under More) */}
+          <PortfolioTabs
+            active={activeTab}
+            onChange={setActiveTab}
+            holdingsCount={(selectedPortfolio.holdings || []).length}
+          />
 
           {/* Active Tab Views */}
-          <div className={`pt-2 ${isLoadingDetails ? 'opacity-70 pointer-events-none' : ''}`}>
+          <div
+            role="tabpanel"
+            data-primary-card
+            className={`min-h-[560px] ${isLoadingDetails ? 'opacity-70 pointer-events-none' : ''}`}
+          >
             {activeTab === 'holdings' && (
               <div className="space-y-6">
                 <HoldingsTable
@@ -334,7 +258,6 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
             {activeTab === 'decisions' && (
               <DecisionsTab
                 portfolio={selectedPortfolio}
-                sessionId={sessionId}
                 onOpenOrderTicket={handleOpenTradeModal}
               />
             )}
@@ -363,16 +286,10 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
                   setIsWhatWasSentOpen(true);
                 }}
                 onOpenExplain={handleOpenExplain}
-                sessionId={sessionId}
               />
             )}
 
-            {activeTab === 'extras' && (
-              <ExtrasTab
-                portfolio={selectedPortfolio}
-                sessionId={sessionId}
-              />
-            )}
+
           </div>
         </div>
       ) : null}
@@ -386,7 +303,6 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({ onNavigate }) => {
             setPortfolios((prev) => [created, ...prev]);
             setSelectedPortfolio(created);
           }}
-          sessionId={sessionId}
         />
       )}
 

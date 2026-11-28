@@ -1,3 +1,4 @@
+import { authFetch } from './http';
 /**
  * RegIntel Finance - Module 3 Curated Financial Terms API Client.
  * Connects to M3 glossary and context resolver endpoints.
@@ -298,7 +299,7 @@ class LearningApiClient {
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ResponseEnvelope<T>> {
-    const res = await fetch(`${this.baseUrl}${endpoint}`, {
+    const res = await authFetch(`${this.baseUrl}${endpoint}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
@@ -308,7 +309,7 @@ class LearningApiClient {
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
     }
 
     return res.json();
@@ -340,7 +341,6 @@ class LearningApiClient {
   async chat(req: {
     message: string;
     session_id?: string;
-    user_id?: string;
     level?: 'beginner' | 'intermediate';
     context?: {
       term_id?: string;
@@ -355,28 +355,25 @@ class LearningApiClient {
     });
   }
 
-  async listSessions(userId: string = 'anonymous_learner'): Promise<ResponseEnvelope<ChatSessionResponse[]>> {
-    return this.request<ChatSessionResponse[]>(`/terms/chat/sessions?user_id=${encodeURIComponent(userId)}`);
+  // Chat sessions belong to the signed-in account (from the access token); no user id is sent
+  async listSessions(): Promise<ResponseEnvelope<ChatSessionResponse[]>> {
+    return this.request<ChatSessionResponse[]>('/terms/chat/sessions');
   }
 
-  async getSession(sessionId: string, userId?: string): Promise<ResponseEnvelope<ChatSessionDetail>> {
-    const url = userId
-      ? `/terms/chat/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`
-      : `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
+  async getSession(sessionId: string): Promise<ResponseEnvelope<ChatSessionDetail>> {
+    const url = `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
     return this.request<ChatSessionDetail>(url);
   }
 
-  async deleteSession(sessionId: string, userId?: string): Promise<ResponseEnvelope<{ deleted: boolean; session_id: string }>> {
-    const url = userId
-      ? `/terms/chat/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`
-      : `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
+  async deleteSession(sessionId: string): Promise<ResponseEnvelope<{ deleted: boolean; session_id: string }>> {
+    const url = `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
     return this.request<{ deleted: boolean; session_id: string }>(url, {
       method: 'DELETE',
     });
   }
 
-  async deleteAllSessions(userId: string = 'anonymous_learner'): Promise<ResponseEnvelope<{ deleted_count: number }>> {
-    return this.request<{ deleted_count: number }>(`/terms/chat/sessions?user_id=${encodeURIComponent(userId)}`, {
+  async deleteAllSessions(): Promise<ResponseEnvelope<{ deleted_count: number }>> {
+    return this.request<{ deleted_count: number }>('/terms/chat/sessions', {
       method: 'DELETE',
     });
   }
@@ -387,12 +384,9 @@ class LearningApiClient {
 
   async renameSession(
     sessionId: string,
-    title: string,
-    userId?: string
+    title: string
   ): Promise<ResponseEnvelope<{ renamed: boolean; session_id: string; title: string }>> {
-    const url = userId
-      ? `/terms/chat/sessions/${encodeURIComponent(sessionId)}?user_id=${encodeURIComponent(userId)}`
-      : `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
+    const url = `/terms/chat/sessions/${encodeURIComponent(sessionId)}`;
     return this.request<{ renamed: boolean; session_id: string; title: string }>(url, {
       method: 'PATCH',
       body: JSON.stringify({ title }),
@@ -425,7 +419,15 @@ class LearningApiClient {
     const params = new URLSearchParams();
     if (query) params.set('q', query);
     if (category && category !== 'ALL') params.set('category', category);
-    return this.request<GlossaryTermDetail[]>(`/terms?${params.toString()}`);
+    params.set('limit', '100');
+    // The endpoint returns search results ({ term, matched_alias, relevance_score }); callers want the terms
+    const res = await this.request<Array<GlossaryTermDetail | { term: GlossaryTermDetail }>>(`/terms?${params.toString()}`);
+    const rank = { beginner: 0, intermediate: 1, advanced: 2 } as Record<string, number>;
+    const terms = (res.data || [])
+      .map((item) => ('term' in item && item.term ? item.term : (item as GlossaryTermDetail)))
+      .filter((t) => t && t.canonical_term)
+      .sort((x, y) => (rank[x.difficulty] ?? 3) - (rank[y.difficulty] ?? 3) || x.canonical_term.localeCompare(y.canonical_term));
+    return { ...res, data: terms } as ResponseEnvelope<GlossaryTermDetail[]>;
   }
 
   async getExampleOptions(termId: string): Promise<ResponseEnvelope<ExampleOption[]>> {

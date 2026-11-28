@@ -8,7 +8,7 @@
     <script>
       (function() {
         try {
-          var preference = localStorage.getItem('regintel_theme') || 'system';
+          var preference = localStorage.getItem('regintel_theme') || 'light';
           var resolved = preference;
           if (preference === 'system') {
             resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -19,9 +19,6 @@
         }
       })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   </head>
   <body>
     <div id="root"></div>

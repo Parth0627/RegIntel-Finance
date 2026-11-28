@@ -57,6 +57,10 @@ class Portfolio(Base):
         String(36), primary_key=True, default=lambda: str(uuid4())
     )
     owner_session_id: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    # Signed-in owner (auth). Legacy guest portfolios keep NULL and are not visible to anyone.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     base_currency: Mapped[str] = mapped_column(String(10), nullable=False, default="INR")
     starting_cash: Mapped[Decimal] = mapped_column(
         Numeric(18, 2), nullable=False, default=Decimal("1000000.00")
@@ -114,6 +118,10 @@ class Order(Base):
     portfolio_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("portfolio.portfolio_id", ondelete="CASCADE"), nullable=False, index=True
     )
+    # Signed-in owner, copied from the parent on insert (AUTH-5). NULL only for legacy rows.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     client_order_id: Mapped[str] = mapped_column(String(100), nullable=False)
     symbol: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     side: Mapped[OrderSide] = mapped_column(String(10), nullable=False)
@@ -155,6 +163,10 @@ class LedgerEntry(Base):
     portfolio_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("portfolio.portfolio_id", ondelete="CASCADE"), nullable=False, index=True
     )
+    # Signed-in owner, copied from the parent on insert (AUTH-5). NULL only for legacy rows.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     order_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("order.order_id", ondelete="SET NULL"), nullable=True, index=True
     )
@@ -185,6 +197,10 @@ class Holding(Base):
         String(36), ForeignKey("portfolio.portfolio_id", ondelete="CASCADE"), primary_key=True
     )
     symbol: Mapped[str] = mapped_column(String(50), primary_key=True)
+    # Signed-in owner, copied from the parent on insert (AUTH-5). NULL only for legacy rows.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     total_cost: Mapped[Decimal] = mapped_column(
         Numeric(18, 2), nullable=False, default=Decimal("0.00")
@@ -220,6 +236,10 @@ class SessionDebrief(Base):
         String(36), ForeignKey("portfolio.portfolio_id", ondelete="CASCADE"), nullable=False, index=True
     )
     user_id: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    # Signed-in owner, copied from the parent on insert (AUTH-5). NULL only for legacy rows.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     pack_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     tier: Mapped[str] = mapped_column(String(20), nullable=False, default="BEGINNER")
     content_json: Mapped[str] = mapped_column(Text, nullable=False)
@@ -247,6 +267,10 @@ class OrderDecisionSnapshot(Base):
     )
     portfolio_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("portfolio.portfolio_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # Signed-in owner, copied from the parent on insert (AUTH-5). NULL only for legacy rows.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
     reasons: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     planned_holding_period: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -292,3 +316,20 @@ def receive_before_delete(mapper, connection, target):
         return
     raise PermissionError("ledger_entry is append-only: DELETE operation is strictly prohibited")
 
+
+
+# ---------------------------------------------------------------------------
+# Ownership: every child row carries its portfolio's owner (AUTH-5)
+# ---------------------------------------------------------------------------
+
+def _copy_portfolio_owner(mapper, connection, target):
+    if getattr(target, "owner_user_id", None) is None and getattr(target, "portfolio_id", None):
+        target.owner_user_id = connection.execute(
+            Portfolio.__table__.select()
+            .with_only_columns(Portfolio.__table__.c.owner_user_id)
+            .where(Portfolio.__table__.c.portfolio_id == target.portfolio_id)
+        ).scalar()
+
+
+for _child in (Order, LedgerEntry, Holding, SessionDebrief, OrderDecisionSnapshot):
+    event.listen(_child, "before_insert", _copy_portfolio_owner)

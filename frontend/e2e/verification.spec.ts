@@ -25,11 +25,13 @@ test.describe('End-to-End System & Visual Verification', () => {
 
   test('Admin Coverage Matrix and Health load cleanly with zero errors', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    // Go to admin login
-    await page.goto('/admin/login');
-    await page.fill('input[type="email"]', 'admin@regintel.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.click('button[type="submit"]');
+    // Real admin sign-in: E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD (see e2e/run-auth-e2e.mjs)
+    test.skip(!process.env.E2E_ADMIN_PASSWORD, 'Needs an admin account: set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD');
+    await page.goto('/signin');
+    await page.getByLabel('Email').fill(process.env.E2E_ADMIN_EMAIL || '');
+    await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_ADMIN_PASSWORD || '');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL(/\/admin$/);
 
     // Wait for Admin console overview
     await expect(page).toHaveURL(/\/admin/);

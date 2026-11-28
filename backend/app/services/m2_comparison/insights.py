@@ -81,6 +81,13 @@ def format_metric_value(val: Decimal, unit: str) -> str:
     return f"{val} {unit}".strip()
 
 
+def _tidy_sentence_end(text: str) -> str:
+    """Collapses a doubled final full stop (e.g. '... for Axis Bank Ltd..') into one."""
+    while text.endswith(".."):
+        text = text[:-1]
+    return text
+
+
 def calculate_median(values: list[Decimal]) -> Decimal:
     """Computes median of a sorted list of Decimals."""
     if not values:
@@ -613,8 +620,33 @@ class InsightEngine:
         inst_names = list(self.instruments.values())
         inst_count = len(inst_names)
 
-        # 1. Natural Lead Sentence
-        if self.all_financial:
+        # 1. Natural Lead Sentence: only mention valuation / margins when real values exist for both
+        def _has_values(metric_id: str) -> bool:
+            row = next((r for r in self.rows if r.metric_id == metric_id), None)
+            return bool(row) and sum(
+                1 for vo in row.values.values() if vo is not None and getattr(vo, "value", None) is not None
+            ) >= 2
+
+        has_pe, has_margin = _has_values("pe_trailing"), _has_values("net_profit_margin")
+        if not has_pe and not has_margin:
+            lead = (
+                "Here is how the two companies compare on their recent share-price history."
+                if inst_count == 2
+                else "Here is how these companies compare on their recent share-price history."
+            )
+        elif not has_margin:
+            lead = (
+                "Both companies differ in what investors pay for each rupee of profit."
+                if inst_count == 2
+                else "These companies differ in what investors pay for each rupee of profit."
+            )
+        elif not has_pe:
+            lead = (
+                "Both companies differ in how much profit they keep from sales."
+                if inst_count == 2
+                else "These companies differ in how much profit they keep from sales."
+            )
+        elif self.all_financial:
             lead = "Both are large banks, but they differ a lot in what investors pay for each rupee of profit." if inst_count == 2 else "These financial institutions differ significantly in what investors pay for each rupee of profit."
         else:
             sec_set = {s for s in self.sectors.values() if s}
@@ -772,6 +804,12 @@ class InsightEngine:
         if not questions:
             questions = ["What does P/E mean?", "Why do profit margins matter?"]
         questions = questions[:3]
+
+        # Names like "Axis Bank Ltd." at the end of a sentence would otherwise produce ".."
+        for t in takeaways:
+            if isinstance(t, dict) and isinstance(t.get("text"), str):
+                t["text"] = _tidy_sentence_end(t["text"])
+        lead = _tidy_sentence_end(lead)
 
         return {
             "lead_sentence": lead,

@@ -6,21 +6,20 @@ import {
   Info,
   ShieldAlert,
   Database,
-  ExternalLink,
   FileText,
   HelpCircle,
   MessageSquare,
 } from 'lucide-react';
 import {
-  apiClient,
   SummaryResponseData,
   SummaryBullet,
   ComparedInstrumentHeader,
   ComparisonMetricRow,
   ChatCitation,
-  ValueObject,
   SimpleTakeaway,
 } from '../../api/client';
+import { ValueMarker } from './ValueSourcePopover';
+import { SignInPrompt } from '../auth/SignInPrompt';
 
 interface CompareSummaryPanelProps {
   summaryData: SummaryResponseData | null;
@@ -34,6 +33,10 @@ interface CompareSummaryPanelProps {
   instruments?: ComparedInstrumentHeader[];
   metricRows?: ComparisonMetricRow[];
   isLimitReached?: boolean;
+  /** Nobody signed in: show the sign-in prompt instead of a summary (no AI call is made). */
+  signedOut?: boolean;
+  /** The server's own words when a limit was reached */
+  limitMessage?: string | null;
 }
 
 export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
@@ -48,6 +51,8 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
   instruments = [],
   metricRows = [],
   isLimitReached = false,
+  signedOut = false,
+  limitMessage = null,
 }) => {
   // Persist view mode in localStorage per user
   const [viewMode, setViewMode] = useState<'simple' | 'detailed'>(() => {
@@ -66,6 +71,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
   }, [tier]);
 
   const [activeExplainId, setActiveExplainId] = useState<string | null>(null);
+  const valueRefs = summaryData?.value_refs ?? {};
 
   const handleToggle = (newMode: 'simple' | 'detailed') => {
     setViewMode(newMode);
@@ -84,82 +90,12 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
   const isAiWritten =
     summaryData?.source_path === 'groq' || summaryData?.source_path === 'gemini';
 
-  // Filter out bank Debt-to-Equity from data gaps since it is an institutional exemption, not a data failure
-  const visibleDataGaps = (summaryData?.summary?.data_gaps || []).filter(
-    (gap) =>
-      !gap.toLowerCase().includes('debt-to-equity') &&
-      !gap.toLowerCase().includes('debt to equity') &&
-      !gap.toLowerCase().includes('not applicable for lenders')
+  // Data gaps arrive as a few grouped sentences. Show them here only when the summary itself
+  // has no "Not Available or Not Applicable" section, so the same notes never appear twice.
+  const summaryHasGapSection = (summaryData?.summary?.sections || []).some(
+    (s) => s.key === 'not_available_or_applicable' && s.bullets.length > 0
   );
-
-  const handleCitationClick = async (vid: string) => {
-    if (!onOpenEvidence) return;
-
-    // Search for matching value across metricRows
-    let foundRow: ComparisonMetricRow | null = null;
-    let foundInst: ComparedInstrumentHeader | null = null;
-    let foundVo: ValueObject | null = null;
-
-    if (metricRows && instruments) {
-      for (const row of metricRows) {
-        if (row.metric_id === vid) {
-          foundRow = row;
-          for (const inst of instruments) {
-            const vo = row.values[inst.instrument_id];
-            if (vo && vo.value !== null) {
-              foundInst = inst;
-              foundVo = vo;
-              break;
-            }
-          }
-          break;
-        }
-      }
-    }
-
-    if (foundVo && foundVo.evidence_ids && foundVo.evidence_ids.length > 0) {
-      try {
-        const evRes = await apiClient.getEvidence(foundVo.evidence_ids[0]);
-        if (evRes.data) {
-          onOpenEvidence({
-            evidence_id: evRes.data.evidence_id,
-            document_id: evRes.data.doc_id,
-            version_id: evRes.data.version_id,
-            page_number: evRes.data.page,
-            quote: evRes.data.quote,
-            section_title: evRes.data.section_path || evRes.data.document_title || 'Financial Statements',
-            url: `http://127.0.0.1:8000/v1/filings/${encodeURIComponent(evRes.data.version_id)}/pdf#page=${evRes.data.page}`,
-          });
-          return;
-        }
-      } catch {
-        // Fallback
-      }
-    }
-
-    if (foundInst) {
-      onOpenEvidence({
-        evidence_id: vid,
-        document_id: null,
-        version_id: null,
-        page_number: 1,
-        quote: `${foundRow?.name || vid} parameter sourced from exchange market feed for ${foundInst.name} (${foundInst.symbol}).`,
-        section_title: 'Provider market data',
-        url: `https://www.google.com/finance/quote/${encodeURIComponent(foundInst.symbol)}:NSE`,
-      });
-      return;
-    }
-
-    onOpenEvidence({
-      evidence_id: vid,
-      document_id: null,
-      version_id: null,
-      page_number: 1,
-      quote: `Parameter [${vid}] sourced from provider data and public filings.`,
-      section_title: 'Data source details',
-      url: null,
-    });
-  };
+  const visibleDataGaps = summaryHasGapSection ? [] : summaryData?.summary?.data_gaps || [];
 
   const renderBullet = (bullet: SummaryBullet, idx: number) => (
     <li key={idx} className="flex items-start space-x-2 text-xs text-text leading-relaxed">
@@ -169,18 +105,13 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
         {bullet.value_ids && bullet.value_ids.length > 0 && (
           <span className="inline-flex flex-wrap gap-1 ml-1.5 align-middle">
             {bullet.value_ids.map((vid) => (
-              <button
-                type="button"
+              <ValueMarker
                 key={vid}
-                onClick={() => handleCitationClick(vid)}
-                onMouseEnter={() => onHoverValueId?.(vid)}
-                onMouseLeave={() => onHoverValueId?.(null)}
-                className="px-1.5 py-0.2 rounded bg-surface-raised border border-border text-[9px] font-mono text-primary font-semibold hover:border-primary hover:bg-primary-soft cursor-pointer transition-colors inline-flex items-center space-x-0.5"
-                title={`Click to open source for parameter: ${vid}`}
-              >
-                <span>[{vid}]</span>
-                <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-              </button>
+                valueId={vid}
+                valueRef={valueRefs[vid]}
+                onHoverValueId={onHoverValueId}
+                onOpenEvidence={onOpenEvidence}
+              />
             ))}
           </span>
         )}
@@ -223,7 +154,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
           </div>
           <div>
             <h3 className="text-xs font-semibold text-text">Comparison Summary</h3>
-            <span className="text-[10px] text-text-subtle">
+            <span className="text-[13px] text-text-subtle">
               Objective parameter comparison • Non-advisory educational analysis
             </span>
           </div>
@@ -259,7 +190,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
           <button
             type="button"
             onClick={onRegenerate}
-            disabled={isLoading || isLimitReached}
+            disabled={isLoading || isLimitReached || signedOut}
             className="px-2.5 py-1 rounded border border-border bg-surface hover:bg-surface-raised text-xs text-text transition-colors flex items-center space-x-1 disabled:opacity-50"
             title="Regenerate comparison summary"
           >
@@ -271,6 +202,8 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
 
       {/* Body Content */}
       <div className="p-5 space-y-4">
+        {signedOut && <SignInPrompt feature="The AI comparison summary" />}
+
         {/* Loading Skeleton */}
         {isLoading && (
           <div className="space-y-3 py-4 animate-pulse">
@@ -285,7 +218,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
           <div className="p-3.5 rounded bg-warning-soft border border-warning/30 text-warning text-xs flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <span>
-              Hourly AI summary allocation reached for this user session. Showing summary generated from the table data.
+              {limitMessage || 'You have reached the hourly limit for AI summaries.'} The table above still has all the data.
             </span>
           </div>
         )}
@@ -294,7 +227,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
         {!isLoading && summaryData && (
           <div className="space-y-4">
             {/* Wording Honesty Status Banner */}
-            <div className="flex flex-wrap items-center justify-between text-[11px] text-text-subtle border-b border-border/60 pb-2">
+            <div className="flex flex-wrap items-center justify-between text-[13px] text-text-subtle border-b border-border/60 pb-2">
               <div className="flex items-center space-x-2">
                 <span>
                   {isAiWritten
@@ -304,7 +237,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
               </div>
               <div className="flex items-center space-x-2">
                 {summaryData.data_origin === 'DEMO' && (
-                  <span className="px-1.5 py-0.2 rounded bg-warning-soft text-warning border border-warning/30 text-[9px] font-semibold tracking-wider uppercase">
+                  <span className="px-1.5 py-0.2 rounded bg-warning-soft text-warning border border-warning/30 text-[13px] font-semibold tracking-wider uppercase">
                     Demo data
                   </span>
                 )}
@@ -343,28 +276,23 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                             <span>{takeaway.text}</span>
                           </div>
                           {vid && (
-                            <button
-                              type="button"
-                              onClick={() => handleCitationClick(vid)}
-                              onMouseEnter={() => onHoverValueId?.(vid)}
-                              onMouseLeave={() => onHoverValueId?.(null)}
-                              className="px-1.5 py-0.5 rounded bg-surface-raised border border-border text-[9px] font-mono text-primary font-semibold hover:border-primary hover:bg-primary-soft cursor-pointer transition-colors inline-flex items-center space-x-0.5 flex-shrink-0"
-                              title={`Source marker for: ${vid}`}
-                            >
-                              <span>[{vid}]</span>
-                              <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                            </button>
+                            <ValueMarker
+                              valueId={vid}
+                              valueRef={valueRefs[vid]}
+                              onHoverValueId={onHoverValueId}
+                              onOpenEvidence={onOpenEvidence}
+                            />
                           )}
                         </div>
 
                         {/* Plain meaning description & Explain on tap */}
                         {takeaway.plain_meaning && (
-                          <div className="pl-3.5 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
+                          <div className="pl-3.5 flex flex-wrap items-center gap-1.5 text-[13px] text-text-muted">
                             <span>{takeaway.plain_meaning}</span>
                             <button
                               type="button"
                               onClick={() => setActiveExplainId(isExpanded ? null : `takeaway-${idx}`)}
-                              className="text-[10px] text-primary hover:underline font-medium inline-flex items-center space-x-0.5"
+                              className="text-[13px] text-primary hover:underline font-medium inline-flex items-center space-x-0.5"
                             >
                               <HelpCircle className="w-2.5 h-2.5" />
                               <span>{isExpanded ? 'Hide explanation' : 'Explain term'}</span>
@@ -374,8 +302,8 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
 
                         {/* On-Tap Explain Popover */}
                         {isExpanded && takeaway.plain_meaning && (
-                          <div className="ml-3.5 p-2 rounded bg-surface-raised border border-border text-[11px] text-text space-y-1">
-                            <div className="font-semibold text-primary text-[11px]">
+                          <div className="ml-3.5 p-2 rounded bg-surface-raised border border-border text-[13px] text-text space-y-1">
+                            <div className="font-semibold text-primary text-[13px]">
                               {takeaway.metric_id ? takeaway.metric_id.replace('_', ' ').toUpperCase() : 'Financial Term'}
                             </div>
                             <p className="text-text-muted leading-relaxed">{takeaway.plain_meaning}</p>
@@ -383,7 +311,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onAskQuestion(`What does ${takeaway.metric_id || 'this parameter'} mean in finance?`)}
-                                className="text-[10px] text-primary hover:underline flex items-center space-x-1 mt-1 font-medium"
+                                className="text-[13px] text-primary hover:underline flex items-center space-x-1 mt-1 font-medium"
                               >
                                 <MessageSquare className="w-2.5 h-2.5" />
                                 <span>Ask chatbot about this measure &rarr;</span>
@@ -399,7 +327,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                 {/* 3. Want to understand more? Suggested Questions */}
                 {suggestedQuestions.length > 0 && (
                   <div className="pt-2 border-t border-border/70 flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold text-text flex items-center space-x-1">
+                    <span className="text-[13px] font-semibold text-text flex items-center space-x-1">
                       <HelpCircle className="w-3 h-3 text-text-muted" />
                       <span>Want to understand more?</span>
                     </span>
@@ -409,7 +337,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                           key={qIdx}
                           type="button"
                           onClick={() => onAskQuestion?.(q)}
-                          className="px-2 py-1 rounded-full bg-surface-raised border border-border text-[11px] text-primary font-medium hover:border-primary hover:bg-primary-soft transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded-full bg-surface-raised border border-border text-[13px] text-primary font-medium hover:border-primary hover:bg-primary-soft transition-colors cursor-pointer"
                         >
                           {q}
                         </button>
@@ -425,7 +353,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-semibold text-text">In-Depth Parameter Analysis</div>
-                  <span className="text-[10px] text-text-subtle font-mono">Detailed Analytical View</span>
+                  <span className="text-[13px] text-text-subtle font-mono">Detailed Analytical View</span>
                 </div>
 
                 {/* Render sections directly without repeating in a separate boxed list */}
@@ -449,12 +377,12 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
 
             {/* Data Gaps (filtered of banking exemptions) */}
             {visibleDataGaps.length > 0 && (
-              <div className="p-3 rounded bg-surface-raised border border-border text-xs text-text-subtle space-y-1">
-                <div className="font-semibold text-text text-[11px] flex items-center space-x-1">
+              <div data-testid="data-gaps-box" className="p-3 rounded bg-surface-raised border border-border text-xs text-text-subtle space-y-1">
+                <div className="font-semibold text-text text-[13px] flex items-center space-x-1">
                   <Info className="w-3 h-3 text-text-muted" />
-                  <span>Disclosed Parameter Variances:</span>
+                  <span>Not available or not applicable</span>
                 </div>
-                <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+                <ul className="list-disc list-inside space-y-0.5 text-[13px]">
                   {visibleDataGaps.map((gap, idx) => (
                     <li key={idx}>{gap}</li>
                   ))}
@@ -469,72 +397,30 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
                   <FileText className="w-3.5 h-3.5 text-text-muted" />
                   <span>Data sources:</span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[13px]" data-testid="data-sources">
                   {instruments.map((inst) => {
-                    const symbol = inst.symbol;
-                    // Check if instrument has any filing verified value in metricRows
-                    let firstEvId: string | null = null;
-                    if (metricRows) {
-                      for (const r of metricRows) {
-                        const vo = r.values[inst.instrument_id];
-                        if (vo && vo.evidence_ids && vo.evidence_ids.length > 0) {
-                          firstEvId = vo.evidence_ids[0];
-                          break;
-                        }
-                      }
+                    const sources = new Set<string>();
+                    let latestAsOf: string | null = null;
+                    for (const r of metricRows || []) {
+                      const vo = r.values[inst.instrument_id];
+                      if (!vo || vo.value === null) continue;
+                      if (vo.source_name) sources.add(vo.source_name);
+                      const d = vo.as_of ? String(vo.as_of).slice(0, 10) : null;
+                      if (d && (!latestAsOf || d > latestAsOf)) latestAsOf = d;
                     }
-
                     return (
                       <div
                         key={inst.instrument_id}
-                        className="p-2.5 rounded bg-surface-raised border border-border flex items-center justify-between"
+                        data-testid={`data-source-${inst.symbol}`}
+                        className="p-2.5 rounded bg-surface-raised border border-border"
                       >
-                        <div className="min-w-0 pr-2">
-                          <div className="font-semibold text-text truncate">{inst.name}</div>
-                          <div className="text-[10px] font-mono text-text-subtle truncate">
-                            {inst.symbol} · Provider data
-                          </div>
+                        <div className="font-semibold text-text truncate">
+                          {inst.name} <span className="font-mono text-text-subtle">({inst.symbol})</span>
                         </div>
-                        <div className="flex items-center space-x-1.5 flex-shrink-0">
-                          {firstEvId && (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                try {
-                                  const evRes = await apiClient.getEvidence(firstEvId!);
-                                  if (evRes.data && onOpenEvidence) {
-                                    onOpenEvidence({
-                                      evidence_id: evRes.data.evidence_id,
-                                      document_id: evRes.data.doc_id,
-                                      version_id: evRes.data.version_id,
-                                      page_number: evRes.data.page,
-                                      quote: evRes.data.quote,
-                                      section_title: evRes.data.section_path || evRes.data.document_title || 'Financial Statements',
-                                      url: `http://127.0.0.1:8000/v1/filings/${encodeURIComponent(evRes.data.version_id)}/pdf#page=${evRes.data.page}`,
-                                    });
-                                  }
-                                } catch {
-                                  // Fallback
-                                }
-                              }}
-                              className="px-2 py-1 rounded bg-success-soft text-success border border-success/30 font-mono text-[10px] font-medium hover:bg-success/20 transition-colors flex items-center space-x-1"
-                              title="Open verified regulatory filing"
-                            >
-                              <FileText className="w-3 h-3" />
-                              <span>Filing Page</span>
-                            </button>
-                          )}
-                          <a
-                            href={`https://www.google.com/finance/quote/${encodeURIComponent(symbol)}:NSE`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-2 py-1 rounded bg-surface border border-border text-text hover:text-primary text-[10px] font-mono transition-colors flex items-center space-x-1"
-                            title="View provider market quotes on NSE"
-                          >
-                            <span>Provider feed</span>
-                            <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                          </a>
+                        <div className="text-[13px] text-text-muted">
+                          {sources.size > 0 ? Array.from(sources).join(' · ') : 'No source recorded'}
                         </div>
+                        <div className="text-[13px] text-text-subtle">As of {latestAsOf ?? 'not recorded'}</div>
                       </div>
                     );
                   })}
@@ -545,7 +431,7 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
         )}
 
         {/* Fallback empty view */}
-        {!isLoading && !summaryData && (
+        {!isLoading && !summaryData && !signedOut && (
           <div className="p-8 text-center text-xs text-text-subtle space-y-2">
             <Database className="w-6 h-6 mx-auto opacity-60" />
             <p>Select at least 2 stocks in the picker above to generate a comparison summary.</p>
@@ -554,12 +440,12 @@ export const CompareSummaryPanel: React.FC<CompareSummaryPanelProps> = ({
       </div>
 
       {/* Mandatory Statutory Footer Notices */}
-      <div className="px-5 py-3 border-t border-border bg-surface-raised flex flex-col space-y-1 text-[11px] text-text-subtle">
+      <div className="px-5 py-3 border-t border-border bg-surface-raised flex flex-col space-y-1 text-[13px] text-text-subtle">
         <div className="flex items-center space-x-1.5 text-text-muted font-medium">
           <ShieldAlert className="w-3.5 h-3.5 text-warning" />
           <span>{summaryData?.ai_notice || 'Educational information from standardized parameters, non-advisory.'}</span>
         </div>
-        <div className="font-mono text-[10px]">
+        <div className="font-mono text-[13px]">
           {summaryData?.disclaimer ||
             'Educational information, not investment advice. Not a SEBI-registered adviser or research analyst. Data may be delayed or incomplete.'}
         </div>

@@ -36,6 +36,7 @@ from app.services.m3_learning.example_engine import (
 )
 from app.services.m3_learning.glossary_service import GlossaryService
 from scripts.draft_glossary import NEW_BEGINNER_TERMS, EXISTING_TERMS_PEDAGOGY, draft_glossary
+from app.api.deps_auth import Principal
 
 
 @pytest.fixture(scope="module")
@@ -178,7 +179,7 @@ def test_admin_approve_and_reject_flow(db_session: Session):
     # 1. Approve term
     approve_resp = approve_glossary_term(
         term_id=test_term_id,
-        reviewer_id="lead_finance_curator",
+        admin=Principal("lead_finance_curator", "ADMIN"),
         note="Approved after statutory SEBI review",
         db=db_session,
     )
@@ -196,7 +197,7 @@ def test_admin_approve_and_reject_flow(db_session: Session):
     # 2. Reject / return to draft
     reject_resp = reject_glossary_term(
         term_id=test_term_id,
-        reviewer_id="lead_finance_curator",
+        admin=Principal("lead_finance_curator", "ADMIN"),
         note="Reverting for additional example revisions",
         db=db_session,
     )

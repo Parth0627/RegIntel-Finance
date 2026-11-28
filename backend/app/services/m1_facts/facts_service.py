@@ -21,6 +21,7 @@ from app.schemas.facts import (
     FactItemResponse,
     SourceSummaryItem,
 )
+from app.services.sector_groups import group_for_registry
 
 
 class FactsService:
@@ -67,7 +68,7 @@ class FactsService:
             cin=company.cin,
             isin=company.isin,
             sector=company.sector,
-            sector_group=company.sector_group or company.sector,
+            sector_group=group_for_registry(company.sector_group, company.sector, company.canonical_name),
             coverage_state=cov["coverage_state"],
             filing_count=cov["filing_count"],
             accepted_fact_count=cov["accepted_fact_count"],
@@ -82,12 +83,14 @@ class FactsService:
         company_id: str,
         notes: str | None = None,
         requested_by: str = "user",
+        requested_by_user_id: str | None = None,
     ) -> IngestionRequestResponse:
         """Records an ingestion request for an uningested registry company."""
         req = await self.repo.create_ingestion_request(
             company_id=company_id,
             notes=notes,
             requested_by=requested_by,
+            requested_by_user_id=requested_by_user_id,
         )
         return IngestionRequestResponse(
             request_id=req.request_id,
@@ -102,7 +105,7 @@ class FactsService:
         )
 
     async def get_admin_coverage(self) -> AdminCoverageResponse:
-        """Retrieves administrative coverage matrix across all 20 companies and pending ingestion requests."""
+        """Coverage matrix for every registered company (hidden ones too) and ingestion requests."""
         company_rows, requests = await self.repo.get_admin_coverage_data()
         comp_items = [AdminCompanyCoverageItem(**r) for r in company_rows]
         req_items = [

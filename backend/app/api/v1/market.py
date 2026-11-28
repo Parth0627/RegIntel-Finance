@@ -15,8 +15,29 @@ from app.schemas.market_dashboard import (
     SectorsResponseData,
 )
 from app.services.market.dashboard_service import MarketDashboardService
+from app.api.deps_auth import public
 
-router = APIRouter(prefix="/market", tags=["market"])
+# Read-only, open to everyone
+router = APIRouter(prefix="/market", tags=["market"], dependencies=[Depends(public)])
+
+
+@router.get("/status", response_model=ResponseEnvelope[dict])
+def get_market_data_status(
+    db: Annotated[Session, Depends(get_sync_db)],
+) -> ResponseEnvelope[dict]:
+    """Market open/closed from the NSE calendar, real-price freshness, and data-source health."""
+    from app.core.config import get_settings
+    from app.services.market.market_status import build_market_status
+    from app.services.market.price_refresh import get_default_service
+
+    svc = get_default_service()
+    data = build_market_status(
+        db,
+        primary=svc.primary,
+        fallback=svc.fallback,
+        scheduler_enabled=get_settings().PRICE_REFRESH_ENABLED,
+    )
+    return ok_response(data=data)
 
 
 @router.get("/overview", response_model=ResponseEnvelope[MarketOverviewResponseData])

@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// The API the dev and preview servers proxy /v1 to. Tests point this at an isolated test API.
+const apiTarget = process.env.VITE_API_TARGET || 'http://127.0.0.1:8000'
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
@@ -9,7 +12,7 @@ export default defineConfig({
     host: true,
     proxy: {
       '/v1': {
-        target: 'http://127.0.0.1:8000',
+        target: apiTarget,
         changeOrigin: true,
       },
     },
@@ -19,7 +22,7 @@ export default defineConfig({
     host: true,
     proxy: {
       '/v1': {
-        target: 'http://127.0.0.1:8000',
+        target: apiTarget,
         changeOrigin: true,
       },
     },

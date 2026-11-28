@@ -9,6 +9,7 @@ from app.core.envelope import ResponseEnvelope, ok_response
 from app.db.session import get_db_session
 from app.schemas.companies import IngestionRequestCreate, IngestionRequestResponse
 from app.services.m1_facts.facts_service import FactsService
+from app.api.deps_auth import CurrentUser
 
 router = APIRouter(prefix="/ingestion-requests", tags=["Ingestion Requests"])
 
@@ -21,6 +22,7 @@ router = APIRouter(prefix="/ingestion-requests", tags=["Ingestion Requests"])
 )
 async def create_ingestion_request(
     payload: IngestionRequestCreate,
+    user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> ResponseEnvelope[IngestionRequestResponse]:
     """Records an ingestion request in the database without immediately triggering processing."""
@@ -28,7 +30,9 @@ async def create_ingestion_request(
     result = await service.create_ingestion_request(
         company_id=payload.company_id,
         notes=payload.notes,
-        requested_by=payload.requested_by,
+        # Who asked comes from the token; the free-text label is not trusted
+        requested_by="customer",
+        requested_by_user_id=user.user_id,
     )
     return ok_response(data=result)
 

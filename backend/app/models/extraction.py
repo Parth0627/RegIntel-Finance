@@ -43,6 +43,9 @@ class ClosedRelationType(enum.StrEnum):
     SUPPLIES_TO = "SUPPLIES_TO"
     AUDITS = "AUDITS"
     LENDS_TO = "LENDS_TO"
+    CEO_OF = "CEO_OF"
+    CFO_OF = "CFO_OF"
+    COMPANY_SECRETARY_OF = "COMPANY_SECRETARY_OF"
 
 
 class ExtractionRun(Base):

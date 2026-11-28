@@ -9,6 +9,7 @@ from app.db.session import get_db_session
 from app.repositories.indexing_repository import IndexingRepository
 from app.schemas.indexing import ChunkSearchHit, SearchDebugResponse
 from app.services.m1_ingestion.embedding_service import BGESmallEmbeddingService
+from app.api.deps_auth import require_admin
 
 logger = logging.getLogger("regintel.api.debug")
 router = APIRouter(prefix="/debug", tags=["Debug (Non-Public / Internal Dev Only)"])
@@ -21,7 +22,7 @@ router = APIRouter(prefix="/debug", tags=["Debug (Non-Public / Internal Dev Only
     description=(
         "Internal debug endpoint for inspecting lexical, dense, and hybrid RRF "
         "retrieval results with provenance."
-    ),
+    ), dependencies=[Depends(require_admin)],
 )
 async def debug_search(
     q: str = Query(..., min_length=1, description="Search query string"),

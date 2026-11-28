@@ -20,6 +20,7 @@ from app.schemas.entities import (
     ResolveMentionRequest,
 )
 from app.services.m1_extraction.entity_resolver import EntityResolutionService
+from app.api.deps_auth import public, require_admin
 
 router = APIRouter(tags=["Entities"])
 
@@ -28,7 +29,7 @@ router = APIRouter(tags=["Entities"])
     "/entities/resolve",
     response_model=ResponseEnvelope[BatchResolutionResponse],
     status_code=status.HTTP_200_OK,
-    summary="Resolve batch entity mentions",
+    summary="Resolve batch entity mentions", dependencies=[Depends(require_admin)],
 )
 async def resolve_mentions(
     request: ResolveMentionRequest,
@@ -91,7 +92,7 @@ async def resolve_mentions(
     "/entities/{entity_id}",
     response_model=ResponseEnvelope[EntityResponse],
     status_code=status.HTTP_200_OK,
-    summary="Get canonical entity with aliases",
+    summary="Get canonical entity with aliases", dependencies=[Depends(public)],
 )
 async def get_entity(
     entity_id: str,
@@ -133,7 +134,7 @@ async def get_entity(
     "/entity-aliases",
     response_model=ResponseEnvelope[list[EntityAliasItem]],
     status_code=status.HTTP_200_OK,
-    summary="List entity aliases filtered by review status",
+    summary="List entity aliases filtered by review status", dependencies=[Depends(require_admin)],
 )
 async def list_entity_aliases(
     session: Annotated[AsyncSession, Depends(get_db_session)],
@@ -180,7 +181,7 @@ async def list_entity_aliases(
     "/entity-aliases/{alias_id}/approve",
     response_model=ResponseEnvelope[EntityAliasItem],
     status_code=status.HTTP_200_OK,
-    summary="Approve a pending entity alias",
+    summary="Approve a pending entity alias", dependencies=[Depends(require_admin)],
 )
 async def approve_alias(
     alias_id: str,
@@ -210,7 +211,7 @@ async def approve_alias(
     "/entities/merge",
     response_model=ResponseEnvelope[MergeEntityResponse],
     status_code=status.HTTP_200_OK,
-    summary="Merge source entity into target entity with audit trail",
+    summary="Merge source entity into target entity with audit trail", dependencies=[Depends(require_admin)],
 )
 async def merge_entities(
     request: MergeEntityRequest,

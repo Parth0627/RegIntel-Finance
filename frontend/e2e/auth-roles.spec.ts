@@ -1,278 +1,218 @@
-import { test, expect } from '@playwright/test';
-import * as path from 'path';
+/**
+ * Real authentication flows in the browser (AUTH-4).
+ *
+ * Needs the isolated test API: run `npm run test:auth-e2e` (e2e/run-auth-e2e.mjs). Codes are read
+ * from the file email backend's folder; the admin password is random per run and only in memory.
+ */
+import { test, expect, Page } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ARTIFACT_DIR = 'C:/Users/artha/.gemini/antigravity/brain/6abc9f49-0237-4c91-9cb7-1883270b3edb';
+const MAIL_DIR = process.env.E2E_MAIL_DIR || '';
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || '';
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || '';
+const SHOTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'screenshots', 'auth-4');
 
-test.describe('M1.15 Role-Based Authentication & Two Interface Shells', () => {
-  test.beforeEach(async ({ page }) => {
-    // Clear storage before each test for clean session state
-    await page.goto('/');
-    await page.evaluate(() => localStorage.clear());
-  });
+const stamp = Date.now();
+const email = `reader.${stamp}@example.com`;
+const password = 'Harbour-Lantern-42';
+const newPassword = 'Quiet-Meadow-Orbit-7';
 
-  test('1. Customer Self Sign-Up creates role USER and cannot yield ADMIN', async ({ page }) => {
-    await page.goto('/login');
+test.skip(!MAIL_DIR || !ADMIN_PASSWORD, 'Run through e2e/run-auth-e2e.mjs');
+test.describe.configure({ mode: 'serial' });
 
-    // Switch to Create account tab
-    await page.getByRole('button', { name: /^create account/i }).click();
-
-    // Fill in registration form
-    await page.fill('input[placeholder="e.g. Jane Doe"]', 'Alice Customer');
-    await page.fill('input[type="email"]', 'alice@customer.com');
-    await page.fill('input[type="password"]', 'secret123');
-
-    // Submit registration
-    await page.locator('button[type="submit"]:has-text("Create account")').click();
-
-    // Lands on /intelligence under CustomerShell
-    await expect(page).toHaveURL(/\/intelligence/);
-
-    // Verify stored user role is strictly USER
-    const sessionStr = await page.evaluate(() => localStorage.getItem('regintel_auth_session'));
-    expect(sessionStr).toBeTruthy();
-    const session = JSON.parse(sessionStr!);
-    expect(session.user.role).toBe('USER');
-    expect(session.user.email).toBe('alice@customer.com');
-  });
-
-  test('2. CustomerShell DOM contains ZERO admin navigation links', async ({ page }) => {
-    // Sign in as customer
-    await page.goto('/login');
-    await page.fill('input[type="email"]', 'user@regintel.com');
-    await page.fill('input[type="password"]', 'password123');
-    await page.locator('button[type="submit"]:has-text("Sign in")').click();
-
-    await expect(page).toHaveURL(/\/intelligence/);
-
-    // Assert customer navigation links are present
-    await expect(page.getByRole('button', { name: /company intelligence/i })).toBeVisible();
-
-    // Assert ADMIN-ONLY links are completely absent from CustomerShell DOM
-    const navButtons = page.locator('nav[aria-label="Product modules"] button');
-    const buttonTexts = await navButtons.allInnerTexts();
-    expect(buttonTexts).not.toContain('Overview');
-    expect(buttonTexts).not.toContain('Review Queue');
-    expect(buttonTexts).not.toContain('Coverage Matrix');
-    expect(buttonTexts).not.toContain('System Health');
-
-    const bodyText = await page.locator('body').innerText();
-    expect(bodyText).not.toContain('Review Queue');
-    expect(bodyText).not.toContain('Coverage Matrix');
-    expect(bodyText).not.toContain('System Health');
-
-    const adminLinks = page.locator('a[href*="/admin"], button:has-text("Admin Console")');
-    expect(await adminLinks.count()).toBe(0);
-  });
-
-  test('3. Direct visit to /admin/* as Customer is blocked by AccessDeniedPage', async ({ page }) => {
-    // Sign in as customer first
-    await page.goto('/login');
-    await page.fill('input[type="email"]', 'user@regintel.com');
-    await page.fill('input[type="password"]', 'password123');
-    await page.locator('button[type="submit"]:has-text("Sign in")').click();
-    await expect(page).toHaveURL(/\/intelligence/);
-
-    // Attempt direct navigation to /admin/review
-    await page.goto('/admin/review');
-
-    // Asserts AccessDeniedPage is rendered with 403 Forbidden
-    await expect(page.locator('text=You do not have access to this page')).toBeVisible();
-    await expect(page.locator('text=HTTP 403 Forbidden')).toBeVisible();
-
-    // Click return to Company Intelligence
-    await page.getByRole('button', { name: /return to company intelligence/i }).click();
-    await expect(page).toHaveURL(/\/intelligence/);
-  });
-
-  test('4. /admin/login rejects Customer credentials with generic message and sets no session', async ({ page }) => {
-    await page.goto('/admin/login');
-
-    // Attempt to sign in with customer credentials
-    await page.fill('input[type="email"]', 'user@regintel.com');
-    await page.fill('input[type="password"]', 'password123');
-    await page.locator('button[type="submit"]:has-text("Sign in to Console")').click();
-
-    // Generic error must be shown without revealing role
-    await expect(page.locator('text=Invalid email or password')).toBeVisible();
-
-    // Verify NO session was created in localStorage
-    const sessionStr = await page.evaluate(() => localStorage.getItem('regintel_auth_session'));
-    expect(sessionStr).toBeNull();
-  });
-
-  test('5. Signed-in Customer visiting /admin/login is redirected to / with no error message', async ({ page }) => {
-    // Sign in as customer
-    await page.goto('/login');
-    await page.fill('input[type="email"]', 'user@regintel.com');
-    await page.fill('input[type="password"]', 'password123');
-    await page.locator('button[type="submit"]:has-text("Sign in")').click();
-    await expect(page).toHaveURL(/\/intelligence/);
-
-    // Visit /admin/login
-    await page.goto('/admin/login');
-
-    // Should redirect to / without admin error
-    await expect(page).toHaveURL(/\//);
-    const bodyText = await page.locator('body').innerText();
-    expect(bodyText).not.toContain('Invalid email or password');
-  });
-
-  test('6. Admin signs in at /admin/login, enters AdminShell, uses Customer View, and returns', async ({ page }) => {
-    await page.goto('/admin/login');
-
-    // Sign in as admin
-    await page.fill('input[type="email"]', 'admin@regintel.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.locator('button[type="submit"]:has-text("Sign in to Console")').click();
-
-    // Lands on /admin with AdminShell
-    await expect(page).toHaveURL(/\/admin/);
-    await expect(page.locator('text=Administrator')).toBeVisible();
-    await expect(page.locator('text=Operator Console Overview')).toBeVisible();
-
-    // Sidebar navigation works
-    await page.getByRole('button', { name: /^review queue/i }).click();
-    await expect(page).toHaveURL(/\/admin\/review/);
-
-    // Switch to Customer View
-    await page.getByRole('button', { name: /customer view/i }).first().click();
-    await expect(page).toHaveURL(/\/intelligence/);
-
-    // Slim top bar must be visible with "Back to admin console"
-    await expect(page.locator('text=Viewing product as Administrator')).toBeVisible();
-    const backBtn = page.getByRole('button', { name: /back to admin console/i });
-    await expect(backBtn).toBeVisible();
-
-    // Click back to admin console
-    await backBtn.click();
-    await expect(page).toHaveURL(/\/admin/);
-
-    // Sign out from Admin menu
-    await page.getByLabel('Admin account menu').click();
-    await page.getByRole('button', { name: /sign out/i }).click();
-    await expect(page).toHaveURL(/\/admin\/login/);
-  });
-
-  test('7. Admin signing in on /login lands on /admin', async ({ page }) => {
-    await page.goto('/login');
-
-    // Sign in with admin credentials on customer login page
-    await page.fill('input[type="email"]', 'admin@regintel.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.locator('button[type="submit"]:has-text("Sign in")').click();
-
-    // Requirement: Customer page sign-in with ADMIN lands on /admin
-    await expect(page).toHaveURL(/\/admin/);
-    await expect(page.locator('text=Operator Console Overview')).toBeVisible();
-  });
-
-  test('8. Signed-out visitor to /admin/* is redirected to /admin/login with returnTo', async ({ page }) => {
-    await page.goto('/admin/coverage');
-
-    // Lands on /admin/login
-    await expect(page).toHaveURL(/\/admin\/login/);
-    await expect(page.locator('text=Administrator sign in')).toBeVisible();
-  });
-
-  test('9. Captures required visual screenshots in Light & Dark (Desktop & Tablet)', async ({ page }) => {
-    // A. Customer Login Page with Admin Link (/login)
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/login');
-    await page.waitForSelector('text=Administrator? Sign in here');
-
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'customer_login_light_desktop.png'),
-    });
-
-    await page.locator('#theme-toggle-button').click();
-    await page.getByRole('menuitem', { name: /^dark/i }).click();
-    await page.waitForTimeout(300);
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'customer_login_dark_desktop.png'),
-    });
-
-    // Tablet Login
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'customer_login_dark_tablet.png'),
-    });
-
-    // B. Admin Login Page (/admin/login)
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/admin/login');
-    await page.waitForSelector('text=Administrator sign in');
-
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'admin_login_dark_desktop.png'),
-    });
-
-    await page.locator('#theme-toggle-button').click();
-    await page.getByRole('menuitem', { name: /^light/i }).click();
-    await page.waitForTimeout(300);
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'admin_login_light_desktop.png'),
-    });
-
-    // Tablet Admin Login
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'admin_login_light_tablet.png'),
-    });
-
-    // C. Admin Overview (/admin)
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.fill('input[type="email"]', 'admin@regintel.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.locator('button[type="submit"]:has-text("Sign in to Console")').click();
-    await page.waitForSelector('text=Operator Console Overview');
-
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'admin_overview_light_desktop.png'),
-    });
-
-    await page.locator('#theme-toggle-button').click();
-    await page.getByRole('menuitem', { name: /^dark/i }).click();
-    await page.waitForTimeout(300);
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'admin_overview_dark_desktop.png'),
-    });
-
-    // Tablet Admin Overview
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'admin_overview_dark_tablet.png'),
-    });
-
-    // D. Customer View as Admin with slim "Back to admin console" bar
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.getByRole('button', { name: /customer view/i }).first().click();
-    await page.waitForSelector('text=Viewing product as Administrator');
-
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'customer_view_as_admin_dark_desktop.png'),
-    });
-
-    await page.locator('#theme-toggle-button').click();
-    await page.getByRole('menuitem', { name: /^light/i }).click();
-    await page.waitForTimeout(300);
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'customer_view_as_admin_light_desktop.png'),
-    });
-
-    // E. Access Denied Page (Customer accessing /admin)
-    await page.goto('/access-denied');
-    await page.waitForSelector('text=You do not have access to this page');
-
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'access_denied_light_desktop.png'),
-    });
-
-    await page.locator('#theme-toggle-button').click();
-    await page.getByRole('menuitem', { name: /^dark/i }).click();
-    await page.waitForTimeout(300);
-    await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'access_denied_dark_desktop.png'),
-    });
-  });
+// Follow the emulated colour scheme so each screenshot can be taken in light and dark
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('regintel_theme', 'system'));
 });
 
+const mailsTo = (to: string) =>
+  fs
+    .readdirSync(MAIL_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((f) => JSON.parse(fs.readFileSync(path.join(MAIL_DIR, f), 'utf-8')))
+    .filter((m) => m.to === to);
+
+/** The newest code sent to an address after `after` earlier emails, waiting for the background send. */
+const latestCode = async (to: string, after = 0): Promise<string> => {
+  for (let i = 0; i < 40; i++) {
+    const mails = mailsTo(to);
+    if (mails.length > after) {
+      const match = /\b(\d{6})\b/.exec(mails[mails.length - 1].text);
+      if (match) return match[1];
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error('No code email arrived');
+};
+
+/** Light and dark screenshots at 1440x900, scale factor 1. */
+const shot = async (page: Page, name: string) => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(SHOTS, `${name}-${scheme}.png`) });
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+};
+
+const typeCode = async (page: Page, code: string) => {
+  await page.getByTestId('code-digit-0').click();
+  await page.keyboard.type(code);
+};
+
+const signIn = async (page: Page, who: string, pw: string) => {
+  await page.goto('/signin');
+  await page.getByLabel('Email').fill(who);
+  await page.getByLabel('Password', { exact: true }).fill(pw);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+};
+
+test('sign up, confirm the email with a code, sign in, survive a reload, sign out', async ({ page }) => {
+  await page.goto('/signin');
+  await expect(page.getByTestId('signin-page')).toBeVisible();
+  await shot(page, '01-signin');
+
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await expect(page).toHaveURL(/\/signup$/);
+  await page.getByLabel('Display name (optional)').fill('Test Reader');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('short');
+  await shot(page, '02-signup-policy');
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Create account' }).click();
+
+  await expect(page).toHaveURL(/\/verify-email$/);
+  await expect(page.getByTestId('masked-email')).toContainText("@example.com");
+  await expect(page.getByTestId('masked-email')).not.toContainText(`reader.${stamp}`);
+  await expect(page.getByTestId('resend-countdown')).toBeVisible();
+  await shot(page, '03-verify-code');
+
+  const code = await latestCode(email);
+  const wrong = code === '000000' ? '111111' : '000000';
+  await typeCode(page, wrong);
+  await expect(page.getByText('That code is not valid or has expired.')).toBeVisible();
+  await shot(page, '04-verify-wrong-code');
+
+  // Clear the boxes and enter the real code: the sixth digit submits by itself
+  await page.getByTestId('code-digit-5').click();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Backspace');
+  await typeCode(page, code);
+  await expect(page.getByTestId('verify-done')).toBeVisible();
+  await shot(page, '05-verify-done');
+
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/signin$/);
+  await expect(page.getByLabel('Email')).toHaveValue(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/localhost:\d+\/$/);
+  await expect(page.getByTestId('avatar-menu-button')).toBeVisible();
+
+  // The access token lives in memory only; the refresh cookie restores the session
+  const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+  expect(stored).not.toMatch(/eyJ[A-Za-z0-9_-]+\./);
+  await page.reload();
+  await expect(page.getByTestId('avatar-menu-button')).toBeVisible();
+
+  await page.getByTestId('avatar-menu-button').click();
+  await expect(page.getByTestId('avatar-menu')).toContainText('Account');
+  await expect(page.getByTestId('admin-console-link')).toHaveCount(0);
+  await shot(page, '06-avatar-menu-customer');
+  await page.getByTestId('sign-out').click();
+  await expect(page.getByTestId('header-sign-in')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('header-sign-in')).toBeVisible();
+});
+
+test('a customer cannot open the admin console and sees no admin links', async ({ page }) => {
+  await signIn(page, email, password);
+  await expect(page.getByTestId('avatar-menu-button')).toBeVisible();
+  await page.goto('/admin/review');
+  await expect(page.getByTestId('no-access-page')).toBeVisible();
+  expect(await page.content()).not.toContain('Admin console');
+  await shot(page, '07-no-access');
+
+  // The API agrees: an admin route answers 403 for this account
+  const status = await page.evaluate(async () => {
+    const refresh = await fetch('/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const token = (await refresh.json()).data.access_token;
+    const res = await fetch('/v1/admin/coverage', { headers: { Authorization: `Bearer ${token}` } });
+    return res.status;
+  });
+  expect(status).toBe(403);
+});
+
+test('account page: change the display name', async ({ page }) => {
+  await signIn(page, email, password);
+  await expect(page.getByTestId('avatar-menu-button')).toBeVisible();
+  await page.getByTestId('avatar-menu-button').click();
+  await page.getByRole('menuitem', { name: 'Account' }).click();
+  await expect(page.getByTestId('account-page')).toBeVisible();
+  await page.getByLabel('Display name').fill('Renamed Reader');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(page.getByText('Display name saved.')).toBeVisible();
+  await shot(page, '08-account');
+});
+
+test('forgot password: code, new password works and the old one does not', async ({ page }) => {
+  await page.goto('/signin');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await expect(page.getByLabel('Email')).toHaveValue(email);
+  await shot(page, '09-forgot-email');
+
+  const before = mailsTo(email).length;
+  await page.getByRole('button', { name: 'Send reset code' }).click();
+  await expect(page.getByTestId('masked-email')).toBeVisible();
+  await shot(page, '10-reset-code');
+  await typeCode(page, await latestCode(email, before));
+
+  await expect(page.getByLabel('New password', { exact: true })).toBeVisible();
+  await page.getByLabel('New password', { exact: true }).fill(newPassword);
+  await page.getByLabel('Confirm new password').fill(newPassword);
+  await shot(page, '11-reset-new-password');
+  await page.getByRole('button', { name: 'Save new password' }).click();
+  await expect(page.getByTestId('reset-done')).toBeVisible();
+  await shot(page, '12-reset-done');
+
+  await signIn(page, email, password);
+  await expect(page.getByRole('alert').or(page.getByText(/incorrect|not match|invalid/i)).first()).toBeVisible();
+  await expect(page.getByTestId('signin-page')).toBeVisible();
+  await shot(page, '13-signin-wrong-password');
+
+  await signIn(page, email, newPassword);
+  await expect(page.getByTestId('avatar-menu-button')).toBeVisible();
+});
+
+test('signed out: Portfolio asks to sign in and returns there; AI features show a prompt', async ({ page }) => {
+  await page.goto('/terms');
+  await expect(page.getByTestId('sign-in-prompt')).toBeVisible();
+  await shot(page, '14-terms-sign-in-prompt');
+
+  await page.goto('/portfolio');
+  await expect(page).toHaveURL(/\/signin\?returnTo=%2Fportfolio$/);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(newPassword);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/portfolio$/);
+});
+
+test('the admin signs in and reaches the console', async ({ page }) => {
+  await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByTestId('no-access-page')).toHaveCount(0);
+  await shot(page, '15-admin-console');
+
+  await page.goto('/markets');
+  await page.getByTestId('avatar-menu-button').click();
+  await expect(page.getByTestId('admin-console-link')).toBeVisible();
+  await shot(page, '16-avatar-menu-admin');
+});

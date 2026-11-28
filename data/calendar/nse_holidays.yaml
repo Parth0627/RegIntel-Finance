@@ -1,0 +1,17 @@
+# NSE trading holidays (equity segment), one ISO date per line, per year.
+#
+# FILL THIS IN from the official NSE holiday circular for each year.
+# Dates are intentionally left empty: the app never guesses holidays.
+# While a year is empty, the app treats every weekday as a trading day and
+# reports "holiday calendar not loaded" in the market status, so a holiday will
+# show up as a missing day instead of being silently skipped.
+#
+# Example format (do not copy these values; they are placeholders):
+#   2026:
+#     - "2026-01-26"
+#
+# Weekends (Saturday, Sunday) are always non-trading and need not be listed.
+# Special trading sessions on weekends (for example Muhurat trading) are not supported.
+
+2026: []
+2027: []

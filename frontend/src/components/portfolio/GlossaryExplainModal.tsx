@@ -141,15 +141,15 @@ export const GlossaryExplainModal: React.FC<GlossaryExplainModalProps> = ({
           {entry ? (
             <>
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-text-subtle block mb-1">
+                <span className="text-[13px] font-mono uppercase tracking-wider text-text-subtle block mb-1">
                   Definition
                 </span>
                 <p className="text-text leading-relaxed">{entry.definition}</p>
               </div>
 
               {entry.formula && (
-                <div className="p-2.5 rounded bg-surface border border-border font-mono text-[11px] text-text-muted">
-                  <span className="text-[9px] uppercase tracking-wider text-text-subtle block mb-1">
+                <div className="p-2.5 rounded bg-surface border border-border font-mono text-[13px] text-text-muted">
+                  <span className="text-[13px] uppercase tracking-wider text-text-subtle block mb-1">
                     Mathematical Formulation
                   </span>
                   <code>{entry.formula}</code>
@@ -157,7 +157,7 @@ export const GlossaryExplainModal: React.FC<GlossaryExplainModalProps> = ({
               )}
 
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-text-subtle block mb-1">
+                <span className="text-[13px] font-mono uppercase tracking-wider text-text-subtle block mb-1">
                   Simulation Context
                 </span>
                 <p className="text-text-muted leading-relaxed">{entry.interpretation}</p>
@@ -166,7 +166,7 @@ export const GlossaryExplainModal: React.FC<GlossaryExplainModalProps> = ({
           ) : (
             <div className="py-6 text-center space-y-2">
               <p className="text-text font-medium">Glossary Coming Soon</p>
-              <p className="text-text-muted text-[11px]">
+              <p className="text-text-muted text-[13px]">
                 Detailed statutory glossary and formulas for &ldquo;{termTitle || termId}&rdquo; will be available in Module 3.
               </p>
             </div>
@@ -174,10 +174,10 @@ export const GlossaryExplainModal: React.FC<GlossaryExplainModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-border bg-surface flex items-center justify-between text-[11px] text-text-subtle">
+        <div className="px-5 py-3 border-t border-border bg-surface flex items-center justify-between text-[13px] text-text-subtle">
           <a
             href={`/terms?term=${encodeURIComponent(entry?.title || termTitle || termId || '')}`}
-            className="text-primary hover:underline font-medium text-[11px] flex items-center space-x-1 font-mono"
+            className="text-primary hover:underline font-medium text-[13px] flex items-center space-x-1 font-mono"
             title="Open interactive explanation with real stock examples in Chat"
           >
             <span>Explain in Chat &rarr;</span>

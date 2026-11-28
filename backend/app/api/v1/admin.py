@@ -2,12 +2,15 @@
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps_auth import CurrentAdmin, require_admin
 from app.core.config import get_settings
 from app.core.envelope import ResponseEnvelope, ok_response
-from app.core.errors import AppError
+from app.core.errors import AppError, ValidationError
+from app.services.m3_learning import glossary_editing
+from pydantic import BaseModel, Field
 from app.db.session import get_db_session, get_sync_db
 from app.models.glossary import GlossaryCategory, GlossaryDifficulty, GlossaryStatus, GlossaryTerm
 from app.schemas.companies import AdminCoverageResponse, IngestionRequestResponse
@@ -25,45 +28,14 @@ from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 
-router = APIRouter(prefix="/admin", tags=["Admin Ingestion & Coverage"])
-
-
-def verify_admin_access(
-    authorization: Annotated[str | None, Header()] = None,
-    x_admin_token: Annotated[str | None, Header(alias="X-Admin-Token")] = None,
-) -> None:
-    """Enforces ADMIN_MODE feature flag and bearer/header admin token validation."""
-    settings = get_settings()
-    if not settings.ADMIN_MODE:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin mode is disabled in this environment.",
-        )
-
-    token = None
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.split("Bearer ", 1)[1].strip()
-    elif x_admin_token:
-        token = x_admin_token.strip()
-
-    if not token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing admin authorization token.",
-        )
-
-    if token != settings.ADMIN_TOKEN:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing admin authorization token.",
-        )
+# Every admin route requires an ADMIN account (role in the signed access token)
+router = APIRouter(prefix="/admin", tags=["Admin Ingestion & Coverage"], dependencies=[Depends(require_admin)])
 
 
 @router.get(
     "/coverage",
     response_model=ResponseEnvelope[AdminCoverageResponse],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="Get administrative coverage matrix and pending ingestion requests",
 )
 async def get_admin_coverage(
@@ -79,7 +51,6 @@ async def get_admin_coverage(
     "/ingestion-requests",
     response_model=ResponseEnvelope[list[IngestionRequestResponse]],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="List all user-submitted ingestion requests",
 )
 async def list_ingestion_requests(
@@ -94,7 +65,6 @@ async def list_ingestion_requests(
 @router.get(
     "/network-status",
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="Checks whether direct external URL fetching is enabled",
 )
 async def get_network_status() -> ResponseEnvelope[dict[str, Any]]:
@@ -110,7 +80,6 @@ async def get_network_status() -> ResponseEnvelope[dict[str, Any]]:
 @router.post(
     "/ingest",
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="Upload and ingest a regulatory filing PDF with per-stage progress",
 )
 async def admin_ingest_filing(
@@ -150,7 +119,6 @@ async def admin_ingest_filing(
     "/glossary/terms",
     response_model=ResponseEnvelope[list[GlossaryTermResponse]],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="List all glossary terms for administrative review and audit",
 )
 def list_admin_glossary_terms(
@@ -181,26 +149,67 @@ def list_admin_glossary_terms(
     return ok_response(data=results)
 
 
+class GlossaryTermUpdate(BaseModel):
+    """Fields an admin can edit. Omitted fields stay as they are."""
+
+    canonical_term: str | None = Field(None, max_length=128)
+    definition_text: str | None = None
+    plain_meaning: str | None = None
+    why_it_matters: str | None = None
+    how_to_read: str | None = None
+    simple_analogy: str | None = None
+    limitations: str | None = None
+    history_note: str | None = None
+    aliases: list[str] | None = None
+    common_misconceptions: list[str] | None = None
+    category: str | None = None
+    difficulty: str | None = None
+
+
+@router.patch(
+    "/glossary/terms/{term_id}",
+    response_model=ResponseEnvelope[GlossaryTermResponse],
+    summary="Edit a glossary term (name, text fields, category, level)",
+)
+def update_glossary_term(
+    term_id: str,
+    body: GlossaryTermUpdate,
+    admin: CurrentAdmin,
+    db: Annotated[Session, Depends(get_sync_db)] = None,
+) -> ResponseEnvelope[GlossaryTermResponse]:
+    term = glossary_editing.update_term(db, term_id, body.model_dump(exclude_unset=True), admin.user_id)
+    return ok_response(data=GlossaryService._to_response(term))
+
+
 @router.post(
     "/glossary/terms/{term_id}/approve",
     response_model=ResponseEnvelope[GlossaryTermResponse],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="Approve a draft glossary term with reviewer audit trail",
 )
 def approve_glossary_term(
     term_id: str,
-    reviewer_id: str = "admin",
+    admin: CurrentAdmin,
     note: str | None = None,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[GlossaryTermResponse]:
     """Marks a term as APPROVED and records an audit log entry."""
+    reviewer_id = admin.user_id
     stmt = select(GlossaryTerm).where(GlossaryTerm.term_id == term_id)
     term = db.scalar(stmt)
     if not term:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Glossary term '{term_id}' not found.",
+        )
+
+    # Never publish the automatic draft's placeholder text to learners
+    problems = glossary_editing.placeholder_problems(term)
+    if problems:
+        raise ValidationError(
+            "Finish these fields before approving: " + ", ".join(problems) + ".",
+            code="TERM_INCOMPLETE",
+            details={"fields": problems},
         )
 
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -227,16 +236,16 @@ def approve_glossary_term(
     "/glossary/terms/{term_id}/reject",
     response_model=ResponseEnvelope[GlossaryTermResponse],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="Reject or set a glossary term back to DRAFT",
 )
 def reject_glossary_term(
     term_id: str,
-    reviewer_id: str = "admin",
+    admin: CurrentAdmin,
     note: str | None = None,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[GlossaryTermResponse]:
     """Sets term status to DRAFT and records an audit log entry."""
+    reviewer_id = admin.user_id
     stmt = select(GlossaryTerm).where(GlossaryTerm.term_id == term_id)
     term = db.scalar(stmt)
     if not term:
@@ -269,7 +278,6 @@ def reject_glossary_term(
     "/glossary/unknown-terms",
     response_model=ResponseEnvelope[list[UnknownTermItem]],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="List unknown terms captured from user queries for triage",
 )
 def list_unknown_terms(
@@ -286,16 +294,16 @@ def list_unknown_terms(
     "/glossary/unknown-terms/{unknown_term_id}/draft",
     response_model=ResponseEnvelope[GlossaryTermResponse],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="Draft an unknown term into the glossary as DRAFT status",
 )
 def draft_unknown_term(
     unknown_term_id: str,
-    reviewer_id: str = "admin",
+    admin: CurrentAdmin,
     note: str | None = None,
     db: Annotated[Session, Depends(get_sync_db)] = None,
 ) -> ResponseEnvelope[GlossaryTermResponse]:
     """Converts an unknown term query into a draft glossary entry flagged for editorial review."""
+    reviewer_id = admin.user_id
     drafted = ChatbotService.draft_unknown_term(
         session=db,
         unknown_term_id=unknown_term_id,
@@ -314,7 +322,6 @@ def draft_unknown_term(
     "/terms/feedback",
     response_model=ResponseEnvelope[list[ChatFeedbackItem]],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="List feedback ratings submitted on chatbot responses",
 )
 def list_chatbot_feedback(
@@ -330,7 +337,6 @@ def list_chatbot_feedback(
     "/terms/usage",
     response_model=ResponseEnvelope[ChatUsageResponse],
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(verify_admin_access)],
     summary="Get aggregated usage, cache hit rate and configured capacity caps",
 )
 def get_chatbot_usage(
@@ -343,3 +349,55 @@ def get_chatbot_usage(
 
 
 
+
+
+# --------------------------------------------------------------------------- market data sources
+@router.get(
+    "/market/runs",
+    response_model=ResponseEnvelope[dict],
+    status_code=status.HTTP_200_OK,
+    summary="Recent price-provider runs and current data-source status",
+)
+def list_market_provider_runs(
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    db: Annotated[Session, Depends(get_sync_db)] = None,
+) -> ResponseEnvelope[dict]:
+    """Returns recent provider_run rows plus the market data status used by the status bar."""
+    from app.services.market.market_status import build_market_status, recent_runs
+    from app.services.market.price_refresh import _run_lock, get_default_service
+
+    svc = get_default_service()
+    return ok_response(
+        data={
+            "status": build_market_status(
+                db,
+                primary=svc.primary,
+                fallback=svc.fallback,
+                scheduler_enabled=get_settings().PRICE_REFRESH_ENABLED,
+            ),
+            "runs": recent_runs(db, limit=limit),
+            "refresh_running": _run_lock.locked(),
+        }
+    )
+
+
+@router.post(
+    "/market/refresh",
+    response_model=ResponseEnvelope[dict],
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Start a price refresh for missing trading days (runs in the background)",
+)
+def start_market_refresh(
+    background_tasks: BackgroundTasks,
+    payload: dict[str, Any] | None = None,
+) -> ResponseEnvelope[dict]:
+    """Starts an idempotent refresh; optional {"symbols": [...]} limits it to those symbols."""
+    from app.services.market.price_refresh import _run_lock, get_default_service
+
+    if _run_lock.locked():
+        return ok_response(data={"status": "already_running"})
+    symbols = None
+    if payload and isinstance(payload.get("symbols"), list):
+        symbols = [str(s).strip().upper() for s in payload["symbols"] if str(s).strip()][:100] or None
+    background_tasks.add_task(get_default_service().run, symbols)
+    return ok_response(data={"status": "started", "symbols": symbols})

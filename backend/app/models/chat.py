@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from sqlalchemy import (
     DateTime,
+    event,
     ForeignKey,
     Index,
     Integer,
@@ -35,6 +36,10 @@ class ChatSession(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     user_id: Mapped[str] = mapped_column(String(128), nullable=False, default="anonymous_learner", index=True)
+    # Signed-in owner (auth). Legacy sessions keep NULL and are not visible to anyone.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     title: Mapped[str] = mapped_column(String(255), nullable=False, default="New Conversation")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -64,6 +69,10 @@ class ChatMessage(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     session_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("chat_session.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # Signed-in owner, copied from the parent on insert (AUTH-5). NULL only for legacy rows.
+    owner_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
     role: Mapped[str] = mapped_column(String(32), nullable=False)  # 'user', 'assistant', 'system'
     content_json: Mapped[dict[str, Any]] = mapped_column(JSONType, nullable=False, default=dict)
@@ -98,3 +107,15 @@ class UnknownTerm(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+
+def _copy_session_owner(mapper, connection, target):
+    """Every chat message carries its session's owner (AUTH-5)."""
+    if target.owner_user_id is None and target.session_id:
+        table = ChatSession.__table__
+        target.owner_user_id = connection.execute(
+            table.select().with_only_columns(table.c.owner_user_id).where(table.c.id == target.session_id)
+        ).scalar()
+
+
+event.listen(ChatMessage, "before_insert", _copy_session_owner)

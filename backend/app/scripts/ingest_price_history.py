@@ -34,10 +34,37 @@ SOURCE = "yfinance"
 # NSE symbols whose Yahoo ticker differs from "<SYMBOL>.NS"
 TICKER_OVERRIDES: dict[str, str] = {
     "NIFTY 50": "^NSEI",
+    "NIFTY SMLCAP 250": "NIFTYSMLCAP250.NS",
+    "SENSEX": "^BSESN",
     "KVB": "KARURVYSYA.NS",
     "TATAMOTORS": "TMCV.NS",
     "CENTURYTEX": "ABREL.NS",
 }
+
+
+# Index rows shown on Market Overview: (symbol, name, exchange, placeholder ISIN).
+# Indices have no ISIN; the placeholder follows the existing NIFTY 50 row.
+INDEX_INSTRUMENTS: list[tuple[str, str, str, str]] = [
+    ("NIFTY 50", "NIFTY 50 Index", "NSE", "IN9999NIFTY0"),
+    ("NIFTY SMLCAP 250", "Nifty Smallcap 250 Index", "NSE", "IN9999SMCP25"),
+    ("SENSEX", "BSE SENSEX 30 Index", "BSE", "IN9999SENSEX"),
+]
+
+
+def ensure_index_instruments(session) -> list[str]:
+    """Creates the dashboard index instruments that are missing. Returns the symbols created."""
+    existing = set(session.execute(select(Instrument.symbol)).scalars().all())
+    created = []
+    for symbol, name, exchange, isin in INDEX_INSTRUMENTS:
+        if symbol in existing:
+            continue
+        session.add(
+            Instrument(symbol=symbol, name=name, exchange=exchange, isin=isin, size_bucket="UNKNOWN", is_active=True)
+        )
+        created.append(symbol)
+    if created:
+        session.commit()
+    return created
 
 
 def yahoo_ticker(symbol: str) -> str:
@@ -54,6 +81,9 @@ def ingest(years: int = 5, symbols: list[str] | None = None) -> dict[str, int]:
     session = sync_session_factory()
     report: dict[str, int] = {}
     try:
+        created = ensure_index_instruments(session)
+        if created:
+            logger.info("Created index instruments: %s", ", ".join(created))
         stmt = select(Instrument).where(Instrument.is_active.is_(True))
         if symbols:
             stmt = stmt.where(Instrument.symbol.in_(symbols))

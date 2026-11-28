@@ -157,6 +157,7 @@ class ShareholdingItem(BaseModel):
 
 class CompareShareholdingResponseData(BaseModel):
     items: list[ShareholdingItem]
+    notice: str | None = None
     legal_disclaimer: str = Field(
         default="Educational information, not investment advice. Not a SEBI-registered adviser or research analyst. Data may be delayed or incomplete."
     )

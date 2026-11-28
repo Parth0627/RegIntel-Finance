@@ -1,9 +1,11 @@
 import hashlib
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.errors import NotFoundError, ValidationError
-from app.models.filings import DocumentVersion, FilingType
+from app.models.filings import Document, DocumentVersion, FilingType
 from app.repositories.filings_repository import FilingsRepository
 from app.schemas.filings import DocumentVersionSummary, FilingChainResponse
 from app.services.m1_ingestion.storage import StorageService, get_storage_service
@@ -97,7 +99,19 @@ class RegistryService:
                 sector=sector,
             )
 
-        # 3. Document Resolution
+        # 3. The same file already stored for this company (under any document title) is a duplicate
+        same_file = await self.session.execute(
+            select(DocumentVersion)
+            .options(selectinload(DocumentVersion.document).selectinload(Document.company))
+            .join(Document, Document.document_id == DocumentVersion.document_id)
+            .where(Document.company_id == company.company_id, DocumentVersion.sha256 == sha256_hash)
+            .limit(1)
+        )
+        existing_for_company = same_file.scalar_one_or_none()
+        if existing_for_company:
+            return self.to_summary(existing_for_company), True
+
+        # 4. Document Resolution
         document = await self.repo.get_document(
             company_id=company.company_id,
             filing_type=filing_type,

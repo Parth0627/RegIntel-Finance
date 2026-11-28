@@ -11,8 +11,8 @@ import {
   ShieldAlert,
   Filter,
   Layers,
-  ChevronRight,
   RotateCcw,
+  FileCheck,
 } from 'lucide-react';
 import { useTheme } from '../design/theme';
 import { lightTokens, darkTokens } from '../design/tokens';
@@ -26,6 +26,7 @@ import {
 } from '../api/client';
 import { FreshnessBar } from '../components/domain/FreshnessBar';
 import { MarketFooter } from '../components/domain/MarketFooter';
+import { OTHER_SECTOR_GROUP, presentSectorGroups } from '../config/sectorGroups';
 
 interface MarketsPageProps {
   onNavigate: (path: string) => void;
@@ -84,7 +85,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
         apiClient.getMarketOverview(),
         apiClient.getMarketSectors(universe, windowPeriod),
         apiClient.getMarketMovers(universe, windowPeriod),
-        apiClient.searchInstruments({ limit: 100 }),
+        apiClient.searchInstruments({ limit: 200 }),
       ]);
 
       if (overviewRes.data) {
@@ -189,7 +190,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
           name: 'Median Return',
           type: 'bar',
           data: medianReturns,
-          barMaxWidth: 18,
+          barMaxWidth: 26,
           itemStyle: {
             color: (params: any) => {
               const val = params.value as number;
@@ -224,44 +225,71 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
     };
   }, [sectorView, sectors, isDark]);
 
-  // Browse by Sector and Size filtered instruments
-  const uniqueSectors = useMemo(() => {
-    const set = new Set<string>();
-    if (Array.isArray(instruments)) {
-      instruments.forEach((inst) => {
-        if (inst && inst.sector) set.add(inst.sector);
-      });
-    }
-    return Array.from(set).sort();
-  }, [instruments]);
+  // Browse by Sector and Size: listed stocks only (index rows such as NIFTY 50 are left out)
+  const stocks = useMemo(
+    () =>
+      (Array.isArray(instruments) ? instruments : []).filter(
+        (inst) => inst && !inst.symbol.toUpperCase().startsWith('NIFTY'),
+      ),
+    [instruments],
+  );
+
+  const groupOf = (inst: InstrumentItem) => inst.sector_group || inst.sector || OTHER_SECTOR_GROUP;
+
+  // Browse lists only the 33-company set (stocks with verified filing data)
+  const browseStocks = useMemo(() => stocks.filter((s) => s.has_filing_data), [stocks]);
+
+  // Sector dropdown uses the shared sector groups present in the browse set
+  const uniqueSectors = useMemo(() => presentSectorGroups(browseStocks, groupOf), [browseStocks]);
 
   const filteredInstruments = useMemo(() => {
-    if (!Array.isArray(instruments)) return [];
-    return instruments.filter((inst) => {
-      if (!inst) return false;
-      const matchSector = selectedBrowseSector === 'All' || inst.sector === selectedBrowseSector;
+    return browseStocks.filter((inst) => {
+      const matchSector = selectedBrowseSector === 'All' || groupOf(inst) === selectedBrowseSector;
       const matchBucket = selectedBrowseBucket === 'ALL' || inst.size_bucket === selectedBrowseBucket;
       return matchSector && matchBucket;
     });
-  }, [instruments, selectedBrowseSector, selectedBrowseBucket]);
+  }, [browseStocks, selectedBrowseSector, selectedBrowseBucket]);
+
+  // Compare covers the 33-company demo set (stocks with verified filing data)
+  const inDemoSet = (symbol: string) => !!stocks.find((s) => s.symbol === symbol)?.has_filing_data;
+
+  // Up to 2 peers from the same sector group within the demo set, same size first
+  const peersFor = (symbol: string): InstrumentItem[] => {
+    const self = stocks.find((s) => s.symbol === symbol);
+    if (!self) return [];
+    const group = groupOf(self);
+    if (group === OTHER_SECTOR_GROUP) return [];
+    return stocks
+      .filter((s) => s.symbol !== symbol && s.has_filing_data && groupOf(s) === group)
+      .sort(
+        (a, b) =>
+          Number(b.size_bucket === self.size_bucket) - Number(a.size_bucket === self.size_bucket) ||
+          Number(!!b.has_filing_data) - Number(!!a.has_filing_data) ||
+          a.symbol.localeCompare(b.symbol),
+      )
+      .slice(0, 2);
+  };
+
+  const compareWithPeers = (symbol: string) => {
+    const ids = [symbol, ...peersFor(symbol).map((p) => p.symbol)];
+    onNavigate(`/compare?ids=${ids.map(encodeURIComponent).join(',')}`);
+  };
+
+  const compareTitle = (symbol: string) => {
+    const peers = peersFor(symbol);
+    return peers.length
+      ? `Compare with sector peers: ${peers.map((p) => p.symbol).join(', ')}`
+      : 'Open in Stock Comparison';
+  };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+    <div className="w-full py-4 space-y-4">
       {/* Top Breadcrumb & Freshness Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2 text-xs text-text-muted">
-            <span className="cursor-pointer hover:underline" onClick={() => onNavigate('/')}>
-              Home
-            </span>
-            <ChevronRight className="w-3.5 h-3.5" />
-            <span className="font-semibold text-text">Markets Dashboard</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-text mt-1">
-            Indian Equity Markets Overview
-          </h1>
-          <p className="text-xs text-text-muted mt-0.5">
-            Computed strictly from stored regulatory database records with liquidity screening and zero forward predictions.
+          <h1 className="text-2xl font-semibold tracking-tight text-text">Market Overview</h1>
+          <p className="text-sm text-text-muted mt-1">
+            Indian equities, computed from stored end-of-day prices with a liquidity screen. No forecasts.
           </p>
         </div>
 
@@ -304,6 +332,24 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
       {/* Index Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {indices.map((idx) => {
+          if (idx.available === false || idx.level === null) {
+            return (
+              <div
+                key={idx.symbol}
+                data-testid={`index-unavailable-${idx.symbol}`}
+                className="h-full rounded-card border border-border bg-surface p-card flex flex-col gap-3"
+              >
+                <div>
+                  <div className="text-[13px] font-mono uppercase tracking-wider text-text-muted">{idx.symbol}</div>
+                  <div className="text-base font-semibold text-text">{idx.name}</div>
+                </div>
+                <div className="text-2xl font-semibold text-text-muted leading-[40px]">Not available</div>
+                <div className="mt-auto pt-2 border-t border-border text-[13px] text-text-subtle">
+                  {idx.note || 'No stored price history for this index.'}
+                </div>
+              </div>
+            );
+          }
           const rawChange =
             windowPeriod === '1D'
               ? idx.change_1d
@@ -323,14 +369,14 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
           return (
             <div
               key={idx.symbol}
-              className="rounded-lg border border-border bg-surface p-5 space-y-3 shadow-xs hover:border-primary/40 transition-colors"
+              className="h-full rounded-card border border-border bg-surface p-card flex flex-col gap-3 hover:border-primary/40 transition-colors"
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-text-muted">
+                  <div className="text-[13px] font-mono uppercase tracking-wider text-text-muted">
                     {idx.symbol}
                   </div>
-                  <div className="text-sm font-semibold text-text">{idx.name}</div>
+                  <div className="text-base font-semibold text-text">{idx.name}</div>
                 </div>
                 <div
                   className={`flex items-center space-x-1 px-2 py-0.5 rounded text-xs font-semibold ${
@@ -348,13 +394,18 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
               </div>
 
               <div className="flex items-baseline space-x-2">
-                <span className="text-2xl font-bold font-mono tracking-tight text-text">
+                <span className="text-[32px] leading-[40px] font-semibold tabular-nums tracking-tight text-text" data-kpi>
                   {levelNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
-                <span className="text-[11px] text-text-muted">INR</span>
+                <span className="text-[13px] text-text-muted">INR</span>
               </div>
+              {idx.as_of_date && (
+                <div className="text-[13px] text-text-subtle" data-testid={`index-as-of-${idx.symbol}`}>
+                  End-of-day close, {idx.as_of_date}
+                </div>
+              )}
 
-              <div className="pt-2 border-t border-border grid grid-cols-4 gap-1 text-[10px] font-mono text-center">
+              <div className="mt-auto pt-2 border-t border-border grid grid-cols-4 gap-1 text-[13px] font-mono text-center">
                 <div>
                   <div className="text-text-subtle">1D</div>
                   <div className={c1d >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
@@ -434,7 +485,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Section 1: Sector Performance Overview */}
-      <div className="rounded-lg border border-border bg-surface p-6 space-y-4">
+      <div data-primary-card className="rounded-card border border-border bg-surface p-card flex flex-col gap-4 min-h-[560px]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center space-x-2">
@@ -479,9 +530,10 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
             Computing sector medians from adjusted bars...
           </div>
         ) : sectorView === 'chart' ? (
-          <div ref={chartRef} className="w-full h-80" />
+          // Keys keep the chart and table as separate DOM nodes: disposing ECharts clears its container
+          <div key="sector-chart" ref={chartRef} className="w-full flex-1 min-h-[460px]" data-testid="sector-chart" />
         ) : (
-          <div className="overflow-x-auto">
+          <div key="sector-table" className="overflow-x-auto" data-testid="sector-table">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-border text-text-muted font-medium bg-surface-raised/50">
@@ -516,7 +568,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                         {mean >= 0 ? '+' : ''}
                         {mean.toFixed(2)}%
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-[11px]">
+                      <td className="py-2.5 px-3 text-right font-mono text-[13px]">
                         <span className="text-emerald-600 dark:text-emerald-400">{sec.positive_count}</span>
                         <span className="text-text-subtle"> / </span>
                         <span className="text-rose-600 dark:text-rose-400">{sec.negative_count}</span>
@@ -531,7 +583,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Section 2: Liquidity-Screened Movers (Gainers and Decliners) */}
-      <div className="rounded-lg border border-border bg-surface p-6 space-y-4">
+      <div className="rounded-card border border-border bg-surface p-card space-y-4">
         <div>
           <div className="flex items-center space-x-2">
             <Activity className="w-4 h-4 text-primary" />
@@ -560,7 +612,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                 <TrendingUp className="w-4 h-4" />
                 <span>Top Gainers ({windowPeriod})</span>
               </div>
-              <span className="text-[11px] text-text-subtle font-mono">{gainers.length} screened</span>
+              <span className="text-[13px] text-text-subtle font-mono">{gainers.length} screened</span>
             </div>
 
             <div className="border border-border rounded overflow-hidden">
@@ -581,7 +633,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                       <tr key={stock.instrument_id} className="hover:bg-surface-raised/40 transition-colors">
                         <td className="py-2.5 px-3">
                           <div className="font-semibold font-mono text-text">{stock.symbol}</div>
-                          <div className="text-[10px] text-text-muted truncate max-w-[140px]">{stock.name}</div>
+                          <div className="text-[13px] text-text-muted truncate max-w-[140px]">{stock.name}</div>
                         </td>
                         <td className="py-2.5 px-2 text-right font-mono text-text">
                           ₹{price.toFixed(2)}
@@ -590,13 +642,15 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                           +{ret.toFixed(2)}%
                         </td>
                         <td className="py-2.5 px-3 text-right">
+                          {inDemoSet(stock.symbol) && (
                           <button
-                            onClick={() => onNavigate(`/compare?ids=${encodeURIComponent(stock.symbol)}`)}
-                            className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[11px] transition-colors"
-                            title="Open in Stock Comparison"
+                            onClick={() => compareWithPeers(stock.symbol)}
+                            className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[13px] transition-colors"
+                            title={compareTitle(stock.symbol)}
                           >
                             Compare
                           </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -620,7 +674,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                 <TrendingDown className="w-4 h-4" />
                 <span>Top Decliners ({windowPeriod})</span>
               </div>
-              <span className="text-[11px] text-text-subtle font-mono">{decliners.length} screened</span>
+              <span className="text-[13px] text-text-subtle font-mono">{decliners.length} screened</span>
             </div>
 
             <div className="border border-border rounded overflow-hidden">
@@ -641,7 +695,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                       <tr key={stock.instrument_id} className="hover:bg-surface-raised/40 transition-colors">
                         <td className="py-2.5 px-3">
                           <div className="font-semibold font-mono text-text">{stock.symbol}</div>
-                          <div className="text-[10px] text-text-muted truncate max-w-[140px]">{stock.name}</div>
+                          <div className="text-[13px] text-text-muted truncate max-w-[140px]">{stock.name}</div>
                         </td>
                         <td className="py-2.5 px-2 text-right font-mono text-text">
                           ₹{price.toFixed(2)}
@@ -650,13 +704,15 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
                           {ret.toFixed(2)}%
                         </td>
                         <td className="py-2.5 px-3 text-right">
+                          {inDemoSet(stock.symbol) && (
                           <button
-                            onClick={() => onNavigate(`/compare?ids=${encodeURIComponent(stock.symbol)}`)}
-                            className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[11px] transition-colors"
-                            title="Open in Stock Comparison"
+                            onClick={() => compareWithPeers(stock.symbol)}
+                            className="px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary font-medium text-[13px] transition-colors"
+                            title={compareTitle(stock.symbol)}
                           >
                             Compare
                           </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -676,14 +732,14 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Section 3: Browse by Sector & Market Cap */}
-      <div className="rounded-lg border border-border bg-surface p-6 space-y-4">
+      <div className="rounded-card border border-border bg-surface p-card space-y-4">
         <div>
           <div className="flex items-center space-x-2">
             <Layers className="w-4 h-4 text-primary" />
             <h2 className="text-base font-bold text-text">Browse by Sector and Size</h2>
           </div>
           <p className="text-xs text-text-muted mt-0.5">
-            Filter the registered instrument universe and select companies to benchmark.
+            The 33 companies with verified filing data. Compare opens a stock with up to two peers from the same sector.
           </p>
         </div>
 
@@ -696,9 +752,9 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
               className="bg-surface border border-border rounded px-2.5 py-1 text-xs text-text focus:outline-none focus:border-primary"
             >
               <option value="All">All Sectors ({uniqueSectors.length})</option>
-              {uniqueSectors.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              {uniqueSectors.map(({ group, count }) => (
+                <option key={group} value={group}>
+                  {group} ({count})
                 </option>
               ))}
             </select>
@@ -716,11 +772,12 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
               <option value="MID">Mid Cap</option>
               <option value="SMALL">Small Cap</option>
               <option value="MICRO">Micro Cap</option>
+              <option value="UNKNOWN">Not classified yet</option>
             </select>
           </div>
 
-          <span className="text-[11px] text-text-subtle font-mono ml-auto">
-            Showing {filteredInstruments.length} instruments
+          <span className="text-[13px] text-text-subtle font-mono ml-auto" data-testid="browse-count">
+            Showing {filteredInstruments.length} stocks
           </span>
         </div>
 
@@ -728,32 +785,51 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
           {filteredInstruments.map((inst) => (
             <div
               key={inst.instrument_id}
+              data-testid="browse-card"
+              data-symbol={inst.symbol}
               className="p-3 rounded border border-border bg-surface-raised/40 hover:border-primary/50 transition-colors flex flex-col justify-between space-y-2"
             >
               <div>
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-bold text-xs text-text">{inst.symbol}</span>
-                  <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-surface border border-border text-text-muted">
-                    {inst.size_bucket}
+                  <span
+                    className="text-[13px] font-mono px-1 py-0.2 rounded bg-surface border border-border text-text-muted"
+                    title={inst.size_bucket === 'UNKNOWN' ? 'Size not classified: not yet in an NSE size index list' : undefined}
+                  >
+                    {inst.size_bucket === 'UNKNOWN' ? 'SIZE N/A' : inst.size_bucket}
                   </span>
                 </div>
-                <div className="text-[11px] text-text-muted truncate mt-0.5">{inst.name}</div>
-                <div className="text-[10px] text-text-subtle truncate mt-0.5">{inst.sector || 'Unclassified'}</div>
+                <div className="text-[13px] text-text-muted truncate mt-0.5">{inst.name}</div>
+                <div className="text-[13px] text-text-subtle truncate mt-0.5">{groupOf(inst)}</div>
+                {inst.has_filing_data && (
+                  <div
+                    data-testid="filing-badge"
+                    className="mt-1.5 inline-flex items-center gap-1 text-[13px] px-1.5 py-0.5 rounded border border-success/30 bg-success-soft text-success font-medium"
+                    title={`${inst.verified_fact_count ?? 0} verified facts from the company's own filing: ${(inst.filing_labels || []).join(', ')}`}
+                  >
+                    <FileCheck className="w-3 h-3" />
+                    <span>Filing data · {(inst.filing_labels || []).join(' + ')}</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2 pt-1">
                 <button
                   onClick={() => onNavigate(`/stock/${encodeURIComponent(inst.symbol)}`)}
-                  className="flex-1 py-1 rounded bg-surface border border-border hover:bg-surface-raised text-[10px] font-medium text-text text-center transition-colors"
+                  className="flex-1 py-1 rounded bg-surface border border-border hover:bg-surface-raised text-[13px] font-medium text-text text-center transition-colors"
                 >
                   View Stock
                 </button>
-                <button
-                  onClick={() => onNavigate(`/compare?ids=${encodeURIComponent(inst.symbol)}`)}
-                  className="flex-1 py-1 rounded bg-primary text-primary-contrast hover:bg-primary-hover text-[10px] font-medium text-center transition-colors"
-                >
-                  Compare
-                </button>
+                {inst.has_filing_data && (
+                  <button
+                    data-testid="compare-peers-btn"
+                    onClick={() => compareWithPeers(inst.symbol)}
+                    title={compareTitle(inst.symbol)}
+                    className="flex-1 py-1 rounded bg-primary text-primary-contrast hover:bg-primary-hover text-[13px] font-medium text-center transition-colors"
+                  >
+                    Compare
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -772,7 +848,7 @@ export const MarketsPage: React.FC<MarketsPageProps> = ({ onNavigate }) => {
         <p className="leading-relaxed">
           <b>Liquidity Exclusions:</b> Market movers exclude the lower 20th percentile of traded values to eliminate illiquid micro-caps where wide bid-ask spreads yield deceptive percentage moves.
         </p>
-        <p className="leading-relaxed text-[11px] text-text-subtle">
+        <p className="leading-relaxed text-[13px] text-text-subtle">
           <b>Non-Advisory Mandate:</b> This platform produces strictly factual corporate analysis. Rankings, scores, verdicts, and directional investment recommendations are prohibited by institutional system design.
         </p>
       </div>

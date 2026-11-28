@@ -23,11 +23,11 @@ export const MarketFooter: React.FC = () => {
         </div>
 
         {/* Sources & Legal Notice */}
-        <div className="flex flex-col space-y-1.5 text-[11px] leading-relaxed">
+        <div className="flex flex-col space-y-1.5 text-[13px] leading-relaxed">
           <p>
             <strong className="text-text">Data Sources:</strong> SEBI offer documents (DRHP/RHP), NSE/BSE official index constituent lists, Angel One SmartAPI (direct broker market feed), and Yahoo Finance (unofficial rate-limited fallback).
           </p>
-          <p className="font-mono text-[10px] text-text-muted">
+          <p className="font-mono text-[13px] text-text-muted">
             Statutory Legal Notice: Educational information, not investment advice. Not a SEBI-registered adviser or research analyst. Data may be delayed or incomplete. Never base trading decisions solely on algorithmic extractions or summaries.
           </p>
         </div>
@@ -59,7 +59,7 @@ export const MarketFooter: React.FC = () => {
                 RegIntel Finance enforces strict provenance classification on every number, chart point, and summary bullet displayed on the platform:
               </p>
 
-              <div className="space-y-3 font-mono text-[11px]">
+              <div className="space-y-3 font-mono text-[13px]">
                 <div className="p-3 rounded bg-success-soft border border-success/30 text-success">
                   <div className="font-bold flex items-center space-x-1">
                     <ShieldCheck className="w-3.5 h-3.5" />

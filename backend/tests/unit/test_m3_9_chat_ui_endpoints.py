@@ -36,7 +36,7 @@ def db_session():
 
 def test_rename_session(db_session: Session):
     """Verifies that an existing session can be renamed."""
-    s = ChatSession(id="sess-rename-1", user_id="learner_1", title="Original Title")
+    s = ChatSession(id="sess-rename-1", user_id="learner_1", owner_user_id="learner_1", title="Original Title")
     db_session.add(s)
     db_session.commit()
 

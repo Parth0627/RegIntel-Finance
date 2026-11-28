@@ -62,3 +62,9 @@ test-results/
 scratch/
 scratch_*.py
 .ssh/
+
+# UI reference shot (third-party artwork; do not commit)
+design/reference/
+
+# Local exports of user data (AUTH-5 backups)
+data/backups/

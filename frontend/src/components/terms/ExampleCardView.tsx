@@ -61,7 +61,7 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
             <h4 className="text-xs font-semibold text-text tracking-tight flex items-center space-x-2">
               <span>{card.example_label}</span>
               <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-mono border font-medium ${getBadgeStyle(
+                className={`px-1.5 py-0.5 rounded text-[13px] font-mono border font-medium ${getBadgeStyle(
                   card.provenance_badge
                 )}`}
               >
@@ -77,7 +77,7 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
             <button
               onClick={() => setIsOptionsOpen(!isOptionsOpen)}
               disabled={isLoadingOption}
-              className="flex items-center space-x-1.5 px-2.5 py-1 rounded border border-border bg-surface hover:bg-surface-raised text-[11px] text-text transition-colors"
+              className="flex items-center space-x-1.5 px-2.5 py-1 rounded border border-border bg-surface hover:bg-surface-raised text-[13px] text-text transition-colors"
             >
               <Building2 className="w-3 h-3 text-text-muted" />
               <span className="font-medium">Switch Company / Example</span>
@@ -97,8 +97,8 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
                       currentOptionId === opt.option_id ? 'bg-primary-soft/40' : ''
                     }`}
                   >
-                    <span className="font-semibold text-text text-[11px]">{opt.display_name}</span>
-                    <span className="text-[10px] text-text-muted">{opt.data_source_label}</span>
+                    <span className="font-semibold text-text text-[13px]">{opt.display_name}</span>
+                    <span className="text-[13px] text-text-muted">{opt.data_source_label}</span>
                   </button>
                 ))}
               </div>
@@ -109,13 +109,13 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
 
       {/* Inputs Table */}
       <div>
-        <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">
+        <div className="text-[13px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">
           Audited Inputs & Line Items
         </div>
         <div className="border border-border rounded overflow-hidden">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-surface text-text-muted text-[10px] uppercase border-b border-border">
+              <tr className="bg-surface text-text-muted text-[13px] uppercase border-b border-border">
                 <th className="py-1.5 px-3 font-semibold">Metric / Variable</th>
                 <th className="py-1.5 px-3 font-semibold text-right">Value</th>
                 <th className="py-1.5 px-3 font-semibold text-center">Unit</th>
@@ -126,20 +126,20 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
             <tbody className="divide-y divide-border bg-surface-raised">
               {Object.entries(card.inputs).map(([key, input]) => (
                 <tr key={key} className="hover:bg-surface/50">
-                  <td className="py-1.5 px-3 font-medium text-text font-mono text-[11px]">
+                  <td className="py-1.5 px-3 font-medium text-text font-mono text-[13px]">
                     {key.replace(/_/g, ' ')}
                   </td>
                   <td className="py-1.5 px-3 text-right font-mono font-semibold text-text">
                     {input.value !== null && input.value !== undefined ? String(input.value) : '—'}
                   </td>
-                  <td className="py-1.5 px-3 text-center text-text-muted text-[11px]">
+                  <td className="py-1.5 px-3 text-center text-text-muted text-[13px]">
                     {input.unit || '—'}
                   </td>
-                  <td className="py-1.5 px-3 text-text-muted text-[11px]">
+                  <td className="py-1.5 px-3 text-text-muted text-[13px]">
                     {input.period || 'Annual'}
                   </td>
                   <td className="py-1.5 px-3 text-right">
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface text-text-subtle border border-border">
+                    <span className="text-[13px] font-mono px-1.5 py-0.5 rounded bg-surface text-text-subtle border border-border">
                       {input.provenance_class || (card.is_synthetic ? 'SYNTHETIC' : 'FILING')}
                     </span>
                   </td>
@@ -153,10 +153,10 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
       {/* Formula Steps */}
       {card.formula_steps && card.formula_steps.length > 0 && (
         <div className="p-3 rounded border border-border bg-surface space-y-1.5">
-          <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+          <div className="text-[13px] font-semibold text-text-muted uppercase tracking-wider">
             Deterministic Formula Steps
           </div>
-          <div className="space-y-1 font-mono text-[11px] text-text">
+          <div className="space-y-1 font-mono text-[13px] text-text">
             {card.formula_steps.map((step, idx) => (
               <div key={idx} className="flex items-start space-x-2">
                 <span className="text-text-muted">{idx + 1}.</span>
@@ -178,7 +178,7 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
       {/* Historical Trend Chart (3-5 periods) */}
       {((card.historical_trend && card.historical_trend.length > 0) || (card.trend && card.trend.length > 0)) && (
         <div className="space-y-1.5">
-          <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider flex items-center space-x-1.5">
+          <div className="text-[13px] font-semibold text-text-muted uppercase tracking-wider flex items-center space-x-1.5">
             <TrendingUp className="w-3.5 h-3.5 text-primary" />
             <span>Multi-Period Historical Trend</span>
           </div>
@@ -192,14 +192,14 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
                 const heightPct = Math.max((numVal / maxVal) * 100, 15);
                 return (
                   <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end group">
-                    <span className="text-[10px] font-mono text-text font-semibold mb-1 opacity-90">
+                    <span className="text-[13px] font-mono text-text font-semibold mb-1 opacity-90">
                       {numVal}%
                     </span>
                     <div
                       style={{ height: `${heightPct}%` }}
                       className="w-full max-w-[40px] rounded-t bg-primary/70 group-hover:bg-primary transition-all duration-200"
                     />
-                    <span className="text-[10px] font-mono text-text-muted mt-1.5">{pt.period}</span>
+                    <span className="text-[13px] font-mono text-text-muted mt-1.5">{pt.period}</span>
                   </div>
                 );
               });
@@ -211,7 +211,7 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
       {/* Reading Sentences */}
       {card.reading_sentences && card.reading_sentences.length > 0 && (
         <div className="text-xs text-text leading-relaxed bg-surface/60 p-2.5 rounded border border-border/80">
-          <div className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mb-1">
+          <div className="text-[13px] font-semibold text-text-muted uppercase tracking-wider mb-1">
             Interpretation in Context
           </div>
           {card.reading_sentences.map((sentence, idx) => (
@@ -225,7 +225,7 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
       {/* Peer Context */}
       {card.peer_context && (
         <div className="p-2 rounded border border-border bg-surface text-xs text-text flex items-center justify-between">
-          <span className="text-text-muted text-[11px]">Peer Comparison:</span>
+          <span className="text-text-muted text-[13px]">Peer Comparison:</span>
           <span className="font-medium text-text">
             {card.peer_context.peer_name} ({card.peer_context.peer_value}%) —{' '}
             <span className="text-text-muted">{card.peer_context.difference_note}</span>
@@ -234,7 +234,7 @@ export const ExampleCardView: React.FC<ExampleCardViewProps> = ({
       )}
 
       {/* Statutory Caveat */}
-      <div className="text-[10px] text-text-subtle border-t border-border pt-2 flex items-center space-x-1">
+      <div className="text-[13px] text-text-subtle border-t border-border pt-2 flex items-center space-x-1">
         <Info className="w-3 h-3 text-text-muted shrink-0" />
         <span>
           Educational demonstration based on regulatory filings or baseline models. Not an investment recommendation or price target.

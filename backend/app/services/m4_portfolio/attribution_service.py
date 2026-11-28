@@ -598,7 +598,6 @@ class PortfolioAttributionService:
 
         return PortfolioAttributionResponse(
             portfolio_id=portfolio.portfolio_id,
-            owner_session_id=portfolio.owner_session_id,
             base_currency=portfolio.base_currency,
             window_from=start_iso,
             window_to=end_iso,

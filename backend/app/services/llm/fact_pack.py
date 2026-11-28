@@ -45,11 +45,105 @@ def format_value_for_pack(val: Any, unit: str) -> str:
         return f"{val} {unit}".strip()
 
 
+PLACEHOLDER_REASON = "No real data source connected yet (placeholder value not used)."
+
+
+def _is_illustrative(val_obj: Any) -> bool:
+    """Placeholder values (SYNTHETIC / ILLUSTRATIVE) must never be quoted in a summary."""
+    if val_obj is None:
+        return False
+    flags = [str(getattr(q, "value", q)) for q in (getattr(val_obj, "quality_flags", None) or [])]
+    prov = str(getattr(getattr(val_obj, "provenance_class", ""), "value", getattr(val_obj, "provenance_class", "")))
+    return "ILLUSTRATIVE" in flags or prov == "SYNTHETIC"
+
+
+def _without_illustrative(compare_result: Any) -> tuple[Any, set[tuple[str, str]]]:
+    """Copy of the comparison with placeholder values blanked out (and their row leaders dropped),
+    so insights, leaders, values and the LLM only ever see real data."""
+    rows = getattr(compare_result, "metric_rows", None) or getattr(compare_result, "rows", None)
+    if not rows or not hasattr(compare_result, "model_copy"):
+        return compare_result, set()
+    blanked: set[tuple[str, str]] = set()
+    new_rows = []
+    for row in rows:
+        illus = {iid for iid, vo in row.values.items() if _is_illustrative(vo)}
+        if not illus:
+            new_rows.append(row)
+            continue
+        blanked.update((row.metric_id, iid) for iid in illus)
+        values = {
+            iid: (vo.model_copy(update={"value": None, "reason": PLACEHOLDER_REASON}) if iid in illus else vo)
+            for iid, vo in row.values.items()
+        }
+        new_rows.append(row.model_copy(update={"values": values, "leader": None}))
+    field = "metric_rows" if getattr(compare_result, "metric_rows", None) is not None else "rows"
+    return compare_result.model_copy(update={field: new_rows}), blanked
+
+
+MAX_NAMED_METRICS = 5
+
+
+def _name_list(labels: list[str]) -> str:
+    """'A, B and C' or 'A, B, C, D, E and others' (no digits, so summary number checks stay clean)."""
+    if len(labels) > MAX_NAMED_METRICS:
+        return ", ".join(labels[:MAX_NAMED_METRICS]) + " and others"
+    if len(labels) > 1:
+        return ", ".join(labels[:-1]) + " and " + labels[-1]
+    return labels[0] if labels else ""
+
+
+def _grouped_data_gaps(
+    compare_result: Any,
+    rows: list[Any],
+    placeholder_cells: set[tuple[str, str]],
+    tier: str,
+) -> list[str]:
+    """Groups gaps by reason so a comparison yields at most a handful of short sentences:
+    not applicable for lenders, no real data source yet, and genuinely missing per company."""
+    insts = list(compare_result.instruments)
+    name_of = {i.instrument_id: (getattr(i, "canonical_name", None) or getattr(i, "name", i.symbol)) for i in insts}
+    all_ids = [i.instrument_id for i in insts]
+
+    lender_na: dict[tuple[str, ...], list[str]] = {}
+    no_source: dict[tuple[str, ...], list[str]] = {}
+    missing: dict[str, list[str]] = {}
+
+    for row in rows:
+        label = (getattr(row, "expert_label", None) if tier == "EXPERT" else getattr(row, "plain_label", None)) or row.metric_id
+        na_ids, ns_ids = [], []
+        for iid in all_ids:
+            vo = row.values.get(iid)
+            flags = [str(getattr(q, "value", q)) for q in (getattr(vo, "quality_flags", None) or [])]
+            if (row.metric_id, iid) in placeholder_cells or "NOT_YET_SOURCED" in flags:
+                ns_ids.append(iid)
+            elif "NOT_COMPARABLE_FINANCIAL_SECTOR" in flags:
+                na_ids.append(iid)
+            elif vo is None or getattr(vo, "value", None) is None:
+                missing.setdefault(iid, []).append(label)
+        if na_ids:
+            lender_na.setdefault(tuple(na_ids), []).append(label)
+        if ns_ids:
+            no_source.setdefault(tuple(ns_ids), []).append(label)
+
+    def scope(ids: tuple[str, ...]) -> str:
+        return "" if list(ids) == all_ids else f" (for {_name_list([name_of[i] for i in ids])})"
+
+    gaps: list[str] = []
+    for ids, labels in lender_na.items():
+        gaps.append(f"Not applicable for banks and lenders: {_name_list(labels)}{scope(ids)}.")
+    for ids, labels in no_source.items():
+        gaps.append(f"Not shown yet because no real data source is connected: {_name_list(labels)}{scope(ids)}.")
+    for iid, labels in missing.items():
+        gaps.append(f"Not enough data for {name_of[iid]}: {_name_list(labels)}.")
+    return gaps
+
+
 def build_fact_pack(
     compare_result: Any,
     tier: str = "BEGINNER",
 ) -> FactPack:
     """Builds a rich, compact FactPack from a ComparisonResult or CompareResponseData."""
+    compare_result, placeholder_cells = _without_illustrative(compare_result)
     instruments: list[FactPackInstrument] = []
     for inst in compare_result.instruments:
         c_name = getattr(inst, "canonical_name", None) or getattr(inst, "name", "Unknown")
@@ -66,6 +160,8 @@ def build_fact_pack(
 
     values: list[FactPackValue] = []
     value_lookup: dict[str, FactPackValue] = {}
+    value_refs: dict[str, dict[str, Any]] = {}
+    inst_names = {i.id: i.canonical_name for i in instruments}
     val_id_map: dict[tuple[str, str], str] = {}
     val_counter = 1
 
@@ -107,6 +203,25 @@ def build_fact_pack(
             )
             values.append(pv)
             value_lookup[v_id] = pv
+            as_of = getattr(val_obj, "as_of", None)
+            value_refs[v_id] = {
+                "value_id": v_id,
+                "metric_id": row.metric_id,
+                "metric_name": getattr(row, "plain_label", None) or row.metric_id,
+                "expert_label": getattr(row, "expert_label", None),
+                "instrument_id": inst_id,
+                "company": inst_names.get(inst_id, inst_id),
+                "value": pv.value,
+                "display_value": disp,
+                "unit": val_obj.unit,
+                "period": val_obj.period,
+                "as_of": as_of.isoformat() if hasattr(as_of, "isoformat") else as_of,
+                "source_name": src_name or None,
+                "provenance_class": pv.provenance,
+                "evidence_ids": list(getattr(val_obj, "evidence_ids", None) or []),
+                "quality_flags": q_flags,
+                "reason": getattr(val_obj, "reason", None),
+            }
 
     # 1. Generate Deterministic Insights from InsightEngine
     engine = InsightEngine(compare_result, value_id_map=val_id_map)
@@ -173,28 +288,8 @@ def build_fact_pack(
         elif hasattr(w, "message"):
             warnings_list.append(w.message)
 
-    # 5. Data gaps collection (sector aware)
-    data_gaps: list[str] = []
-    financial_keywords = ("bank", "finan", "nbfc", "lending", "insurance")
-    all_financial = all(
-        any(k in (getattr(inst, "sector", "") or "").lower() for k in financial_keywords)
-        for inst in compare_result.instruments
-    )
-
-    for row in rows:
-        if row.metric_id == "debt_to_equity" and all_financial:
-            continue
-
-        missing_insts = [
-            getattr(inst, "canonical_name", None) or getattr(inst, "name", inst.symbol)
-            for inst in compare_result.instruments
-            if inst.instrument_id not in row.values
-            or row.values[inst.instrument_id] is None
-            or getattr(row.values[inst.instrument_id], "value", None) is None
-        ]
-        if missing_insts:
-            label = getattr(row, "expert_label", None) if tier == "EXPERT" else getattr(row, "plain_label", row.metric_id)
-            data_gaps.append(f"{label} missing for: {', '.join(missing_insts)}")
+    # 5. Data gaps: a few grouped, plain sentences (not one line per metric)
+    data_gaps = _grouped_data_gaps(compare_result, rows, placeholder_cells, tier)
 
     pack = FactPack(
         instruments=instruments,
@@ -209,6 +304,7 @@ def build_fact_pack(
         education_notes=education_notes,
         simple_summary=simple_summary_payload,
         data_origin=data_origin,
+        value_refs=value_refs,
     )
 
     # Budget check

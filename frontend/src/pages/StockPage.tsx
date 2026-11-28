@@ -4,6 +4,8 @@ import { ComparisonTable } from '../components/domain/ComparisonTable';
 import { CompareCharts } from '../components/domain/CompareCharts';
 import { EvidenceModal } from '../components/domain/EvidenceModal';
 import { MarketFooter } from '../components/domain/MarketFooter';
+import { useAuth } from '../auth/AuthContext';
+import { SignInPrompt } from '../components/auth/SignInPrompt';
 import {
   apiClient,
   InstrumentItem,
@@ -31,6 +33,7 @@ interface StockPageProps {
 }
 
 export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
+  const { isAuthenticated } = useAuth();
   const [instrument, setInstrument] = useState<InstrumentItem | null>(null);
   const [tier, setTier] = useState<'BEGINNER' | 'EXPERT'>('BEGINNER');
   const [compareData, setCompareData] = useState<CompareResponseData | null>(null);
@@ -103,7 +106,7 @@ export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
   const hasFilingEvidence = instrument?.has_filing_evidence ?? false;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="w-full py-4 space-y-4">
       {/* 1. Freshness Status Bar */}
       <FreshnessBar />
 
@@ -181,7 +184,7 @@ export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
             <div className="flex items-center space-x-1 bg-surface p-0.5 rounded border border-border">
               <button
                 onClick={() => setTier('BEGINNER')}
-                className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                className={`px-2.5 py-0.5 rounded text-[13px] font-medium transition-colors ${
                   tier === 'BEGINNER' ? 'bg-primary text-primary-contrast' : 'text-text-muted hover:text-text'
                 }`}
               >
@@ -189,7 +192,7 @@ export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
               </button>
               <button
                 onClick={() => setTier('EXPERT')}
-                className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                className={`px-2.5 py-0.5 rounded text-[13px] font-medium transition-colors ${
                   tier === 'EXPERT' ? 'bg-primary text-primary-contrast' : 'text-text-muted hover:text-text'
                 }`}
               >
@@ -220,17 +223,19 @@ export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
             </h3>
           </div>
           {hasFilingEvidence ? (
-            <span className="px-2 py-0.5 rounded bg-success-soft text-success text-[10px] font-mono">
+            <span className="px-2 py-0.5 rounded bg-success-soft text-success text-[13px] font-mono">
               Covered Company
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded bg-surface-raised border border-border text-text-subtle text-[10px] font-mono">
+            <span className="px-2 py-0.5 rounded bg-surface-raised border border-border text-text-subtle text-[13px] font-mono">
               Market Data Only
             </span>
           )}
         </div>
 
-        {hasFilingEvidence ? (
+        {hasFilingEvidence && !isAuthenticated ? (
+          <SignInPrompt feature="Asking questions about this company's filings" compact />
+        ) : hasFilingEvidence ? (
           <div className="space-y-4">
             <form onSubmit={handleAskFiling} className="flex gap-2">
               <input
@@ -255,7 +260,7 @@ export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
             </form>
 
             {/* Suggested Prompts */}
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-text-subtle">
+            <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-text-subtle">
               <span>Suggested:</span>
               {[
                 `Who are the subsidiaries of ${symbol}?`,
@@ -276,7 +281,7 @@ export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
             {/* Answer Display */}
             {chatResponse && (
               <div className="p-4 rounded bg-surface-raised border border-border space-y-3 text-xs">
-                <div className="flex items-center justify-between text-[11px] font-mono text-text-subtle border-b border-border/60 pb-1.5">
+                <div className="flex items-center justify-between text-[13px] font-mono text-text-subtle border-b border-border/60 pb-1.5">
                   <span>Route: <strong className="text-primary">{chatResponse.route}</strong></span>
                   <span>Latency: {chatResponse.warnings ? 'Verified' : 'Direct'}</span>
                 </div>
@@ -286,7 +291,7 @@ export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
                 {/* Evidence Chips */}
                 {chatResponse.citations && chatResponse.citations.length > 0 && (
                   <div className="pt-2 border-t border-border/60 space-y-1.5">
-                    <span className="text-[11px] uppercase tracking-wider text-text-subtle font-mono">
+                    <span className="text-[13px] uppercase tracking-wider text-text-subtle font-mono">
                       Supporting Filing Evidence:
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -298,7 +303,7 @@ export const StockPage: React.FC<StockPageProps> = ({ symbol, onNavigate }) => {
                             setActiveCitation(cit);
                             setIsEvidenceOpen(true);
                           }}
-                          className="px-2.5 py-1 rounded bg-success-soft text-success border border-success/30 font-mono text-[11px] hover:bg-success/20 transition-colors flex items-center space-x-1"
+                          className="px-2.5 py-1 rounded bg-success-soft text-success border border-success/30 font-mono text-[13px] hover:bg-success/20 transition-colors flex items-center space-x-1"
                         >
                           <ShieldCheck className="w-3 h-3" />
                           <span>Page {cit.page_number}</span>

@@ -1,15 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { Database, Server, Layers, AlertCircle, RefreshCw } from 'lucide-react';
+import { Database, Share2, LineChart, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
 import { ResponseEnvelope } from '../../api/client';
+import { authFetch } from '../../api/http';
 
 interface HealthData {
   status: string;
-  services: {
-    database: string;
-    redis: string;
-    neo4j: string;
+  services: { database?: string; graph?: string; prices?: string; llm?: string };
+  details?: {
+    database?: { engine?: string };
+    graph?: { store?: string; nodes?: number; edges?: number };
+    prices?: { latest_close?: string | null; age_days?: number | null };
+    llm?: { providers?: string[]; fallback?: string };
   };
 }
+
+/** "up" and "on" are good; "off" is a valid choice (informational); anything else needs attention. */
+const badgeClass = (state?: string) =>
+  state === 'up' || state === 'on'
+    ? 'bg-success-soft text-success'
+    : state === 'off'
+    ? 'bg-surface-raised text-text-muted border border-border'
+    : state === 'stale'
+    ? 'bg-warning-soft text-warning'
+    : 'bg-danger-soft text-danger';
 
 export const AdminHealthPage: React.FC = () => {
   const [healthEnvelope, setHealthEnvelope] = useState<ResponseEnvelope<HealthData> | null>(null);
@@ -20,7 +33,7 @@ export const AdminHealthPage: React.FC = () => {
     setLoading(true);
     setFetchError(null);
     try {
-      const res = await fetch('/v1/health');
+      const res = await authFetch('/v1/health');
       const json: ResponseEnvelope<HealthData> = await res.json();
       setHealthEnvelope(json);
     } catch (err) {
@@ -35,12 +48,12 @@ export const AdminHealthPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="p-8 max-w-5xl mx-auto w-full space-y-6">
+    <div className="w-full max-w-content mx-auto px-gutter py-4 space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-text">System Infrastructure Status</h1>
           <p className="text-xs text-text-muted mt-1">
-            Foundation scaffold connectivity check verifying PostgreSQL, Redis, and Neo4j via shared response envelope.
+            What this deployment runs on: the SQLite database, the in-memory company graph, stored prices and LLM calls.
           </p>
         </div>
 
@@ -82,66 +95,63 @@ export const AdminHealthPage: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {/* Database */}
-          <div className="p-3 rounded border border-border bg-surface flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <Database className="w-4 h-4 text-text-muted" />
-              <div>
-                <div className="text-xs font-medium text-text">PostgreSQL</div>
-                <div className="text-[10px] text-text-muted font-mono">pgvector</div>
-              </div>
-            </div>
-            <span
-              className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
-                healthEnvelope?.data?.services.database === 'up'
-                  ? 'bg-success-soft text-success'
-                  : 'bg-danger-soft text-danger'
-              }`}
-            >
-              {healthEnvelope?.data?.services.database || 'unknown'}
-            </span>
-          </div>
-
-          {/* Redis */}
-          <div className="p-3 rounded border border-border bg-surface flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <Server className="w-4 h-4 text-text-muted" />
-              <div>
-                <div className="text-xs font-medium text-text">Redis</div>
-                <div className="text-[10px] text-text-muted font-mono">Celery Broker</div>
-              </div>
-            </div>
-            <span
-              className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
-                healthEnvelope?.data?.services.redis === 'up'
-                  ? 'bg-success-soft text-success'
-                  : 'bg-danger-soft text-danger'
-              }`}
-            >
-              {healthEnvelope?.data?.services.redis || 'unknown'}
-            </span>
-          </div>
-
-          {/* Neo4j */}
-          <div className="p-3 rounded border border-border bg-surface flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <Layers className="w-4 h-4 text-text-muted" />
-              <div>
-                <div className="text-xs font-medium text-text">Neo4j</div>
-                <div className="text-[10px] text-text-muted font-mono">Knowledge Graph</div>
-              </div>
-            </div>
-            <span
-              className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
-                healthEnvelope?.data?.services.neo4j === 'up'
-                  ? 'bg-success-soft text-success'
-                  : 'bg-danger-soft text-danger'
-              }`}
-            >
-              {healthEnvelope?.data?.services.neo4j || 'unknown'}
-            </span>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3" data-testid="health-services">
+          {(() => {
+            const sv = healthEnvelope?.data?.services || {};
+            const dt = healthEnvelope?.data?.details || {};
+            const cards = [
+              {
+                key: 'database',
+                icon: <Database className="w-4 h-4 text-text-muted" />,
+                title: 'Database',
+                sub: dt.database?.engine === 'sqlite' ? 'SQLite (data/regintel.db)' : dt.database?.engine || 'Not reported',
+              },
+              {
+                key: 'graph',
+                icon: <Share2 className="w-4 h-4 text-text-muted" />,
+                title: 'Company graph',
+                sub: dt.graph ? `${dt.graph.nodes ?? 0} nodes, ${dt.graph.edges ?? 0} edges (in memory)` : 'Not reported',
+              },
+              {
+                key: 'prices',
+                icon: <LineChart className="w-4 h-4 text-text-muted" />,
+                title: 'Prices',
+                sub: dt.prices?.latest_close
+                  ? `Newest close ${dt.prices.latest_close} (${dt.prices.age_days} days ago)`
+                  : 'No stored prices',
+              },
+              {
+                key: 'llm',
+                icon: <Sparkles className="w-4 h-4 text-text-muted" />,
+                title: 'LLM calls',
+                sub:
+                  sv.llm === 'on'
+                    ? `On: ${(dt.llm?.providers || []).join(', ')}`
+                    : 'Off: template summaries and glossary answers',
+              },
+            ];
+            return cards.map((c) => {
+              const state = (sv as Record<string, string | undefined>)[c.key];
+              return (
+                <div
+                  key={c.key}
+                  data-testid={`health-${c.key}`}
+                  className="p-3 rounded border border-border bg-surface flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center space-x-3 min-w-0">
+                    {c.icon}
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-text">{c.title}</div>
+                      <div className="text-[13px] text-text-muted truncate" title={c.sub}>{c.sub}</div>
+                    </div>
+                  </div>
+                  <span className={`text-[13px] font-mono uppercase px-1.5 py-0.5 rounded shrink-0 ${badgeClass(state)}`}>
+                    {state || 'unknown'}
+                  </span>
+                </div>
+              );
+            });
+          })()}
         </div>
       </div>
 
@@ -153,21 +163,21 @@ export const AdminHealthPage: React.FC = () => {
           </span>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div>
-              <span className="text-[10px] text-text-muted block">Schema Version</span>
+              <span className="text-[13px] text-text-muted block">Schema Version</span>
               <span className="font-mono font-medium text-text">{healthEnvelope.schema_version}</span>
             </div>
             <div>
-              <span className="text-[10px] text-text-muted block">Corpus Version</span>
+              <span className="text-[13px] text-text-muted block">Corpus Version</span>
               <span className="font-mono font-medium text-text">{healthEnvelope.corpus_version}</span>
             </div>
             <div>
-              <span className="text-[10px] text-text-muted block">Request ID</span>
+              <span className="text-[13px] text-text-muted block">Request ID</span>
               <span className="font-mono font-medium text-text truncate block" title={healthEnvelope.request_id}>
                 {healthEnvelope.request_id}
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-text-muted block">As Of (UTC)</span>
+              <span className="text-[13px] text-text-muted block">As Of (UTC)</span>
               <span className="font-mono font-medium text-text">
                 {new Date(healthEnvelope.as_of).toLocaleTimeString()}
               </span>
@@ -178,7 +188,7 @@ export const AdminHealthPage: React.FC = () => {
             <div className="mt-4 p-3 rounded bg-warning-soft border border-warning/30 text-text text-xs space-y-1">
               <span className="font-semibold text-warning block">Warnings</span>
               {healthEnvelope.warnings.map((w: any, idx: number) => (
-                <div key={idx} className="font-mono text-[11px] text-text-muted">
+                <div key={idx} className="font-mono text-[13px] text-text-muted">
                   [{typeof w === 'string' ? 'WARN' : w.code}]: {typeof w === 'string' ? w : w.message}
                 </div>
               ))}

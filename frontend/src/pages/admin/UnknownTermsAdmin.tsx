@@ -12,6 +12,17 @@ import {
 } from 'lucide-react';
 import { learningApi, UnknownTermItem } from '../../api/learningApi';
 
+/** Mirrors the server's clean_term_name: drops question words such as "explain" or "what is". */
+const cleanTermName = (text: string): string => {
+  let name = text.trim();
+  const leading =
+    /^(please\s+)?(can you\s+)?(explain|define|describe|what\s+(is|are|does)(\s+(a|an|the))?|meaning\s+of|tell\s+me\s+about|how\s+does|how\s+do\s+i\s+read)\s+/i;
+  for (let i = 0; i < 2; i++) name = name.replace(leading, '').trim();
+  name = name.replace(/\s+(mean|means|meaning)$/i, '').replace(/^[\s?.!,;:"']+|[\s?.!,;:"']+$/g, '');
+  name = name.replace(/\s+/g, ' ');
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : text;
+};
+
 export const UnknownTermsAdminPage: React.FC = () => {
   const [items, setItems] = useState<UnknownTermItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'DRAFTED' | 'REJECTED'>('PENDING');
@@ -121,7 +132,7 @@ export const UnknownTermsAdminPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="p-3.5 rounded border border-border bg-surface flex items-center justify-between">
           <div>
-            <div className="text-[11px] text-text-muted uppercase tracking-wider font-semibold">Pending Triage</div>
+            <div className="text-[13px] text-text-muted uppercase tracking-wider font-semibold">Pending Triage</div>
             <div className="text-2xl font-mono font-bold text-text mt-0.5">{pendingCount}</div>
           </div>
           <div className="w-8 h-8 rounded bg-warning-soft text-warning flex items-center justify-center">
@@ -131,7 +142,7 @@ export const UnknownTermsAdminPage: React.FC = () => {
 
         <div className="p-3.5 rounded border border-border bg-surface flex items-center justify-between">
           <div>
-            <div className="text-[11px] text-text-muted uppercase tracking-wider font-semibold">Drafted Into Glossary</div>
+            <div className="text-[13px] text-text-muted uppercase tracking-wider font-semibold">Drafted Into Glossary</div>
             <div className="text-2xl font-mono font-bold text-text mt-0.5">{draftedCount}</div>
           </div>
           <div className="w-8 h-8 rounded bg-success-soft text-success flex items-center justify-center">
@@ -141,7 +152,7 @@ export const UnknownTermsAdminPage: React.FC = () => {
 
         <div className="p-3.5 rounded border border-border bg-surface flex items-center justify-between">
           <div>
-            <div className="text-[11px] text-text-muted uppercase tracking-wider font-semibold">Total Query Invocations</div>
+            <div className="text-[13px] text-text-muted uppercase tracking-wider font-semibold">Total Query Invocations</div>
             <div className="text-2xl font-mono font-bold text-text mt-0.5">{totalQueriesCount}</div>
           </div>
           <div className="w-8 h-8 rounded bg-primary-soft text-primary flex items-center justify-center">
@@ -186,7 +197,7 @@ export const UnknownTermsAdminPage: React.FC = () => {
       <div className="border border-border rounded overflow-hidden bg-surface">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-border bg-surface-raised text-text-muted uppercase tracking-wider text-[10px]">
+            <tr className="border-b border-border bg-surface-raised text-text-muted uppercase tracking-wider text-[13px]">
               <th className="py-2.5 px-4 font-semibold">Queried Term / Phrasing</th>
               <th className="py-2.5 px-4 font-semibold w-24 text-center">Frequency</th>
               <th className="py-2.5 px-4 font-semibold w-28">Status</th>
@@ -219,13 +230,13 @@ export const UnknownTermsAdminPage: React.FC = () => {
                     <span className="font-mono text-xs">{item.term_text}</span>
                   </td>
                   <td className="py-3 px-4 text-center">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-primary-soft text-primary">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[13px] font-bold bg-primary-soft text-primary">
                       {item.count}×
                     </span>
                   </td>
                   <td className="py-3 px-4">
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${
+                      className={`inline-flex items-center px-2 py-0.5 rounded text-[13px] font-semibold ${
                         item.status === 'PENDING'
                           ? 'bg-warning-soft text-warning'
                           : item.status === 'DRAFTED'
@@ -236,11 +247,11 @@ export const UnknownTermsAdminPage: React.FC = () => {
                       {item.status}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-[11px] text-text-muted">
+                  <td className="py-3 px-4 text-[13px] text-text-muted">
                     <div>{new Date(item.last_seen_at).toLocaleDateString()}</div>
-                    <div className="text-[10px] text-text-subtle">{new Date(item.last_seen_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                    <div className="text-[13px] text-text-subtle">{new Date(item.last_seen_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                   </td>
-                  <td className="py-3 px-4 text-[11px] text-text-muted font-mono">
+                  <td className="py-3 px-4 text-[13px] text-text-muted font-mono">
                     {item.reviewed_by || '—'}
                   </td>
                   <td className="py-3 px-4 text-right">
@@ -251,13 +262,13 @@ export const UnknownTermsAdminPage: React.FC = () => {
                           setDraftNote('');
                         }}
                         disabled={actionLoadingId === item.id}
-                        className="inline-flex items-center space-x-1 px-2.5 py-1 rounded bg-primary text-primary-contrast hover:bg-primary-hover text-[11px] font-medium transition-colors"
+                        className="inline-flex items-center space-x-1 px-2.5 py-1 rounded bg-primary text-primary-contrast hover:bg-primary-hover text-[13px] font-medium transition-colors"
                       >
                         <FilePlus2 className="w-3 h-3" />
                         <span>Draft into Glossary</span>
                       </button>
                     ) : (
-                      <span className="text-[11px] text-text-subtle font-mono">
+                      <span className="text-[13px] text-text-subtle font-mono">
                         {item.status === 'DRAFTED' ? 'In Editorial Draft' : 'Dismissed'}
                       </span>
                     )}
@@ -288,21 +299,25 @@ export const UnknownTermsAdminPage: React.FC = () => {
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-text-muted block text-[11px] font-medium mb-1">Queried Text</label>
+                <label className="text-text-muted block text-[13px] font-medium mb-1">Queried Text</label>
                 <div className="p-2 rounded bg-surface border border-border font-mono text-text">
                   {draftingModalItem.term_text}
                 </div>
               </div>
 
               <div>
-                <label className="text-text-muted block text-[11px] font-medium mb-1">Generated Slug</label>
-                <div className="p-2 rounded bg-surface border border-border font-mono text-text-muted text-[11px]">
-                  {draftingModalItem.term_text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}
+                <label className="text-text-muted block text-[13px] font-medium mb-1">Draft name</label>
+                <div className="p-2 rounded bg-surface border border-border text-text text-[13px]" data-testid="draft-name-preview">
+                  {cleanTermName(draftingModalItem.term_text)}
                 </div>
+                <p className="text-[13px] text-text-muted mt-1">
+                  The draft starts with placeholder text. Open it in Glossary Terms, click Edit to rename it and write each
+                  field, then approve it. Approval is refused while placeholder text remains.
+                </p>
               </div>
 
               <div>
-                <label className="text-text-muted block text-[11px] font-medium mb-1">Editorial Note / Source</label>
+                <label className="text-text-muted block text-[13px] font-medium mb-1">Editorial Note / Source</label>
                 <textarea
                   rows={3}
                   value={draftNote}
@@ -312,7 +327,7 @@ export const UnknownTermsAdminPage: React.FC = () => {
                 />
               </div>
 
-              <div className="p-2.5 rounded bg-primary-soft text-text text-[11px] border border-primary/20">
+              <div className="p-2.5 rounded bg-primary-soft text-text text-[13px] border border-primary/20">
                 This will create a new entry with status <span className="font-semibold text-primary font-mono">DRAFT</span>. It will not be served to learners until formally approved by an administrator in Glossary Terms admin.
               </div>
             </div>

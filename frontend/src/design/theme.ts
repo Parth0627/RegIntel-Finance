@@ -24,7 +24,8 @@ export function getStoredThemePreference(): ThemePreference {
   } catch (err) {
     // localStorage might be blocked in strict sandboxes
   }
-  return 'system';
+  // Light is the default theme; Dark and System stay selectable
+  return 'light';
 }
 
 /**
@@ -74,7 +75,7 @@ export interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  preference: 'system',
+  preference: 'light',
   resolvedTheme: 'light',
   setPreference: () => {},
 });

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 from app.db.base import Base
 from app.main import app
+from tests.conftest import user_auth_headers
 from app.models.instruments import Instrument
 from app.models.market import PriceBar
 from app.models.portfolio import (
@@ -318,20 +319,42 @@ def test_teacher_export_service(db_session: Session):
 
 def test_api_feature_flags_and_owner_guards():
     """Test feature flags disable endpoints with HTTP 403 and verify owner security."""
+    from sqlalchemy.pool import StaticPool
+
+    from app.db.session import get_sync_db
+
+    # Isolated in-memory database (this test used to write to the live database)
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+
+    def override_sync():
+        with factory() as session:
+            yield session
+
+    app.dependency_overrides[get_sync_db] = override_sync
+    try:
+        _run_feature_flag_checks()
+    finally:
+        app.dependency_overrides.pop(get_sync_db, None)
+        engine.dispose()
+
+
+def _run_feature_flag_checks():
     client = TestClient(app)
 
-    # 1. Create a portfolio via API
+    # 1. Create a portfolio via API as a signed-in user
     res_create = client.post(
         "/v1/portfolios",
-        json={"owner_session_id": "test-owner-789", "starting_cash": 1000000.0, "mode": "LIVE_PRACTICE"},
-        headers={"x-session-id": "test-owner-789"},
+        json={"starting_cash": 1000000.0, "mode": "LIVE_PRACTICE"},
+        headers=user_auth_headers("test-owner-789"),
     )
     assert res_create.status_code in [200, 201]
     p_data = res_create.json()["data"]
     p_id = p_data["portfolio_id"]
 
     # 2. Access with matching owner session
-    owner_headers = {"x-session-id": "test-owner-789"}
+    owner_headers = user_auth_headers("test-owner-789")
     res_goals = client.get(f"/v1/portfolios/{p_id}/goals", headers=owner_headers)
     assert res_goals.status_code == 200
     assert "goals" in res_goals.json()["data"]
@@ -349,7 +372,7 @@ def test_api_feature_flags_and_owner_guards():
     assert "<!DOCTYPE html>" in res_report_html.text
 
     # 3. Access with wrong owner session -> Rejected
-    bad_headers = {"x-session-id": "impostor-session-000"}
+    bad_headers = user_auth_headers("impostor-000")
     assert client.get(f"/v1/portfolios/{p_id}/goals", headers=bad_headers).status_code in [403, 404]
     assert client.get(f"/v1/portfolios/{p_id}/stress-test", headers=bad_headers).status_code in [403, 404]
     assert client.get(f"/v1/portfolios/{p_id}/report", headers=bad_headers).status_code in [403, 404]

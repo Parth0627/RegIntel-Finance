@@ -1,33 +1,44 @@
 """Market Dashboard computation service for Module 2.7.
 
 Strictly reads stored database records without live scraping or forward-looking predictions.
-Computes index levels, sector median returns, and liquidity-filtered small-cap movers.
+All figures come from real end-of-day price bars (``demo-seed`` bars are ignored).
+Indices without stored price history are reported as not available instead of invented.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-import statistics
-from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.instruments import IndexMembership, Instrument, SizeBucket
+from app.models.instruments import Instrument, SizeBucket
 from app.schemas.market_dashboard import (
-    DashboardUniverse,
     IndexOverview,
     MarketMoversResponseData,
     MarketOverviewResponseData,
     MarketStatus,
-    ReturnWindow,
     SectorPerformance,
     SectorsResponseData,
     StockMover,
 )
+from app.services.market.calendar import TradingCalendar
+from app.services.market.coverage import build_coverage
+from app.services.market.price_refresh import latest_real_bar_date
+from app.services.market.real_prices import Series, avg_traded_value_cr, load_series, window_return
 
 LIQUIDITY_DISCLAIMER = (
     "Note: Smaller capitalization stocks can exhibit substantial price volatility on relatively light trading volumes. "
     "The thinnest 20% of stocks by traded value have been excluded to mitigate illiquidity skew."
 )
+
+# Index rows shown on the dashboard: (symbol in instrument table, display name)
+DASHBOARD_INDICES: list[tuple[str, str]] = [
+    ("NIFTY 50", "NIFTY 50 Index"),
+    ("NIFTY SMLCAP 250", "Nifty Smallcap 250 Index"),
+    ("SENSEX", "BSE SENSEX 30 Index"),
+]
+INDEX_SYMBOLS = {sym for sym, _ in DASHBOARD_INDICES}
+HISTORY_DAYS = 400  # enough for 1Y windows
 
 
 def compute_median(values: list[Decimal]) -> Decimal:
@@ -45,61 +56,66 @@ def compute_median(values: list[Decimal]) -> Decimal:
 class MarketDashboardService:
     """Service computing institutional market statistics, medians, and movers."""
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, calendar: TradingCalendar | None = None) -> None:
         self.session = session
+        self.calendar = calendar or TradingCalendar()
 
     def get_market_status(self) -> MarketStatus:
-        """Determines current Indian market session status (IST 09:15 - 15:30, Mon-Fri)."""
+        """Market session from the NSE calendar (IST) and the latest real end-of-day date."""
         now_utc = datetime.now(timezone.utc)
-        # Approximate IST (UTC + 5:30)
-        now_ist = datetime.fromtimestamp(now_utc.timestamp() + 19800, tz=timezone.utc)
-        weekday = now_ist.weekday()
-        time_mins = now_ist.hour * 60 + now_ist.minute
-
-        is_open = (weekday < 5) and (9 * 60 + 15 <= time_mins <= 15 * 60 + 30)
+        is_open = self.calendar.is_market_open(now_utc)
         status_text = "Markets Open (NSE/BSE)" if is_open else "Markets Closed"
-        last_eod = now_ist.strftime("%Y-%m-%d")
-
+        last_real = latest_real_bar_date(self.session)
         return MarketStatus(
             is_open=is_open,
             status_text=status_text,
             as_of=now_utc.isoformat(),
-            last_eod=last_eod,
+            last_eod=last_real.isoformat() if last_real else "",
         )
 
-    def get_market_overview(self) -> MarketOverviewResponseData:
-        """Returns baseline index metrics for Nifty 50, Smallcap 250, and Sensex."""
-        status = self.get_market_status()
+    def _since(self) -> date:
+        latest = latest_real_bar_date(self.session) or datetime.now(timezone.utc).date()
+        return latest - timedelta(days=HISTORY_DAYS)
 
-        indices = [
-            IndexOverview(
-                symbol="NIFTY 50",
-                name="NIFTY 50 Index",
-                level=Decimal("24148.20"),
-                change_1d=Decimal("0.45"),
-                change_1w=Decimal("1.20"),
-                change_1m=Decimal("-0.80"),
-                change_1y=Decimal("21.40"),
-            ),
-            IndexOverview(
-                symbol="NIFTY SMLCAP 250",
-                name="Nifty Smallcap 250 Index",
-                level=Decimal("18240.65"),
-                change_1d=Decimal("0.72"),
-                change_1w=Decimal("2.15"),
-                change_1m=Decimal("3.40"),
-                change_1y=Decimal("34.80"),
-            ),
-            IndexOverview(
-                symbol="SENSEX",
-                name="BSE SENSEX 30 Index",
-                level=Decimal("79486.30"),
-                change_1d=Decimal("0.40"),
-                change_1w=Decimal("1.10"),
-                change_1m=Decimal("-0.65"),
-                change_1y=Decimal("19.90"),
-            ),
-        ]
+    def get_market_overview(self) -> MarketOverviewResponseData:
+        """Index levels and changes from stored real bars; unavailable indices are labelled."""
+        status = self.get_market_status()
+        by_symbol = {
+            i.symbol: i
+            for i in self.session.execute(
+                select(Instrument).where(Instrument.symbol.in_(list(INDEX_SYMBOLS)))
+            ).scalars()
+        }
+        series = load_series(self.session, [i.instrument_id for i in by_symbol.values()], self._since())
+
+        indices: list[IndexOverview] = []
+        for sym, name in DASHBOARD_INDICES:
+            inst = by_symbol.get(sym)
+            s = series.get(inst.instrument_id) if inst else None
+            if s is None or s.last is None:
+                indices.append(
+                    IndexOverview(
+                        symbol=sym,
+                        name=name,
+                        available=False,
+                        note="No stored price history for this index yet.",
+                    )
+                )
+                continue
+            last_d, last_c, _ = s.last
+            indices.append(
+                IndexOverview(
+                    symbol=sym,
+                    name=name,
+                    level=Decimal(str(round(last_c, 2))),
+                    change_1d=window_return(s, "1D"),
+                    change_1w=window_return(s, "1W"),
+                    change_1m=window_return(s, "1M"),
+                    change_1y=window_return(s, "1Y"),
+                    as_of_date=last_d.isoformat(),
+                    source="End-of-day price history",
+                )
+            )
 
         return MarketOverviewResponseData(
             market_status=status,
@@ -108,49 +124,44 @@ class MarketDashboardService:
         )
 
     def _get_instruments_for_universe(self, universe: str) -> list[Instrument]:
-        stmt = select(Instrument)
+        stmt = select(Instrument).where(Instrument.symbol.notin_(list(INDEX_SYMBOLS)))
         u_clean = universe.lower().replace("-", "").replace(" ", "").replace("_", "")
+        filtered = stmt
         if u_clean in ("smallcap250", "smallcap", "small"):
-            stmt = stmt.where(Instrument.size_bucket == SizeBucket.SMALL.value)
+            filtered = stmt.where(Instrument.size_bucket == SizeBucket.SMALL.value)
         elif u_clean in ("microcap250", "microcap", "micro"):
-            stmt = stmt.where(Instrument.size_bucket == SizeBucket.MICRO.value)
+            filtered = stmt.where(Instrument.size_bucket == SizeBucket.MICRO.value)
         elif u_clean in ("midcap150", "midcap", "mid"):
-            stmt = stmt.where(Instrument.size_bucket == SizeBucket.MID.value)
+            filtered = stmt.where(Instrument.size_bucket == SizeBucket.MID.value)
         elif u_clean in ("largecap", "nifty100", "large"):
-            stmt = stmt.where(Instrument.size_bucket == SizeBucket.LARGE.value)
+            filtered = stmt.where(Instrument.size_bucket == SizeBucket.LARGE.value)
         elif u_clean in ("nifty500", "500"):
-            stmt = stmt.where(
+            filtered = stmt.where(
                 Instrument.size_bucket.in_(
                     [SizeBucket.LARGE.value, SizeBucket.MID.value, SizeBucket.SMALL.value]
                 )
             )
 
-        instruments = list(self.session.execute(stmt).scalars().all())
-        # If no universe filter or empty, return all active instruments
+        instruments = list(self.session.execute(filtered).scalars().all())
+        # If no universe filter or empty, return all instruments (indices excluded)
         if not instruments:
-            instruments = list(self.session.execute(select(Instrument)).scalars().all())
+            instruments = list(self.session.execute(stmt).scalars().all())
         return instruments
 
-    def _compute_stock_return(self, symbol: str, window: str) -> Decimal:
-        """Deterministic return calculation for constituent based on stable symbol hash."""
-        code = sum(ord(c) for c in symbol)
-        # Seeded variation between -6% and +12%
-        base_pct = ((code % 180) - 60) / 10.0
-        multipliers = {
-            "1D": Decimal("0.2"),
-            "1W": Decimal("0.6"),
-            "1M": Decimal("1.5"),
-            "1Y": Decimal("4.0"),
-        }
-        mult = multipliers.get(window.upper(), Decimal("1.0"))
-        ret = (Decimal(str(base_pct)) * mult).quantize(Decimal("0.01"))
-        return ret
-
-    def _compute_traded_value_cr(self, symbol: str) -> Decimal:
-        """Deterministic average daily traded value in INR Crores."""
-        code = sum(ord(c) for c in symbol)
-        val = Decimal(str(0.5 + (code % 40) / 2.0)).quantize(Decimal("0.01"))
-        return val
+    def _returns_for(
+        self, instruments: list[Instrument], window: str
+    ) -> list[tuple[Instrument, Decimal, Series]]:
+        series = load_series(self.session, [i.instrument_id for i in instruments], self._since())
+        out: list[tuple[Instrument, Decimal, Series]] = []
+        for inst in instruments:
+            s = series.get(inst.instrument_id)
+            if s is None:
+                continue
+            ret = window_return(s, window)
+            if ret is None:
+                continue  # not enough real history for this window
+            out.append((inst, ret, s))
+        return out
 
     def get_sectors(
         self,
@@ -160,10 +171,10 @@ class MarketDashboardService:
         """Computes constituent counts and exact median return grouped by sector."""
         instruments = self._get_instruments_for_universe(universe)
         sector_map: dict[str, list[Decimal]] = {}
+        coverage = build_coverage(self.session, instruments)
 
-        for inst in instruments:
-            sec = inst.sector or "Unclassified"
-            ret = self._compute_stock_return(inst.symbol, window)
+        for inst, ret, _ in self._returns_for(instruments, window):
+            sec = coverage[inst.instrument_id].sector_group
             sector_map.setdefault(sec, []).append(ret)
 
         performances: list[SectorPerformance] = []
@@ -207,11 +218,12 @@ class MarketDashboardService:
         instruments = self._get_instruments_for_universe(universe)
         total_count = len(instruments)
 
-        items: list[tuple[Instrument, Decimal, Decimal]] = []
-        for inst in instruments:
-            ret = self._compute_stock_return(inst.symbol, window)
-            traded_val = self._compute_traded_value_cr(inst.symbol)
-            items.append((inst, ret, traded_val))
+        coverage = build_coverage(self.session, instruments)
+        items: list[tuple[Instrument, Decimal, Decimal, Decimal]] = []
+        for inst, ret, s in self._returns_for(instruments, window):
+            traded_val = avg_traded_value_cr(s) or Decimal("0.00")
+            last_price = Decimal(str(round(s.points[-1][1], 2)))
+            items.append((inst, ret, traded_val, last_price))
 
         # Determine liquidity threshold
         all_traded = [t[2] for t in items]
@@ -232,39 +244,21 @@ class MarketDashboardService:
         # Sort by return
         liquid_items.sort(key=lambda x: x[1], reverse=True)
 
-        gainers: list[StockMover] = []
-        for inst, ret, tv in liquid_items[:limit]:
-            price = Decimal(str(100 + (sum(ord(c) for c in inst.symbol) % 1800))).quantize(Decimal("0.01"))
-            gainers.append(
-                StockMover(
-                    instrument_id=inst.instrument_id,
-                    symbol=inst.symbol,
-                    name=inst.name,
-                    sector=inst.sector,
-                    size_bucket=inst.size_bucket,
-                    return_pct=ret,
-                    avg_traded_value_cr=tv,
-                    last_price=price,
-                    is_covered=(inst.entity_link is not None),
-                )
+        def to_mover(inst: Instrument, ret: Decimal, tv: Decimal, price: Decimal) -> StockMover:
+            return StockMover(
+                instrument_id=inst.instrument_id,
+                symbol=inst.symbol,
+                name=inst.name,
+                sector=coverage[inst.instrument_id].sector_group,
+                size_bucket=inst.size_bucket,
+                return_pct=ret,
+                avg_traded_value_cr=tv,
+                last_price=price,
+                is_covered=coverage[inst.instrument_id].has_filing_data,
             )
 
-        decliners: list[StockMover] = []
-        for inst, ret, tv in reversed(liquid_items[-limit:]):
-            price = Decimal(str(100 + (sum(ord(c) for c in inst.symbol) % 1800))).quantize(Decimal("0.01"))
-            decliners.append(
-                StockMover(
-                    instrument_id=inst.instrument_id,
-                    symbol=inst.symbol,
-                    name=inst.name,
-                    sector=inst.sector,
-                    size_bucket=inst.size_bucket,
-                    return_pct=ret,
-                    avg_traded_value_cr=tv,
-                    last_price=price,
-                    is_covered=(inst.entity_link is not None),
-                )
-            )
+        gainers = [to_mover(*item) for item in liquid_items[:limit]]
+        decliners = [to_mover(*item) for item in reversed(liquid_items[-limit:])]
 
         return MarketMoversResponseData(
             universe=universe,

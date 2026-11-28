@@ -120,6 +120,38 @@ def scan_raw_machine_codes(text: str) -> list[str]:
     return list(set(leaked))
 
 
+URL_PATTERNS = [
+    re.compile(r"https?://", re.IGNORECASE),
+    re.compile(r"\bwww\.[a-z0-9-]+\.", re.IGNORECASE),
+    re.compile(r"\[[^\]]*\]\([^)]*\)"),  # markdown link [text](target)
+    re.compile(r"\bhttp\b", re.IGNORECASE),
+]
+
+
+def scan_urls(text: str) -> list[str]:
+    """Finds URLs, 'www.' hosts, markdown links or bare 'http' in generated text."""
+    return [m.group(0)[:60] for pat in URL_PATTERNS for m in pat.finditer(text or "")]
+
+
+def collect_all_texts(payload: LlmSummaryPayload) -> list[str]:
+    """Every user-visible string in a summary payload."""
+    texts: list[str] = []
+    for sec in payload.sections:
+        texts.append(sec.title)
+        texts.extend(b.text for b in sec.bullets)
+    texts.extend(b.text for b in payload.beginner_summary)
+    texts.extend(b.text for b in payload.expert_summary)
+    texts.extend(payload.data_gaps)
+    if payload.lead_sentence:
+        texts.append(payload.lead_sentence)
+    for t in payload.simple_takeaways:
+        texts.append(t.text)
+        if t.plain_meaning:
+            texts.append(t.plain_meaning)
+    texts.extend(payload.suggested_questions)
+    return [t for t in texts if t]
+
+
 def validate_summary(
     payload: LlmSummaryPayload,
     pack: FactPack,
@@ -157,6 +189,11 @@ def validate_summary(
     banned_found = list(set(banned_found))
     if banned_found:
         errors.append(f"Banned phrases detected: {', '.join(banned_found)}")
+
+    # 1a. No links of any kind: sources are shown in-app from stored data, never from generated text
+    url_hits = [hit for text in collect_all_texts(payload) for hit in scan_urls(text)]
+    if url_hits:
+        errors.append(f"Links or URLs are not allowed in summaries: {', '.join(sorted(set(url_hits))[:5])}")
 
     # 1b. M2.4e Simple View Banned Statistics Words Check
     simple_texts: list[str] = []

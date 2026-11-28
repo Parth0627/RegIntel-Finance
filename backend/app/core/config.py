@@ -61,9 +61,52 @@ class Settings(BaseSettings):
     # External APIs
     GEMINI_API_KEY: str = ""
 
-    # M1.12 Admin Mode & Security
-    ADMIN_MODE: bool = True
-    ADMIN_TOKEN: str = "regintel_admin_secret_token_2026"
+    # Authentication (users, JWT, refresh cookie). Secrets come from the environment only.
+    JWT_SECRET: str = ""  # required outside development (at least 32 bytes)
+    ACCESS_TOKEN_MINUTES: int = 15
+    REFRESH_TOKEN_DAYS: int = 7
+    REFRESH_REUSE_GRACE_SECONDS: int = 10
+    LOGIN_MAX_FAILURES: int = 5
+    LOGIN_LOCK_MINUTES: int = 10
+    # Pepper for one-time codes and for hashing client IPs in auth logs
+    OTP_PEPPER: str = ""
+    # Comma-separated origins allowed by CORS (never "*")
+    CORS_ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Secure refresh cookie: None means automatic (off on localhost/development only)
+    AUTH_COOKIE_SECURE: bool | None = None
+    # Admin bootstrap for scripts/seed_users.py
+    SEED_ADMIN_EMAIL: str = ""
+    SEED_ADMIN_PASSWORD: str = ""
+    # Per-window request limits (fixed 60-second or 1-hour windows, stored in the database)
+    RATE_LOGIN_PER_IP_PER_MIN: int = 20
+    RATE_REGISTER_PER_IP_PER_HOUR: int = 10
+    RATE_AI_PER_USER_PER_HOUR: int = 60
+    RATE_AI_PER_IP_PER_HOUR: int = 120
+    # All AI requests from all users together, per hour (protects the LLM budget)
+    AI_GLOBAL_PER_HOUR: int = 1000
+    # Admin routes re-check the account's role and status in the database on every request
+    ADMIN_LIVE_ROLE_CHECK: bool = True
+    DEBRIEF_PER_USER_PER_HOUR: int = 10
+
+    # Email codes (sign-up verification, password reset)
+    OTP_TTL_MINUTES: int = 10
+    OTP_MAX_ATTEMPTS: int = 5
+    OTP_RESEND_COOLDOWN_SECONDS: int = 60
+    OTP_SENDS_PER_EMAIL_PER_HOUR: int = 5
+    OTP_SENDS_PER_IP_PER_HOUR: int = 20
+    RESET_TOKEN_MINUTES: int = 10
+
+    # Outgoing email: "console" (development only), "smtp", or "memory" (tests).
+    # Empty means console in development and smtp everywhere else.
+    EMAIL_BACKEND: str = ""
+    # Folder for EMAIL_BACKEND=file (development and test only; used by browser tests)
+    EMAIL_FILE_DIR: str = ""
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_STARTTLS: bool = True
+    MAIL_FROM: str = ""
 
     # M2 Market Data Provider Settings
     BROKER_PROVIDER: str = "angel"
@@ -72,6 +115,8 @@ class Settings(BaseSettings):
     ANGEL_PIN: str = ""
     ANGEL_TOTP_SECRET: str = ""
     MARKET_DATA_FALLBACK: str = "yfinance"
+    # Daily EOD refresh scheduler inside the API process (off by default: no live calls unless enabled)
+    PRICE_REFRESH_ENABLED: bool = False
 
     # M2.4 LLM Summary Settings
     GROQ_API_KEY: str = ""

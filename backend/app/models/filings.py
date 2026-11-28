@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from typing import Optional
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     Enum,
     ForeignKey,
@@ -10,6 +11,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -56,6 +58,10 @@ class Company(Base):
     isin: Mapped[str | None] = mapped_column(String(12), nullable=True, index=True)
     sector: Mapped[str] = mapped_column(String(100), nullable=False, default="Renewable Energy")
     sector_group: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    # False hides the company from the registry (search, badges, Compare) without deleting it,
+    # e.g. when no valid filing is on file. Set back to True to restore it.
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    inactive_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
@@ -157,6 +163,9 @@ class IngestionRequest(Base):
     canonical_name: Mapped[str] = mapped_column(String(255), nullable=False)
     cin: Mapped[str | None] = mapped_column(String(21), nullable=True)
     requested_by: Mapped[str] = mapped_column(String(100), nullable=False, default="user")
+    requested_by_user_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     status: Mapped[IngestionRequestStatus] = mapped_column(
         Enum(IngestionRequestStatus, name="ingestion_request_status_enum"),

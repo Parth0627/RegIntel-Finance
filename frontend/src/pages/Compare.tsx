@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FreshnessBar } from '../components/domain/FreshnessBar';
 import { InstrumentPicker } from '../components/domain/InstrumentPicker';
 import { ComparisonTable } from '../components/domain/ComparisonTable';
@@ -7,6 +7,7 @@ import { CompareSummaryPanel } from '../components/domain/CompareSummaryPanel';
 import { AtAGlanceSection } from '../components/domain/AtAGlanceSection';
 import { EvidenceModal } from '../components/domain/EvidenceModal';
 import { MarketFooter } from '../components/domain/MarketFooter';
+import { useAuth } from '../auth/AuthContext';
 import {
   apiClient,
   InstrumentItem,
@@ -16,9 +17,35 @@ import {
   CompareShareholdingResponseData,
   ChatCitation,
 } from '../api/client';
-import { AlertTriangle, Share2, Layers, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Share2, Layers, Check, ChevronDown, ChevronUp } from 'lucide-react';
+
+const COMPARE_STATE_KEY = 'regintel_compare_selection';
+
+interface SavedCompare {
+  symbols: string[];
+  range?: string;
+}
+
+function loadSavedCompare(): SavedCompare | null {
+  try {
+    const raw = localStorage.getItem(COMPARE_STATE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && Array.isArray(parsed.symbols) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveCompare(state: SavedCompare) {
+  try {
+    localStorage.setItem(COMPARE_STATE_KEY, JSON.stringify(state));
+  } catch {
+    /* storage unavailable: the page still works, it just will not remember */
+  }
+}
 
 export const ComparePage: React.FC = () => {
+  const { isAuthenticated: isSignedIn } = useAuth();
   // Segmented Tier (persisted per user)
   const [tier, setTier] = useState<'BEGINNER' | 'EXPERT'>(() => {
     const saved = localStorage.getItem('regintel_compare_tier');
@@ -45,15 +72,22 @@ export const ComparePage: React.FC = () => {
 
   // Instruments selection
   const [selectedInstruments, setSelectedInstruments] = useState<InstrumentItem[]>([]);
+  // Stocks from a link that are outside the 33-company demo set (no verified filing data)
+  const [droppedSymbols, setDroppedSymbols] = useState<string[]>([]);
   const [compareData, setCompareData] = useState<CompareResponseData | null>(null);
   const [summaryData, setSummaryData] = useState<SummaryResponseData | null>(null);
   const [pricesData, setPricesData] = useState<ComparePricesResponseData | null>(null);
   const [shareholdingData, setShareholdingData] = useState<CompareShareholdingResponseData | null>(null);
 
-  const [selectedRange, setSelectedRange] = useState<string>('1Y');
+  const [selectedRange, setSelectedRange] = useState<string>(() => loadSavedCompare()?.range || '1Y');
+  // Becomes true once the starting selection is restored, so the empty first render is never saved
+  const restoredRef = useRef(false);
+  // True after a partial restore: the saved selection is not overwritten until the user edits
+  const keepSavedRef = useRef(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSummaryLoading, setIsSummaryLoading] = useState<boolean>(false);
   const [isLimitReached, setIsLimitReached] = useState<boolean>(false);
+  const [limitMessage, setLimitMessage] = useState<string | null>(null);
   const [shareCopied, setShareCopied] = useState<boolean>(false);
 
   // Evidence modal state
@@ -73,29 +107,62 @@ export const ComparePage: React.FC = () => {
         if (idsParam) {
           const ids = idsParam.split(',').map((s) => s.trim()).filter(Boolean);
           const loaded: InstrumentItem[] = [];
+          const dropped: string[] = [];
           for (const id of ids) {
             const resp = await apiClient.getInstrument(id).catch(() => null);
             if (resp?.data) {
-              loaded.push(resp.data);
+              // Compare covers the demo set only; keep stocks whose filing status is unknown
+              if (resp.data.has_filing_data === false) dropped.push(resp.data.symbol);
+              else loaded.push(resp.data);
             }
           }
+          setDroppedSymbols(dropped);
           if (loaded.length > 0) {
             setSelectedInstruments(loaded);
             return;
           }
         }
-        // No default stocks: let the user choose freely
+        // No ids in the URL (for example, coming back from another page): restore the last selection
+        const saved = loadSavedCompare();
+        if (saved?.symbols.length) {
+          // Retry briefly: a slow or busy API must not lose the saved comparison
+          let restored: InstrumentItem[] = [];
+          for (let attempt = 0; attempt < 4; attempt++) {
+            if (attempt > 0) await new Promise((r) => setTimeout(r, 600 * attempt));
+            restored = (
+              await Promise.all(saved.symbols.map((sym) => apiClient.getInstrument(sym).catch(() => null)))
+            )
+              .map((r) => r?.data)
+              .filter((d): d is InstrumentItem => Boolean(d) && d!.has_filing_data !== false);
+            if (restored.length === saved.symbols.length) break;
+          }
+          // Keep the saved list untouched unless every stock came back; the user's own add or
+          // remove saves again (see handleAdd / handleRemove)
+          if (restored.length < saved.symbols.length) keepSavedRef.current = true;
+          setSelectedInstruments(restored);
+          return;
+        }
+        // Nothing saved: let the user choose freely
         setSelectedInstruments([]);
       } catch (err) {
         console.error('Error initializing comparison instruments:', err);
+      } finally {
+        restoredRef.current = true;
       }
     };
 
     initializeInstruments();
   }, []);
 
+  // Remember the selection and price range until the user removes the stocks
+  useEffect(() => {
+    if (!restoredRef.current || keepSavedRef.current) return;
+    saveCompare({ symbols: selectedInstruments.map((i) => i.symbol), range: selectedRange });
+  }, [selectedInstruments, selectedRange]);
+
   // Sync selected instruments with URL
   useEffect(() => {
+    if (!restoredRef.current) return;
     const currentUrl = new URL(window.location.href);
     if (selectedInstruments.length > 0) {
       const symbols = selectedInstruments.map((i) => i.symbol).join(',');
@@ -151,8 +218,14 @@ export const ComparePage: React.FC = () => {
   // Fetch AI summary
   const fetchSummary = useCallback(async (forceRefresh: boolean = false) => {
     if (selectedInstruments.length < 2) return;
+    // The AI summary needs an account; signed-out readers see a sign-in prompt instead
+    if (!isSignedIn) {
+      setSummaryData(null);
+      return;
+    }
     setIsSummaryLoading(true);
     setIsLimitReached(false);
+    setLimitMessage(null);
 
     try {
       const sumRes = await apiClient.getCompareSummary({
@@ -165,13 +238,14 @@ export const ComparePage: React.FC = () => {
       }
     } catch (err: any) {
       console.warn('Summary fetch failed or rate limited:', err);
-      if (err?.message?.includes('limit') || err?.message?.includes('429')) {
+      if (/limit|this hour|429/i.test(err?.message || '')) {
         setIsLimitReached(true);
+        setLimitMessage(err.message);
       }
     } finally {
       setIsSummaryLoading(false);
     }
-  }, [selectedInstruments, tier]);
+  }, [selectedInstruments, tier, isSignedIn]);
 
   useEffect(() => {
     fetchComparisonData();
@@ -183,6 +257,7 @@ export const ComparePage: React.FC = () => {
 
   // Add instrument handler
   const handleAdd = (inst: InstrumentItem) => {
+    keepSavedRef.current = false;
     if (selectedInstruments.length < 10 && !selectedInstruments.some((i) => i.instrument_id === inst.instrument_id)) {
       setSelectedInstruments([...selectedInstruments, inst]);
     }
@@ -190,6 +265,7 @@ export const ComparePage: React.FC = () => {
 
   // Remove instrument handler
   const handleRemove = (id: string) => {
+    keepSavedRef.current = false;
     setSelectedInstruments(selectedInstruments.filter((i) => i.instrument_id !== id));
   };
 
@@ -201,7 +277,7 @@ export const ComparePage: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="w-full py-4 space-y-4">
       {/* 1. Freshness Status Bar */}
       <FreshnessBar />
 
@@ -266,6 +342,17 @@ export const ComparePage: React.FC = () => {
         </div>
       </div>
 
+      {droppedSymbols.length > 0 && (
+        <div
+          data-testid="compare-dropped-note"
+          className="p-3 rounded border border-border bg-surface-raised text-xs text-text-muted"
+        >
+          {droppedSymbols.join(', ')} {droppedSymbols.length === 1 ? 'is' : 'are'} not in the 33-company set with
+          verified annual report data, so {droppedSymbols.length === 1 ? 'it was' : 'they were'} left out of this
+          comparison.
+        </div>
+      )}
+
       {/* 3. Instrument Picker */}
       <InstrumentPicker
         selectedInstruments={selectedInstruments}
@@ -273,26 +360,6 @@ export const ComparePage: React.FC = () => {
         onRemoveInstrument={handleRemove}
         maxLimit={10}
       />
-
-      {/* 4. Comparability Warnings Banner (if triggered by mismatched sector or provenance) */}
-      {compareData && compareData.warnings && compareData.warnings.length > 0 && (
-        <div
-          data-testid="comparability-warnings-banner"
-          className="p-3.5 rounded bg-warning-soft border border-warning/40 text-xs text-warning space-y-1"
-        >
-          <div className="font-semibold flex items-center space-x-1.5">
-            <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-            <span>Comparability Considerations:</span>
-          </div>
-          <ul className="list-disc list-inside space-y-0.5 text-[11px] text-text font-mono pl-1">
-            {compareData.warnings.map((w, idx) => (
-              <li key={idx}>
-                <strong>[{w.code}]</strong> {w.message}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       {/* Empty State when < 2 instruments */}
       {selectedInstruments.length < 2 && (
@@ -338,6 +405,8 @@ export const ComparePage: React.FC = () => {
             tier={tier}
             onTierChange={handleTierChange}
             onRegenerate={() => fetchSummary(true)}
+            signedOut={!isSignedIn}
+            limitMessage={limitMessage}
             onHoverValueId={(vid) => setHighlightedMetricId(vid)}
             onOpenEvidence={(citation) => {
               setActiveCitation(citation);
@@ -434,6 +503,8 @@ export const ComparePage: React.FC = () => {
             tier={tier}
             onTierChange={handleTierChange}
             onRegenerate={() => fetchSummary(true)}
+            signedOut={!isSignedIn}
+            limitMessage={limitMessage}
             onHoverValueId={(vid) => setHighlightedMetricId(vid)}
             onOpenEvidence={(citation) => {
               setActiveCitation(citation);

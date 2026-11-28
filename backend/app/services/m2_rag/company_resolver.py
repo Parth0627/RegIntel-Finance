@@ -63,7 +63,7 @@ def resolve_companies(
     # 1. Fetch all instruments with entity links
     instruments = session.query(Instrument).all()
     # Fetch all covered M1 companies
-    covered_companies = session.query(Company).all()
+    covered_companies = session.query(Company).filter(Company.is_active.is_(True)).all()
     covered_company_map = {c.company_id: c for c in covered_companies}
     
     # Pre-map entity_id to company_id if possible

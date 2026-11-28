@@ -14,6 +14,7 @@ from app.models.parsing import Block, Page, Table, TableCell
 from app.services.m1_ingestion.parsing_service import ParsingService
 from app.services.m1_ingestion.registry_service import RegistryService
 from app.workers.tasks import _parse_document_async
+from tests.conftest import admin_auth_headers
 
 FIXTURES_DIR = Path(__file__).parent.parent / "fixtures"
 settings = get_settings()
@@ -262,7 +263,7 @@ async def test_parsing_api_endpoints_and_job_status(
 
     try:
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as client:
+        async with AsyncClient(transport=transport, base_url="http://test", headers=admin_auth_headers()) as client:
             mock_task = MagicMock()
             mock_task.id = "mock-job-uuid-1234"
 

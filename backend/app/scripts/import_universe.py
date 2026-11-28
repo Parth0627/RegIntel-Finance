@@ -75,6 +75,10 @@ def import_stock_universe(
         ("ind_nifty500list.csv", "Nifty 500"),
         ("ind_niftysmallcap250list.csv", "Nifty Smallcap 250"),
         ("ind_niftymicrocap250list.csv", "Nifty Microcap 250"),
+        # Listed RegIntel filing companies outside the index files above.
+        # Symbols checked against the NSE scrip list; ISINs copied from each
+        # company's FY2025-26 annual report, left blank where not yet verified.
+        ("regintel_filing_coverage.csv", "RegIntel Filing Coverage"),
     ]
 
     report: dict[str, Any] = {
@@ -195,10 +199,13 @@ def import_stock_universe(
     for comp in companies:
         linked = False
         target_inst = None
+        matched_by = MatchType.MANUAL
 
         if comp.isin:
             inst_stmt = select(Instrument).where(Instrument.isin == comp.isin)
             target_inst = session.execute(inst_stmt).scalars().first()
+            if target_inst:
+                matched_by = MatchType.ISIN
 
         if not target_inst:
             # Fallback by exact canonical name
@@ -225,11 +232,16 @@ def import_stock_universe(
                             link_id=str(uuid4()),
                             instrument_id=target_inst.instrument_id,
                             entity_id=entity.entity_id,
-                            matched_by=MatchType.ISIN.value if comp.isin else MatchType.MANUAL.value,
+                            matched_by=matched_by.value,
                             confidence=1.0,
                             created_at=now,
                         )
                     )
+                    report["m1_linked_count"] += 1
+                elif session.get(Entity, existing_link.entity_id) is None:
+                    # Repair a link that points at an entity which no longer exists.
+                    existing_link.entity_id = entity.entity_id
+                    existing_link.matched_by = matched_by.value
                     report["m1_linked_count"] += 1
                 linked = True
 

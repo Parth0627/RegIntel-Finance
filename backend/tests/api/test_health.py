@@ -1,114 +1,88 @@
+from datetime import date, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from httpx import AsyncClient
 
+from app.services.m1_graph.graph_store import InMemoryGraphStore
+
+
+def _engine(ok: bool = True) -> MagicMock:
+    engine = MagicMock()
+    engine.dialect.name = "sqlite"
+    conn = AsyncMock()
+    conn.execute = AsyncMock() if ok else AsyncMock(side_effect=Exception("DB connection failed"))
+    engine.connect.return_value.__aenter__.return_value = conn
+    return engine
+
+
+def _store(nodes: int) -> InMemoryGraphStore:
+    store = InMemoryGraphStore()
+    store._nodes = {f"n{i}": {} for i in range(nodes)}
+    store._edges = {f"e{i}": {} for i in range(max(0, nodes - 1))}
+    return store
+
+
+def _patches(engine: MagicMock, store: InMemoryGraphStore, latest: date | None):
+    return (
+        patch("app.api.v1.health.async_engine", engine),
+        patch("app.api.v1.health.get_graph_store", return_value=store),
+        patch("app.api.v1.health._latest_price_date", return_value=latest),
+    )
+
 
 @pytest.mark.asyncio
-async def test_health_all_services_up(async_client: AsyncClient) -> None:
-    """Verifies GET /v1/health when database, redis, and neo4j are healthy."""
-    # Mock DB execute
-    mock_engine = MagicMock()
-    mock_conn = AsyncMock()
-    mock_conn.execute = AsyncMock()
-    mock_engine.connect.return_value.__aenter__.return_value = mock_conn
-
-    # Mock Redis ping
-    mock_redis = AsyncMock()
-    mock_redis.ping = AsyncMock(return_value=True)
-
-    # Mock Neo4j driver
-    mock_driver = MagicMock()
-    mock_driver.close = AsyncMock()
-    mock_session = AsyncMock()
-    mock_result = AsyncMock()
-    mock_result.single = AsyncMock(return_value={"result": 1})
-    mock_session.run = AsyncMock(return_value=mock_result)
-    mock_session.__aenter__.return_value = mock_session
-    mock_driver.session.return_value = mock_session
-
-    with (
-        patch("app.api.v1.health.async_engine", mock_engine),
-        patch("app.api.v1.health.aioredis.from_url", return_value=mock_redis),
-        patch("app.api.v1.health.AsyncGraphDatabase.driver", return_value=mock_driver),
-    ):
+async def test_health_all_components_up(async_client: AsyncClient) -> None:
+    """Database answers, graph is loaded and prices are recent: overall ok."""
+    p1, p2, p3 = _patches(_engine(), _store(5), date.today() - timedelta(days=1))
+    with p1, p2, p3:
         response = await async_client.get("/v1/health")
 
     assert response.status_code == 200
     data = response.json()
-    assert data["schema_version"] == "1.0"
     assert data["status"] == "ok"
-    assert data["data"]["status"] == "healthy"
-    assert data["data"]["services"]["database"] == "up"
-    assert data["data"]["services"]["redis"] == "up"
-    assert data["data"]["services"]["neo4j"] == "up"
-    assert "X-Request-ID" in response.headers
-    assert response.headers["X-Request-ID"] == data["request_id"]
+    services = data["data"]["services"]
+    assert services["database"] == "up"
+    assert services["graph"] == "up"
+    assert services["prices"] == "up"
+    assert services["llm"] in ("on", "off")
+    assert data["data"]["details"]["graph"]["nodes"] == 5
+    assert data["data"]["details"]["database"]["engine"] == "sqlite"
+    # Services this project does not use are not reported
+    assert "redis" not in services and "neo4j" not in services
 
 
 @pytest.mark.asyncio
-async def test_health_degraded_service(async_client: AsyncClient) -> None:
-    """Verifies GET /v1/health when database connection fails."""
-    mock_engine = MagicMock()
-    mock_engine.connect.side_effect = Exception("DB Connection refused")
-
-    mock_redis = AsyncMock()
-    mock_redis.ping = AsyncMock(return_value=True)
-
-    mock_driver = MagicMock()
-    mock_driver.close = AsyncMock()
-    mock_session = AsyncMock()
-    mock_result = AsyncMock()
-    mock_result.single = AsyncMock(return_value={"result": 1})
-    mock_session.run = AsyncMock(return_value=mock_result)
-    mock_session.__aenter__.return_value = mock_session
-    mock_driver.session.return_value = mock_session
-
-    with (
-        patch("app.api.v1.health.async_engine", mock_engine),
-        patch("app.api.v1.health.aioredis.from_url", return_value=mock_redis),
-        patch("app.api.v1.health.AsyncGraphDatabase.driver", return_value=mock_driver),
-    ):
+async def test_health_database_down_is_partial(async_client: AsyncClient) -> None:
+    p1, p2, p3 = _patches(_engine(ok=False), _store(3), date.today())
+    with p1, p2, p3:
         response = await async_client.get("/v1/health")
 
-    assert response.status_code == 200
     data = response.json()
     assert data["status"] == "partial"
     assert data["data"]["services"]["database"] == "down"
-    assert data["data"]["services"]["redis"] == "up"
-    assert data["data"]["services"]["neo4j"] == "up"
-    assert len(data["warnings"]) >= 1
-    assert data["warnings"][0]["code"] == "DB_UNAVAILABLE"
+    assert any(w["code"] == "DB_UNAVAILABLE" for w in data["warnings"])
 
 
 @pytest.mark.asyncio
-async def test_custom_request_id_header(async_client: AsyncClient) -> None:
-    """Verifies that an incoming X-Request-ID is honored and echoed."""
-    custom_id = "test-request-id-12345"
+async def test_health_empty_graph_and_stale_prices_are_flagged(async_client: AsyncClient) -> None:
+    p1, p2, p3 = _patches(_engine(), _store(0), date.today() - timedelta(days=30))
+    with p1, p2, p3:
+        response = await async_client.get("/v1/health")
 
-    mock_engine = MagicMock()
-    mock_conn = AsyncMock()
-    mock_engine.connect.return_value.__aenter__.return_value = mock_conn
+    data = response.json()
+    assert data["data"]["services"]["graph"] == "down"
+    assert data["data"]["services"]["prices"] == "stale"
+    codes = {w["code"] for w in data["warnings"]}
+    assert {"GRAPH_EMPTY", "PRICES_STALE"} <= codes
 
-    mock_redis = AsyncMock()
-    mock_redis.ping = AsyncMock(return_value=True)
 
-    mock_driver = MagicMock()
-    mock_driver.close = AsyncMock()
-    mock_session = AsyncMock()
-    mock_result = AsyncMock()
-    mock_result.single = AsyncMock(return_value={"result": 1})
-    mock_session.run = AsyncMock(return_value=mock_result)
-    mock_session.__aenter__.return_value = mock_session
-    mock_driver.session.return_value = mock_session
-
-    with (
-        patch("app.api.v1.health.async_engine", mock_engine),
-        patch("app.api.v1.health.aioredis.from_url", return_value=mock_redis),
-        patch("app.api.v1.health.AsyncGraphDatabase.driver", return_value=mock_driver),
-    ):
+@pytest.mark.asyncio
+async def test_health_propagates_request_id(async_client: AsyncClient) -> None:
+    custom_id = "health-check-trace-123"
+    p1, p2, p3 = _patches(_engine(), _store(2), date.today())
+    with p1, p2, p3:
         response = await async_client.get("/v1/health", headers={"X-Request-ID": custom_id})
 
     assert response.headers.get("X-Request-ID") == custom_id
-    data = response.json()
-    assert data["request_id"] == custom_id
+    assert response.json()["request_id"] == custom_id

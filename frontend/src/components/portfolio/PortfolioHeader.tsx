@@ -10,7 +10,6 @@ import {
   FileSpreadsheet,
   FileCode,
   Info,
-  Printer,
 } from 'lucide-react';
 import { Portfolio, PortfolioAnalytics, portfolioApi } from '../../api/portfolioApi';
 
@@ -22,7 +21,6 @@ interface PortfolioHeaderProps {
   onCreateClick: () => void;
   onDeleteClick: () => void;
   onTradeClick: () => void;
-  sessionId?: string;
 }
 
 export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
@@ -33,7 +31,6 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
   onCreateClick,
   onDeleteClick,
   onTradeClick,
-  sessionId,
 }) => {
   const [isExporting, setIsExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
@@ -43,7 +40,7 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
     setIsExporting(true);
     setExportNotice(`Preparing ${format === 'pack' ? 'Session Fact Pack JSON' : 'Ledger Audit JSON'}...`);
     try {
-      await portfolioApi.downloadExport(selectedPortfolio.portfolio_id, format, sessionId);
+      await portfolioApi.downloadExport(selectedPortfolio.portfolio_id, format);
       setExportNotice(`${format === 'pack' ? 'Fact pack' : 'Ledger'} downloaded successfully.`);
       setTimeout(() => setExportNotice(null), 3000);
     } catch (err: any) {
@@ -54,20 +51,6 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
     }
   };
 
-  const handleTeacherPrint = async () => {
-    if (!selectedPortfolio || isExporting) return;
-    setIsExporting(true);
-    setExportNotice('Opening printable Teacher / Self-Review Report...');
-    try {
-      await portfolioApi.openTeacherReportHtml(selectedPortfolio.portfolio_id, sessionId);
-      setTimeout(() => setExportNotice(null), 3000);
-    } catch (err: any) {
-      setExportNotice(`Print report failed: ${err?.message || 'Error opening report'}`);
-      setTimeout(() => setExportNotice(null), 4000);
-    } finally {
-      setIsExporting(false);
-    }
-  };
 
   const startingCash = Number(selectedPortfolio?.starting_cash || 1000000.0);
   const currentCash = Number(selectedPortfolio?.cash ?? startingCash);
@@ -87,7 +70,7 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
             <strong className="text-text font-semibold">Educational Practice Simulator:</strong> Virtual money for learning. Not investment advice. Past or simulated results do not indicate future returns.
           </span>
         </div>
-        <div className="text-[11px] font-mono text-text-subtle hidden sm:block">
+        <div className="text-[13px] font-mono text-text-subtle hidden sm:block">
           Starting Balance: ₹10,00,000.00 Fixed
         </div>
       </div>
@@ -99,7 +82,7 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
           {/* Portfolio Switcher */}
           <div className="flex items-center space-x-3">
             <div className="flex flex-col">
-              <span className="text-[10px] uppercase font-mono tracking-wider text-text-subtle mb-1">
+              <span className="text-[13px] uppercase font-mono tracking-wider text-text-subtle mb-1">
                 Active Simulation Portfolio
               </span>
               <div className="flex items-center space-x-2">
@@ -178,22 +161,12 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
                 <FileSpreadsheet className="w-3.5 h-3.5 text-primary" />
                 <span>Ledger JSON</span>
               </button>
-              <div className="w-[1px] h-4 bg-border" />
-              <button
-                onClick={handleTeacherPrint}
-                disabled={!selectedPortfolio || isExporting}
-                className="px-2.5 py-1.5 rounded text-text font-medium text-xs hover:bg-surface transition-colors flex items-center space-x-1 disabled:opacity-50"
-                title="Open clean printable summary for teacher or self-review with decision journal and disclaimers"
-              >
-                <Printer className="w-3.5 h-3.5 text-primary" />
-                <span>Printable Report</span>
-              </button>
             </div>
           </div>
         </div>
 
         {exportNotice && (
-          <div className="px-3 py-1.5 rounded bg-surface-raised border border-border text-[11px] text-text-muted animate-fade-in flex items-center space-x-2">
+          <div className="px-3 py-1.5 rounded bg-surface-raised border border-border text-[13px] text-text-muted animate-fade-in flex items-center space-x-2">
             <Info className="w-3.5 h-3.5 text-primary" />
             <span>{exportNotice}</span>
           </div>
@@ -203,35 +176,35 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-border">
           {/* Total Equity */}
           <div className="p-3 rounded-lg bg-surface-raised border border-border">
-            <div className="flex items-center justify-between text-text-subtle text-[11px] mb-1">
+            <div className="flex items-center justify-between text-text-subtle text-[13px] mb-1">
               <span>Total Equity</span>
               <TrendingUp className="w-3.5 h-3.5" />
             </div>
-            <div className="text-base font-semibold font-mono text-text">
+            <div data-kpi className="text-[32px] leading-[40px] font-semibold tabular-nums tracking-tight text-text">
               ₹{totalEquity.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="text-[10px] text-text-subtle mt-0.5">
+            <div className="text-[13px] text-text-subtle mt-0.5">
               Cash + Mark-to-market stocks
             </div>
           </div>
 
           {/* Cash Balance */}
           <div className="p-3 rounded-lg bg-surface-raised border border-border">
-            <div className="flex items-center justify-between text-text-subtle text-[11px] mb-1">
+            <div className="flex items-center justify-between text-text-subtle text-[13px] mb-1">
               <span>Available Cash</span>
               <Wallet className="w-3.5 h-3.5" />
             </div>
-            <div className="text-base font-semibold font-mono text-text">
+            <div data-kpi className="text-[32px] leading-[40px] font-semibold tabular-nums tracking-tight text-text">
               ₹{currentCash.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
-            <div className="text-[10px] text-text-subtle mt-0.5">
+            <div className="text-[13px] text-text-subtle mt-0.5">
               Unallocated liquidity
             </div>
           </div>
 
           {/* Total Return Amount */}
           <div className="p-3 rounded-lg bg-surface-raised border border-border">
-            <div className="flex items-center justify-between text-text-subtle text-[11px] mb-1">
+            <div className="flex items-center justify-between text-text-subtle text-[13px] mb-1">
               <span>Return (Amount)</span>
               {isPositive ? (
                 <ArrowUpRight className="w-3.5 h-3.5 text-success" />
@@ -240,7 +213,7 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
               )}
             </div>
             <div
-              className={`text-base font-semibold font-mono ${
+              data-kpi className={`text-[32px] leading-[40px] font-semibold tabular-nums tracking-tight ${
                 isPositive ? 'text-success' : 'text-danger'
               }`}
             >
@@ -250,26 +223,27 @@ export const PortfolioHeader: React.FC<PortfolioHeaderProps> = ({
                 maximumFractionDigits: 2,
               })}
             </div>
-            <div className="text-[10px] text-text-subtle mt-0.5">
+            <div className="text-[13px] text-text-subtle mt-0.5">
               Net of execution fees
             </div>
           </div>
 
           {/* Total Return Percentage */}
           <div className="p-3 rounded-lg bg-surface-raised border border-border">
-            <div className="flex items-center justify-between text-text-subtle text-[11px] mb-1">
-              <span>Return (Percentage)</span>
-              <span className="font-mono text-[10px] text-text-subtle">V_t / V_0 - 1</span>
+            <div className="flex items-center justify-between text-text-subtle text-[13px] mb-1">
+              <span title="Today's portfolio value divided by the starting value, minus one, shown as a percentage" className="cursor-help underline decoration-dotted underline-offset-4">
+                Return (percentage)
+              </span>
             </div>
             <div
-              className={`text-base font-semibold font-mono ${
+              data-kpi className={`text-[32px] leading-[40px] font-semibold tabular-nums tracking-tight ${
                 isPositive ? 'text-success' : 'text-danger'
               }`}
             >
               {isPositive ? '+' : ''}
               {totalReturnPct.toFixed(2)}%
             </div>
-            <div className="text-[10px] text-text-subtle mt-0.5">
+            <div className="text-[13px] text-text-subtle mt-0.5">
               On ₹10.0L initial capital
             </div>
           </div>

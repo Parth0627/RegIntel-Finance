@@ -6,14 +6,12 @@ interface CreatePortfolioModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (portfolio: Portfolio) => void;
-  sessionId?: string;
 }
 
 export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
   isOpen,
   onClose,
   onCreated,
-  sessionId,
 }) => {
   const [name, setName] = useState('Virtual Trading Portfolio');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,7 +45,6 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
     setError(null);
     try {
       const created = await portfolioApi.createPortfolio({
-        owner_session_id: sessionId,
         starting_cash: 1000000.0,
         base_currency: 'INR',
       });
@@ -110,7 +107,7 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full px-3 py-2 rounded bg-surface border border-border text-text focus:outline-none focus:ring-1 focus:ring-primary text-xs"
-              placeholder="e.g. My Practice Portfolio"
+              placeholder="e.g. My Virtual Portfolio"
               required
             />
           </div>
@@ -120,11 +117,11 @@ export const CreatePortfolioModal: React.FC<CreatePortfolioModalProps> = ({
               <span className="text-text-muted">Starting Virtual Capital</span>
               <span className="font-mono font-semibold text-text">₹10,00,000.00</span>
             </div>
-            <div className="flex justify-between items-center text-[11px] text-text-subtle">
+            <div className="flex justify-between items-center text-[13px] text-text-subtle">
               <span>Base Currency</span>
               <span className="font-mono">INR (Indian Rupee)</span>
             </div>
-            <div className="flex items-center space-x-1.5 pt-1 text-[11px] text-text-muted">
+            <div className="flex items-center space-x-1.5 pt-1 text-[13px] text-text-muted">
               <Shield className="w-3.5 h-3.5 text-primary shrink-0" />
               <span>Simulated balance. Zero real capital or bank connection required.</span>
             </div>

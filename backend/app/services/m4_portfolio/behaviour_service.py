@@ -927,8 +927,10 @@ class PortfolioBehaviourService:
             as_of_date_str=behaviour.period_to,
         )
 
-        # 3. Privacy: Hash owner session ID (SHA-256)
-        hashed_uid = hashlib.sha256(portfolio.owner_session_id.encode("utf-8")).hexdigest()
+        # 3. Privacy: hash the owner id (SHA-256); never the raw id
+        hashed_uid = hashlib.sha256(
+            (portfolio.owner_user_id or portfolio.portfolio_id).encode("utf-8")
+        ).hexdigest()
 
         # 4. Top 5 largest trades by monetary value
         filled_orders = session.scalars(

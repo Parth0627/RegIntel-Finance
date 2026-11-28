@@ -2,11 +2,12 @@ import logging
 from typing import Any
 
 from celery.result import AsyncResult
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.core.envelope import create_envelope
 from app.schemas.parsing import JobStatusResponse
 from app.workers.celery_app import celery_app
+from app.api.deps_auth import require_admin
 
 logger = logging.getLogger("regintel.api.jobs")
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
@@ -15,7 +16,7 @@ router = APIRouter(prefix="/jobs", tags=["Jobs"])
 @router.get(
     "/{job_id}",
     summary="Get background job status and progress",
-    description="Check the execution status and progress metrics of an asynchronous Celery task.",
+    description="Check the execution status and progress metrics of an asynchronous Celery task.", dependencies=[Depends(require_admin)],
 )
 async def get_job_status(job_id: str) -> Any:
     """Fetch status and progress for a Celery task."""

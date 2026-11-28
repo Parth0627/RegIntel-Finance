@@ -17,6 +17,22 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
       const method = route.request().method();
       const pathname = url.pathname;
 
+      // 0. Portfolio needs a signed-in account: restore a fake test session
+      if (pathname === '/v1/auth/refresh') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            status: 'success',
+            data: {
+              access_token: 'e2e-fixture-token',
+              expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+              user: { id: 'e2e-user', email: 'reader@example.com', display_name: 'Reader', role: 'USER', email_verified: true },
+            },
+          }),
+        });
+      }
+
       // 1. Instruments Search
       if (pathname === '/v1/instruments') {
         return route.fulfill({
@@ -78,7 +94,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
           const body = JSON.parse(route.request().postData() || '{}');
           const newPortfolio = {
             portfolio_id: 'port-e2e-001',
-            name: body.name || 'Practice Portfolio Alpha',
+            name: body.name || 'Virtual Portfolio Alpha',
             starting_cash: 1000000.0,
             cash: 1000000.0,
             created_at: '2026-03-31T09:15:00Z',
@@ -98,7 +114,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
       if (pathname === '/v1/portfolios/port-e2e-001') {
         const p = createdPortfolios[0] || {
           portfolio_id: 'port-e2e-001',
-          name: 'Practice Portfolio Alpha',
+          name: 'Virtual Portfolio Alpha',
           starting_cash: 1000000.0,
           cash: 1000000.0,
           created_at: '2026-03-31T09:15:00Z',
@@ -624,7 +640,19 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
         });
       }
 
-      return route.continue();
+      // Portfolio endpoints this spec does not mock need a real account: answer "not found" instead
+      if (pathname.startsWith('/v1/portfolios')) {
+        return route.fulfill({
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ status: 'error', data: null, error: { code: 'NOT_MOCKED', message: 'Not mocked' } }),
+        });
+      }
+
+      // Anything not mocked goes to the real API without the fixture token (it is not a real one)
+      const headers = { ...route.request().headers() };
+      delete headers['authorization'];
+      return route.continue({ headers });
     });
   });
 
@@ -651,8 +679,8 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
     await expect(page.getByText('Create Virtual Portfolio')).toBeVisible();
 
     // Fill in portfolio name
-    const nameInput = page.getByPlaceholder(/e\.g\. My Practice Portfolio/i);
-    await nameInput.fill('Practice Portfolio Alpha');
+    const nameInput = page.getByPlaceholder(/e\.g\. My Virtual Portfolio/i);
+    await nameInput.fill('Virtual Portfolio Alpha');
 
     // Submit Creation
     await page.getByRole('button', { name: 'Create Portfolio' }).click();
@@ -666,7 +694,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
     createdPortfolios = [
       {
         portfolio_id: 'port-e2e-001',
-        name: 'Practice Portfolio Alpha',
+        name: 'Virtual Portfolio Alpha',
         starting_cash: 1000000.0,
         cash: 1000000.0,
         created_at: '2026-03-31T09:15:00Z',
@@ -684,7 +712,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
     await expect(page.getByText('Simulated Order Ticket')).toBeVisible();
 
     // Search for stock
-    const searchInput = page.getByPlaceholder(/Search symbol or company/i);
+    const searchInput = page.getByPlaceholder(/Search the 33 companies by symbol or name/i);
     await searchInput.fill('waaree');
     await page.waitForSelector('text=WAAREEENER');
     await page.locator('button:has-text("WAAREEENER")').first().click();
@@ -722,7 +750,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
     createdPortfolios = [
       {
         portfolio_id: 'port-e2e-001',
-        name: 'Practice Portfolio Alpha',
+        name: 'Virtual Portfolio Alpha',
         starting_cash: 1000000.0,
         cash: 1000000.0,
         created_at: '2026-03-31T09:15:00Z',
@@ -737,7 +765,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
 
     // Execute 100 shares BUY order
     await page.getByRole('button', { name: 'Trade Order' }).click();
-    const searchInput = page.getByPlaceholder(/Search symbol or company/i);
+    const searchInput = page.getByPlaceholder(/Search the 33 companies by symbol or name/i);
     await searchInput.fill('waaree');
     await page.locator('button:has-text("WAAREEENER")').first().click();
 
@@ -755,7 +783,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
     await expect(page.getByText('+₹25,000.00').first()).toBeVisible();
 
     // Switch to Analytics Tab
-    await page.getByRole('button', { name: /Performance Analytics/i }).click();
+    await page.getByRole('tab', { name: /^Analytics$/ }).click();
     await expect(page.getByText('Annualized Volatility')).toBeVisible();
     await expect(page.getByText('18.24%')).toBeVisible();
 
@@ -778,7 +806,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
     createdPortfolios = [
       {
         portfolio_id: 'port-e2e-001',
-        name: 'Practice Portfolio Alpha',
+        name: 'Virtual Portfolio Alpha',
         starting_cash: 1000000.0,
         cash: 704900.0,
         created_at: '2026-03-31T09:15:00Z',
@@ -792,7 +820,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
     await page.waitForLoadState('networkidle');
 
     // 1. Switch to Behaviour Tab
-    await page.getByRole('button', { name: /Trading Behaviour/i }).click();
+    await page.getByRole('tab', { name: /^Behaviour$/ }).click();
     await expect(page.getByText('Portfolio Concentration')).toBeVisible();
     await expect(page.getByText('31.23%').first()).toBeVisible();
     await expect(page.getByText('Herfindahl Index')).toBeVisible();
@@ -813,7 +841,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
     await page.getByRole('button', { name: 'Close', exact: true }).click();
 
     // 3. Switch to AI Session Debrief Tab
-    await page.getByRole('button', { name: /AI Session Debrief/i }).click();
+    await page.getByRole('tab', { name: /^Debrief$/ }).click();
     await expect(page.getByText('Verified AI Session Debrief')).toBeVisible();
 
     // Click Generate Debrief
@@ -855,7 +883,7 @@ test.describe('M4.4c Virtual Portfolio Simulation UI, Debrief & Learning Hooks',
     createdPortfolios = [
       {
         portfolio_id: 'port-e2e-001',
-        name: 'Practice Portfolio Alpha',
+        name: 'Virtual Portfolio Alpha',
         starting_cash: 1000000.0,
         cash: 704900.0,
         created_at: '2026-03-31T09:15:00Z',

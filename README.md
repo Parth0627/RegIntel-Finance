@@ -34,6 +34,39 @@ An evidence-grounded regulatory filing knowledge graph and financial learning pl
 
 ---
 
+## Accounts, sign-in and your data
+
+RegIntel Finance has real accounts. Market data, company intelligence, Compare tables and the
+glossary are public. An account is needed for the Virtual Portfolio, the Financial Terms chat,
+AI summaries, filing Q&A and debriefs.
+
+- **Sign-up** sends a 6-digit code by email; sign-in works once the address is confirmed.
+  Forgotten passwords are reset with an emailed code. Email setup: `docs/EMAIL_SETUP.md`.
+- **Sessions:** a 15-minute access token kept in browser memory only, and a rotating 7-day
+  refresh cookie (httpOnly, scoped to `/v1/auth`). Changing or resetting the password signs out
+  every other device.
+- **Roles:** USER (everyone who signs up) and ADMIN (created only by
+  `PYTHONPATH=. python -m app.scripts.seed_users` from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`).
+  The admin console at `/admin` is ADMIN only.
+- **Your data is yours:** every portfolio, order, ledger row, holding, decision snapshot,
+  debrief, chat session and message carries the owner's account id, and every query filters on
+  it. Another account's data answers "not found". Deleting your account deletes all of it.
+- **Limits:** AI features are limited per user per hour (`SUMMARY_PER_USER_PER_HOUR`,
+  `CHAT_PER_USER_PER_HOUR`, `DEBRIEF_PER_USER_PER_HOUR`) and for everyone together
+  (`AI_GLOBAL_PER_HOUR`). Reaching one gives a plain message with the wait time.
+
+Required secrets outside development (names only; values go in your local `.env`):
+`JWT_SECRET`, `OTP_PEPPER`, the `SMTP_*` settings and `MAIL_FROM`. See `.env.example`.
+
+**Upgrading an older database:** run `PYTHONPATH=. python -m app.scripts.backup_user_data`
+(exports per-user tables to `data/backups/`), then `alembic upgrade head`, then `seed_users`.
+Rows from before accounts existed have no owner and are never shown to users. An admin can count,
+export or purge them with `python -m app.scripts.legacy_data --admin-email <admin> counts|export|purge`.
+
+**Tests for accounts:** `pytest backend/tests/api/test_auth*.py backend/tests/api/test_owner_isolation.py`,
+`npm test` and `npm run test:auth-e2e` in `frontend/`, and the manual rows in
+`docs/REGINTEL_MANUAL_TEST_PLAN.md` (`backend/tests/manual/auth_manual_run.py`).
+
 ## Clean-Clone Quick Start
 
 ### 1. Prerequisites

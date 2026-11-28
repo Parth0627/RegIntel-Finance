@@ -21,6 +21,9 @@ class ReviewItemSummary(BaseModel):
     assigned_to: str | None = None
     created_at: datetime
     resolved_at: datetime | None = None
+    # Display fields for the queue table (not stored on the review item)
+    company_name: str | None = None
+    headline: str | None = None
 
 
 class ReviewDecisionSummary(BaseModel):

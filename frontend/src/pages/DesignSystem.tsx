@@ -50,55 +50,45 @@ interface ContrastRow {
   minRatio: number;
 }
 
-const LIGHT_CONTRAST_PAIRS: ContrastRow[] = [
-  { name: 'Primary Text on Background', fg: lightTokens.colors.text, bg: lightTokens.colors.bg, usage: 'Body content, headings', minRatio: 4.5 },
-  { name: 'Primary Text on Surface', fg: lightTokens.colors.text, bg: lightTokens.colors.surface, usage: 'Cards, sidebars, headers', minRatio: 4.5 },
-  { name: 'Muted Text on Background', fg: lightTokens.colors.textMuted, bg: lightTokens.colors.bg, usage: 'Captions, secondary labels', minRatio: 4.5 },
-  { name: 'Muted Text on Surface', fg: lightTokens.colors.textMuted, bg: lightTokens.colors.surface, usage: 'Table headers, metadata', minRatio: 4.5 },
-  { name: 'Subtle Text on Background', fg: lightTokens.colors.textSubtle, bg: lightTokens.colors.bg, usage: 'Placeholders, borders, large text', minRatio: 3.0 },
-  { name: 'Primary on Background', fg: lightTokens.colors.primary, bg: lightTokens.colors.bg, usage: 'Text links, active states', minRatio: 4.5 },
-  { name: 'On-Primary on Primary', fg: lightTokens.colors.onPrimary, bg: lightTokens.colors.primary, usage: 'Primary button label', minRatio: 4.5 },
-  { name: 'Success on Soft Success', fg: lightTokens.colors.success, bg: lightTokens.colors.successSoft, usage: 'Verified / accepted badge', minRatio: 3.0 },
-  { name: 'Warning on Soft Warning', fg: lightTokens.colors.warning, bg: lightTokens.colors.warningSoft, usage: 'Needs review / candidate badge', minRatio: 3.0 },
-  { name: 'Danger on Soft Danger', fg: lightTokens.colors.danger, bg: lightTokens.colors.dangerSoft, usage: 'Rejected / error badge', minRatio: 4.5 },
-  { name: 'Info on Soft Info', fg: lightTokens.colors.info, bg: lightTokens.colors.infoSoft, usage: 'Informational badge', minRatio: 4.5 },
-  { name: 'Text on Highlight', fg: lightTokens.colors.onHighlight, bg: lightTokens.colors.highlight, usage: 'Evidence citation text', minRatio: 4.5 },
-];
+type Palette = Record<keyof typeof lightTokens.colors, string>;
 
-const DARK_CONTRAST_PAIRS: ContrastRow[] = [
-  { name: 'Primary Text on Background', fg: darkTokens.colors.text, bg: darkTokens.colors.bg, usage: 'Body content, headings', minRatio: 4.5 },
-  { name: 'Primary Text on Surface', fg: darkTokens.colors.text, bg: darkTokens.colors.surface, usage: 'Cards, sidebars, headers', minRatio: 4.5 },
-  { name: 'Primary Text on Raised Surface', fg: darkTokens.colors.text, bg: darkTokens.colors.surfaceRaised, usage: 'Modals, popups, dropdowns', minRatio: 4.5 },
-  { name: 'Muted Text on Background', fg: darkTokens.colors.textMuted, bg: darkTokens.colors.bg, usage: 'Captions, secondary labels', minRatio: 4.5 },
-  { name: 'Muted Text on Surface', fg: darkTokens.colors.textMuted, bg: darkTokens.colors.surface, usage: 'Table headers, metadata', minRatio: 4.5 },
-  { name: 'Muted Text on Raised Surface', fg: darkTokens.colors.textMuted, bg: darkTokens.colors.surfaceRaised, usage: 'List item subtitles', minRatio: 4.5 },
-  { name: 'Subtle Text on Background', fg: darkTokens.colors.textSubtle, bg: darkTokens.colors.bg, usage: 'Placeholders, large subtitles', minRatio: 4.5 },
-  { name: 'Primary on Background', fg: darkTokens.colors.primary, bg: darkTokens.colors.bg, usage: 'Text links, active accents', minRatio: 4.5 },
-  { name: 'Primary on Surface', fg: darkTokens.colors.primary, bg: darkTokens.colors.surface, usage: 'Card icons, interactive states', minRatio: 4.5 },
-  { name: 'On-Primary on Primary', fg: darkTokens.colors.onPrimary, bg: darkTokens.colors.primary, usage: 'Primary button label', minRatio: 4.5 },
-  { name: 'Success on Soft Success', fg: darkTokens.colors.success, bg: darkTokens.colors.successSoft, usage: 'Verified / accepted badge', minRatio: 4.5 },
-  { name: 'Warning on Soft Warning', fg: darkTokens.colors.warning, bg: darkTokens.colors.warningSoft, usage: 'Needs review / candidate banner', minRatio: 4.5 },
-  { name: 'Danger on Soft Danger', fg: darkTokens.colors.danger, bg: darkTokens.colors.dangerSoft, usage: 'Rejected / error badge', minRatio: 4.5 },
-  { name: 'Info on Soft Info', fg: darkTokens.colors.info, bg: darkTokens.colors.infoSoft, usage: 'Informational badge', minRatio: 4.5 },
-  { name: 'Highlight Text on Highlight', fg: darkTokens.colors.onHighlight, bg: darkTokens.colors.highlight, usage: 'Evidence citation text', minRatio: 4.5 },
-];
+function contrastPairs(c: Palette): ContrastRow[] {
+  return [
+    { name: 'Text on background', fg: c.text, bg: c.bg, usage: 'Body content, headings', minRatio: 4.5 },
+    { name: 'Text on card', fg: c.text, bg: c.surface, usage: 'Cards', minRatio: 4.5 },
+    { name: 'Text on raised surface', fg: c.text, bg: c.surfaceRaised, usage: 'Inputs, popovers, drawers', minRatio: 4.5 },
+    { name: 'Muted text on card', fg: c.textMuted, bg: c.surface, usage: 'Labels, secondary text', minRatio: 4.5 },
+    { name: 'Subtle text on card', fg: c.textSubtle, bg: c.surface, usage: 'Hints, axis labels', minRatio: 4.5 },
+    { name: 'Accent text on card', fg: c.accentText, bg: c.surface, usage: 'Links, accent-coloured text', minRatio: 4.5 },
+    { name: 'On-primary on accent fill', fg: c.onPrimary, bg: c.primary, usage: 'Active nav pill, primary button', minRatio: 4.5 },
+    { name: 'Focus ring on card', fg: c.focusRing, bg: c.surface, usage: 'Keyboard focus (non-text, 3:1)', minRatio: 3.0 },
+    { name: 'Success on card', fg: c.success, bg: c.surface, usage: 'Positive change text (not a verdict)', minRatio: 4.5 },
+    { name: 'Warning on card', fg: c.warning, bg: c.surface, usage: 'Warnings, stale data', minRatio: 4.5 },
+    { name: 'Danger on card', fg: c.danger, bg: c.surface, usage: 'Negative change text, errors', minRatio: 4.5 },
+    { name: 'Info on card', fg: c.info, bg: c.surface, usage: 'Neutral notices', minRatio: 4.5 },
+    { name: 'Text on highlight', fg: c.onHighlight, bg: c.highlight, usage: 'PDF evidence highlight', minRatio: 4.5 },
+  ];
+}
+
+const LIGHT_CONTRAST_PAIRS: ContrastRow[] = contrastPairs(lightTokens.colors);
+const DARK_CONTRAST_PAIRS: ContrastRow[] = contrastPairs(darkTokens.colors);
 
 export const DesignSystemPage: React.FC = () => {
   const { preference, resolvedTheme, setPreference } = useTheme();
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-12">
+    <div className="max-w-content mx-auto px-gutter py-4 space-y-12">
       {/* Header & Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-border gap-4">
         <div>
           <div className="flex items-center space-x-3">
-            <h1 className="text-xl font-bold text-text tracking-tight">Design System & Theme Showcase</h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-primary-soft text-primary border border-primary/20">
-              M1.14 Tokens
+            <h1 className="text-[32px] leading-tight font-medium text-text">Design system</h1>
+            <span className="px-2 py-0.5 rounded text-[13px] font-mono font-semibold uppercase bg-primary-soft text-primary border border-primary/20">
+              UI refresh tokens
             </span>
           </div>
           <p className="text-xs text-text-muted mt-1.5">
-            Strict Part A7 design token architecture, WCAG AA contrast verification, and multi-theme component preview.
+            Tokens, type scale, shapes, chart palette and components in both themes. Contrast pairs are checked for WCAG AA.
           </p>
         </div>
 
@@ -168,12 +158,12 @@ export const DesignSystemPage: React.FC = () => {
                 <Sun className="w-3.5 h-3.5 text-warning" />
                 <span>Light Theme Token Contrast Pairs</span>
               </span>
-              <span className="text-[11px] font-mono text-text-muted">Target: 4.5:1 (3.0:1 soft)</span>
+              <span className="text-[13px] font-mono text-text-muted">Target: 4.5:1 (3.0:1 soft)</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-muted">
+                  <tr className="border-b border-border text-[13px] text-text-muted">
                     <th className="px-3 py-2 font-medium">Element Pair</th>
                     <th className="px-2 py-2 font-medium">Colors</th>
                     <th className="px-2 py-2 font-medium text-right">Ratio</th>
@@ -187,7 +177,7 @@ export const DesignSystemPage: React.FC = () => {
                     return (
                       <tr key={i} className="hover:bg-surface/50">
                         <td className="px-3 py-2 text-text font-medium">{row.name}</td>
-                        <td className="px-2 py-2 font-mono text-[10px]">
+                        <td className="px-2 py-2 font-mono text-[13px]">
                           <span
                             className="inline-block px-1.5 py-0.5 rounded border border-border"
                             style={{ backgroundColor: row.bg, color: row.fg }}
@@ -200,7 +190,7 @@ export const DesignSystemPage: React.FC = () => {
                         </td>
                         <td className="px-3 py-2 text-right">
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-medium ${
+                            className={`px-1.5 py-0.5 rounded text-[13px] font-mono font-medium ${
                               passes
                                 ? 'bg-success-soft text-success'
                                 : 'bg-danger-soft text-danger'
@@ -224,12 +214,12 @@ export const DesignSystemPage: React.FC = () => {
                 <Moon className="w-3.5 h-3.5 text-primary" />
                 <span>Dark Theme Token Contrast Pairs</span>
               </span>
-              <span className="text-[11px] font-mono text-text-muted">Target: 4.5:1</span>
+              <span className="text-[13px] font-mono text-text-muted">Target: 4.5:1</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-border text-[11px] text-text-muted">
+                  <tr className="border-b border-border text-[13px] text-text-muted">
                     <th className="px-3 py-2 font-medium">Element Pair</th>
                     <th className="px-2 py-2 font-medium">Colors</th>
                     <th className="px-2 py-2 font-medium text-right">Ratio</th>
@@ -243,7 +233,7 @@ export const DesignSystemPage: React.FC = () => {
                     return (
                       <tr key={i} className="hover:bg-surface/50">
                         <td className="px-3 py-2 text-text font-medium">{row.name}</td>
-                        <td className="px-2 py-2 font-mono text-[10px]">
+                        <td className="px-2 py-2 font-mono text-[13px]">
                           <span
                             className="inline-block px-1.5 py-0.5 rounded border border-border"
                             style={{ backgroundColor: row.bg, color: row.fg }}
@@ -256,7 +246,7 @@ export const DesignSystemPage: React.FC = () => {
                         </td>
                         <td className="px-3 py-2 text-right">
                           <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-medium ${
+                            className={`px-1.5 py-0.5 rounded text-[13px] font-mono font-medium ${
                               passes
                                 ? 'bg-success-soft text-success'
                                 : 'bg-danger-soft text-danger'
@@ -278,7 +268,7 @@ export const DesignSystemPage: React.FC = () => {
       {/* 2. Color Palette Swatches */}
       <section className="space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-text uppercase tracking-wider">Semantic Color Tokens</h2>
+          <h2 className="text-xl font-medium text-text">Colour tokens</h2>
           <p className="text-xs text-text-muted mt-0.5">
             Dynamic token palette currently reflecting <span className="font-semibold text-text">{resolvedTheme}</span> mode.
           </p>
@@ -286,34 +276,92 @@ export const DesignSystemPage: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {[
+            { label: 'canvas', varName: 'bg-canvas', hex: 'Outer frame' },
             { label: 'bg', varName: 'bg-bg', hex: 'Background' },
             { label: 'surface', varName: 'bg-surface', hex: 'Surface' },
             { label: 'surface-raised', varName: 'bg-surface-raised', hex: 'Surface Raised' },
             { label: 'border', varName: 'bg-border', hex: 'Border Line' },
             { label: 'text', varName: 'bg-text', hex: 'Primary Text' },
             { label: 'text-muted', varName: 'bg-text-muted', hex: 'Muted Text' },
-            { label: 'primary', varName: 'bg-primary', hex: 'Primary Action' },
-            { label: 'primary-soft', varName: 'bg-primary-soft', hex: 'Primary Soft' },
-            { label: 'success', varName: 'bg-success', hex: 'Success / Verified' },
-            { label: 'warning', varName: 'bg-warning', hex: 'Warning / Review' },
-            { label: 'danger', varName: 'bg-danger', hex: 'Danger / Conflict' },
+            { label: 'text-subtle', varName: 'bg-text-subtle', hex: 'Hints, axis labels' },
+            { label: 'primary', varName: 'bg-primary', hex: 'Accent fill (interactive only)' },
+            { label: 'primary-soft', varName: 'bg-primary-soft', hex: 'Selected row' },
+            { label: 'accent-text', varName: 'bg-accent-text', hex: 'Links' },
+            { label: 'focus-ring', varName: 'bg-focus-ring', hex: 'Keyboard focus' },
+            { label: 'success', varName: 'bg-success', hex: 'Positive change (no verdict)' },
+            { label: 'warning', varName: 'bg-warning', hex: 'Warning, stale data' },
+            { label: 'danger', varName: 'bg-danger', hex: 'Negative change, errors' },
+            { label: 'info', varName: 'bg-info', hex: 'Neutral notice' },
             { label: 'highlight', varName: 'bg-highlight', hex: 'PDF Evidence' },
           ].map((token) => (
             <div key={token.label} className="p-3 rounded border border-border bg-surface-raised space-y-2">
               <div className={`h-10 rounded border border-border/40 ${token.varName}`} />
               <div>
                 <div className="text-xs font-mono font-semibold text-text">{token.label}</div>
-                <div className="text-[10px] text-text-muted">{token.hex}</div>
+                <div className="text-[13px] text-text-muted">{token.hex}</div>
               </div>
             </div>
           ))}
         </div>
       </section>
 
+      {/* Chart palette */}
+      <section className="space-y-4" data-testid="ds-chart-palette">
+        <div>
+          <h2 className="text-xl font-medium text-text">Chart palette</h2>
+          <p className="text-xs text-text-muted mt-0.5">
+            Flat fills only. Series 1 leads; no colour means good or bad. Always label series directly or with a legend.
+          </p>
+        </div>
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+          {/* Full class names so Tailwind generates them */}
+          {['bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5', 'bg-chart-6'].map((cls, i) => (
+            <div key={cls} className="p-3 rounded-md border border-border bg-surface space-y-2">
+              <div className={`h-10 rounded ${cls}`} />
+              <div className="text-xs font-mono text-text">chart-{i + 1}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Type scale */}
+      <section className="space-y-4" data-testid="ds-type-scale">
+        <h2 className="text-xl font-medium text-text">Type scale</h2>
+        <div className="rounded-lg border border-border bg-surface p-6 space-y-3">
+          <div className="text-[32px] leading-tight font-medium text-text">Page title, 32 px medium</div>
+          <div className="text-xl font-medium text-text">Card title, 20 px medium</div>
+          <div className="text-4xl font-semibold text-text tabular-nums">₹25,819.25</div>
+          <div className="text-[15px] text-text">Body text, 15 px. Sentence case everywhere.</div>
+          <div className="text-sm text-text-muted">Label, 14 px muted</div>
+          <div className="text-xs text-text-subtle uppercase tracking-wider">Micro label, 12 px</div>
+        </div>
+      </section>
+
+      {/* Shapes */}
+      <section className="space-y-4" data-testid="ds-shapes">
+        <h2 className="text-xl font-medium text-text">Shapes and depth</h2>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="h-24 rounded-lg border border-border bg-surface p-4 text-xs text-text-muted">Card, 24 px</div>
+          <div className="h-24 rounded-md border border-border bg-surface-raised p-4 text-xs text-text-muted">Inner panel, 16 px</div>
+          <div className="h-24 flex items-start">
+            <div className="h-11 px-4 rounded border border-border bg-surface-raised text-xs text-text-muted flex items-center">Control, 12 px</div>
+          </div>
+          <div className="h-24 flex items-start">
+            <div className="h-10 px-5 rounded-full bg-primary text-primary-contrast text-sm font-medium flex items-center">Pill</div>
+          </div>
+        </div>
+        <p className="text-xs text-text-muted">Depth comes from 1 px borders and surface contrast. Only popovers, drawers and dialogs have a soft shadow.</p>
+        <p className="text-xs text-text-muted" data-testid="ds-spacing">
+          Spacing: 8 px grid. Card padding 24 px (<code className="font-mono">p-card</code>), gaps between cards 16 to 24 px
+          (<code className="font-mono">gap-card-gap</code>, <code className="font-mono">gap-card-gap-lg</code>), content max width 1440 px
+          (<code className="font-mono">max-w-content</code>), side padding 32 px, 24 px on tablet (<code className="font-mono">px-gutter</code>).
+        </p>
+      </section>
+
       {/* 3. Component Showcase */}
       <section className="space-y-6">
         <div>
-          <h2 className="text-sm font-bold text-text uppercase tracking-wider">Component Library Gallery</h2>
+          <h2 className="text-xl font-medium text-text">Components</h2>
           <p className="text-xs text-text-muted mt-0.5">
             Core interface building blocks adapting cleanly to theme transitions with zero raw hex leaks.
           </p>
@@ -345,22 +393,22 @@ export const DesignSystemPage: React.FC = () => {
         <div className="p-5 rounded border border-border bg-surface-raised space-y-3">
           <h3 className="text-xs font-semibold text-text uppercase tracking-wider">Coverage & Review Status Badges</h3>
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-success-soft text-success border border-success/30 flex items-center space-x-1">
+            <span className="px-2 py-0.5 rounded text-[13px] font-medium bg-success-soft text-success border border-success/30 flex items-center space-x-1">
               <CheckCircle2 className="w-3 h-3" />
               <span>VERIFIED</span>
             </span>
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-warning-soft text-warning border border-warning/30 flex items-center space-x-1">
+            <span className="px-2 py-0.5 rounded text-[13px] font-medium bg-warning-soft text-warning border border-warning/30 flex items-center space-x-1">
               <AlertTriangle className="w-3 h-3" />
               <span>AUTO_EXTRACTED</span>
             </span>
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-primary-soft text-primary border border-primary/30 flex items-center space-x-1">
+            <span className="px-2 py-0.5 rounded text-[13px] font-medium bg-primary-soft text-primary border border-primary/30 flex items-center space-x-1">
               <Building2 className="w-3 h-3" />
               <span>INGESTING</span>
             </span>
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-surface text-text-muted border border-border flex items-center space-x-1">
+            <span className="px-2 py-0.5 rounded text-[13px] font-medium bg-surface text-text-muted border border-border flex items-center space-x-1">
               <span>NOT_INGESTED</span>
             </span>
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-danger-soft text-danger border border-danger/30 flex items-center space-x-1">
+            <span className="px-2 py-0.5 rounded text-[13px] font-medium bg-danger-soft text-danger border border-danger/30 flex items-center space-x-1">
               <XCircle className="w-3 h-3" />
               <span>REJECTED</span>
             </span>
@@ -379,7 +427,7 @@ export const DesignSystemPage: React.FC = () => {
                 Not manually reviewed: Facts extracted deterministically from SEBI filings. Review in progress.
               </span>
             </div>
-            <span className="text-[10px] uppercase font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-warning/20">
+            <span className="text-[13px] uppercase font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-warning/20">
               Unverified
             </span>
           </div>
@@ -411,7 +459,7 @@ export const DesignSystemPage: React.FC = () => {
             The surrounding UI switches cleanly with the theme, while the document reading canvas preserves the true paper aesthetic:
           </p>
           <div className="p-4 rounded border border-border bg-white text-black shadow-inner space-y-2">
-            <div className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">
+            <div className="text-[13px] font-mono text-gray-500 uppercase tracking-widest">
               SEBI DRHP Page 142 — Section IV: Corporate Structure
             </div>
             <p className="text-xs leading-relaxed text-gray-900 font-serif">

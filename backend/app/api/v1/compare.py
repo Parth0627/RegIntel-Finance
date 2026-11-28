@@ -17,6 +17,7 @@ from app.schemas.compare import (
 from app.schemas.llm import SummaryResponseData
 from app.services.llm.summary_service import SummaryService
 from app.services.market.compare_service import CompareService
+from app.api.deps_auth import SummaryUser, public
 
 router = APIRouter(prefix="/compare", tags=["compare"])
 summary_service = SummaryService()
@@ -28,7 +29,7 @@ class CompareSummaryRequest(BaseModel):
     force_refresh: bool = Field(default=False)
 
 
-@router.post("", response_model=ResponseEnvelope[CompareResponseData])
+@router.post("", response_model=ResponseEnvelope[CompareResponseData], dependencies=[Depends(public)])
 def compare_stocks(
     req: CompareRequest,
     db: Annotated[Session, Depends(get_sync_db)],
@@ -42,6 +43,7 @@ def compare_stocks(
 @router.post("/summary", response_model=ResponseEnvelope[SummaryResponseData])
 async def get_comparison_summary(
     req: CompareSummaryRequest,
+    user: SummaryUser,
     db: Annotated[Session, Depends(get_sync_db)],
 ) -> ResponseEnvelope[SummaryResponseData]:
     """Generates a verified, source-grounded LLM summary for a stock comparison."""
@@ -59,12 +61,13 @@ async def get_comparison_summary(
     summary_res = await summary_service.generate_summary(
         compare_result=compare_res,
         tier=req.tier.value if hasattr(req.tier, "value") else str(req.tier),
+        user_id=user.user_id,
         force_refresh=req.force_refresh,
     )
     return ok_response(data=summary_res)
 
 
-@router.get("/prices", response_model=ResponseEnvelope[ComparePricesResponseData])
+@router.get("/prices", response_model=ResponseEnvelope[ComparePricesResponseData], dependencies=[Depends(public)])
 def get_compare_prices(
     instrument_ids: Annotated[list[str], Query(...)],
     db: Annotated[Session, Depends(get_sync_db)],
@@ -76,7 +79,7 @@ def get_compare_prices(
     return ok_response(data=res)
 
 
-@router.get("/shareholding", response_model=ResponseEnvelope[CompareShareholdingResponseData])
+@router.get("/shareholding", response_model=ResponseEnvelope[CompareShareholdingResponseData], dependencies=[Depends(public)])
 def get_compare_shareholding(
     instrument_ids: Annotated[list[str], Query(...)],
     db: Annotated[Session, Depends(get_sync_db)],

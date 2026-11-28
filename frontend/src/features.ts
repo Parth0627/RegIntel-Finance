@@ -14,7 +14,7 @@ export interface ProductModule {
 export const PRODUCT_MODULES: ProductModule[] = [
   {
     id: 'markets',
-    title: 'Markets Overview',
+    title: 'Market Overview',
     path: '/markets',
     status: 'live',
     description: 'Indian equity indices, sector median performance, and liquidity-screened movers.',
@@ -42,7 +42,7 @@ export const PRODUCT_MODULES: ProductModule[] = [
   },
   {
     id: 'portfolio',
-    title: 'Practice Portfolio',
+    title: 'Virtual Portfolio',
     path: '/portfolio',
     status: 'live',
     description: 'Simulated tracking portfolio and disclosure alerts.',

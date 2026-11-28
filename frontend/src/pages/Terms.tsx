@@ -31,6 +31,7 @@ import {
 } from '../api/learningApi';
 import { ExampleCardView } from '../components/terms/ExampleCardView';
 import { useAuth } from '../auth/AuthContext';
+import { SignInPrompt } from '../components/auth/SignInPrompt';
 
 interface Message {
   id: string;
@@ -64,7 +65,6 @@ interface TermsPageProps {
 
 export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate }) => {
   const { user } = useAuth();
-  const userId = user?.name || user?.email || 'anonymous_learner';
 
   // Navigation tab state: 'chat' vs 'browse'
   const [activeTab, setActiveTab] = useState<'chat' | 'browse'>('chat');
@@ -113,8 +113,9 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
   // Load past sessions
   const fetchPastSessions = async () => {
+    if (!user) return;
     try {
-      const res = await learningApi.listSessions(userId);
+      const res = await learningApi.listSessions();
       if (res.data) {
         setPastSessions(res.data);
       }
@@ -125,7 +126,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
   useEffect(() => {
     fetchPastSessions();
-  }, [userId]);
+  }, [user?.id]);
 
   // Read URL parameters on mount and pre-seed chat
   useEffect(() => {
@@ -136,6 +137,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
     if (term) {
       setActiveTab('chat');
+      if (!user) return; // the chat tab shows the sign-in prompt instead
       const initialQuery = companyId
         ? `Explain ${term.replace(/-/g, ' ')} for ${companyId}`
         : `What is ${term.replace(/-/g, ' ')}?`;
@@ -189,7 +191,6 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
       const res = await learningApi.chat({
         message: query,
         session_id: sessionId || undefined,
-        user_id: userId,
         level: learnerLevel,
         context: contextOverride,
       });
@@ -244,7 +245,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
   const handleSelectSession = async (sId: string) => {
     setIsLoading(true);
     try {
-      const res = await learningApi.getSession(sId, userId);
+      const res = await learningApi.getSession(sId);
       if (res.data) {
         setSessionId(sId);
         const mappedMsgs: Message[] = res.data.messages.map((m) => {
@@ -275,7 +276,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
   const handleDeleteSession = async (e: React.MouseEvent, sId: string) => {
     e.stopPropagation();
     try {
-      await learningApi.deleteSession(sId, userId);
+      await learningApi.deleteSession(sId);
       setPastSessions((prev) => prev.filter((s) => s.id !== sId));
       if (sessionId === sId) {
         handleNewChat();
@@ -288,7 +289,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
   const handleDeleteAllSessions = async () => {
     if (!window.confirm('Are you sure you want to delete all past chat conversations?')) return;
     try {
-      await learningApi.deleteAllSessions(userId);
+      await learningApi.deleteAllSessions();
       setPastSessions([]);
       handleNewChat();
       setIsHistoryOpen(false);
@@ -303,7 +304,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
       return;
     }
     try {
-      await learningApi.renameSession(sId, editingTitle.trim(), userId);
+      await learningApi.renameSession(sId, editingTitle.trim());
       setPastSessions((prev) =>
         prev.map((s) => (s.id === sId ? { ...s, title: editingTitle.trim() } : s))
       );
@@ -392,7 +393,10 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] bg-bg text-text relative overflow-hidden font-sans">
+    <div
+      data-primary-card
+      className="flex h-[max(560px,calc(100vh-88px))] mb-4 bg-bg text-text relative overflow-hidden font-sans border border-border rounded-card"
+    >
       {/* Session History Sidebar (Drawer) */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 bg-surface border-r border-border transform transition-transform duration-200 ease-in-out sm:static sm:translate-x-0 ${
@@ -403,7 +407,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
           <div className="flex items-center space-x-2 font-semibold text-xs tracking-tight">
             <History className="w-4 h-4 text-primary" />
             <span>Chat Sessions</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-primary-soft text-primary font-mono font-bold">
+            <span className="text-[13px] px-1.5 py-0.2 rounded-full bg-primary-soft text-primary font-mono font-bold">
               {pastSessions.length}
             </span>
           </div>
@@ -449,7 +453,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                   ) : (
                     <>
                       <div className="truncate">{s.title}</div>
-                      <div className="text-[10px] text-text-subtle font-mono mt-0.5">
+                      <div className="text-[13px] text-text-subtle font-mono mt-0.5">
                         {new Date(s.updated_at).toLocaleDateString([], {
                           month: 'short',
                           day: 'numeric',
@@ -537,13 +541,13 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
             </div>
           </div>
 
-          {activeTab === 'chat' && (
+          {activeTab === 'chat' && user && (
             <div className="flex items-center space-x-3">
               {/* Simple / Detailed Level Toggle */}
               <div className="flex items-center space-x-1 bg-surface-raised p-0.5 rounded border border-border">
                 <button
                   onClick={() => setLearnerLevel('beginner')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                  className={`px-2 py-0.5 rounded text-[13px] font-medium transition-colors ${
                     learnerLevel === 'beginner'
                       ? 'bg-primary text-primary-contrast'
                       : 'text-text-muted hover:text-text'
@@ -553,7 +557,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                 </button>
                 <button
                   onClick={() => setLearnerLevel('intermediate')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                  className={`px-2 py-0.5 rounded text-[13px] font-medium transition-colors ${
                     learnerLevel === 'intermediate'
                       ? 'bg-primary text-primary-contrast'
                       : 'text-text-muted hover:text-text'
@@ -564,7 +568,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
               </div>
 
               {/* Language Tag */}
-              <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-surface border border-border text-text-muted">
+              <span className="text-[13px] uppercase font-mono px-1.5 py-0.5 rounded bg-surface border border-border text-text-muted">
                 {detectedLang}
               </span>
 
@@ -580,8 +584,15 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
           )}
         </header>
 
-        {/* VIEW 1: Chat Assistant Layout */}
-        {activeTab === 'chat' && (
+        {/* VIEW 1: Chat Assistant Layout (needs an account; signed-out readers see a prompt) */}
+        {activeTab === 'chat' && !user && (
+          <div className="flex-1 flex items-center justify-center p-6">
+            <div className="w-full max-w-lg">
+              <SignInPrompt feature="The Financial Terms chat" />
+            </div>
+          </div>
+        )}
+        {activeTab === 'chat' && user && (
           <div className="flex-1 flex flex-col h-full overflow-hidden">
             {/* Message Thread Scroll Area */}
             <div
@@ -606,18 +617,18 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
                   {/* Regulatory Notice Banner */}
                   <div className="p-3 rounded-lg border border-border bg-surface text-left text-xs space-y-1 max-w-lg mx-auto">
-                    <div className="flex items-center space-x-1.5 font-semibold text-text text-[11px]">
+                    <div className="flex items-center space-x-1.5 font-semibold text-text text-[13px]">
                       <Info className="w-3.5 h-3.5 text-primary" />
                       <span>Educational Mission & Boundaries</span>
                     </div>
-                    <p className="text-[11px] text-text-muted leading-relaxed">
+                    <p className="text-[13px] text-text-muted leading-relaxed">
                       Explains financial terms with examples. Does not give investment advice or predictions.
                     </p>
                   </div>
 
                   {/* Starter Prompt Chips */}
                   <div className="space-y-2">
-                    <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+                    <div className="text-[13px] font-semibold text-text-muted uppercase tracking-wider">
                       Suggested Questions
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2">
@@ -657,7 +668,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                       <div className="flex items-center justify-between border-b border-border/80 pb-2 mb-3">
                         <div className="flex items-center space-x-2">
                           <span
-                            className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-semibold font-mono ${
+                            className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[13px] font-semibold font-mono ${
                               msg.mode === 'GROUNDED'
                                 ? 'bg-success-soft text-success border border-success/30'
                                 : msg.mode === 'REDIRECT'
@@ -676,13 +687,13 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                           </span>
 
                           {msg.is_cached && (
-                            <span className="px-1.5 py-0.5 rounded bg-surface border border-border text-[9px] font-mono text-text-subtle">
+                            <span className="px-1.5 py-0.5 rounded bg-surface border border-border text-[13px] font-mono text-text-subtle">
                               Answered from saved data
                             </span>
                           )}
                         </div>
 
-                        <span className="text-[10px] text-text-subtle font-mono">
+                        <span className="text-[13px] text-text-subtle font-mono">
                           {new Date(msg.created_at).toLocaleTimeString([], {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -693,7 +704,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
                     {/* PII Masking Notice Banner */}
                     {msg.pii_masked && (
-                      <div className="mb-3 p-2 rounded bg-warning-soft text-warning border border-warning/30 text-[11px] flex items-center space-x-1.5">
+                      <div className="mb-3 p-2 rounded bg-warning-soft text-warning border border-warning/30 text-[13px] flex items-center space-x-1.5">
                         <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                         <span>Personal identifiers were masked before processing.</span>
                       </div>
@@ -735,17 +746,17 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
                         {/* Company Mentions Statutory Disclaimer */}
                         {msg.example_card && !msg.example_card.is_synthetic && (
-                          <div className="pt-2 border-t border-border/80 text-[10px] text-text-subtle leading-tight">
+                          <div className="pt-2 border-t border-border/80 text-[13px] text-text-subtle leading-tight">
                             RegIntel Finance is strictly an educational research platform. None of the facts, ratios, or examples above constitute investment advice or a recommendation under SEBI regulations.
                           </div>
                         )}
 
                         {/* Actions Toolbar: Copy, "What was used?", Feedback */}
-                        <div className="pt-2 border-t border-border/80 flex items-center justify-between text-[11px] text-text-muted">
+                        <div className="pt-2 border-t border-border/80 flex items-center justify-between text-[13px] text-text-muted">
                           <div className="flex items-center space-x-3">
                             <button
                               onClick={() => handleCopyMessage(msg.id, msg.text)}
-                              className="hover:text-primary transition-colors flex items-center space-x-1 font-mono text-[10px]"
+                              className="hover:text-primary transition-colors flex items-center space-x-1 font-mono text-[13px]"
                               title="Copy answer text"
                             >
                               {copiedMessageId === msg.id ? (
@@ -763,7 +774,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
                             <button
                               onClick={() => setSelectedDrawerMessage(msg)}
-                              className="hover:text-primary transition-colors flex items-center space-x-1 font-mono text-[10px]"
+                              className="hover:text-primary transition-colors flex items-center space-x-1 font-mono text-[13px]"
                               title="View grounding facts, glossary definition, and sources"
                             >
                               <Layers className="w-3 h-3" />
@@ -804,7 +815,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                         <button
                           key={idx}
                           onClick={() => handleSendMessage(chip)}
-                          className="px-2.5 py-1 rounded-full border border-border bg-surface hover:bg-surface-raised text-[11px] text-text-muted hover:text-text transition-colors flex items-center space-x-1"
+                          className="px-2.5 py-1 rounded-full border border-border bg-surface hover:bg-surface-raised text-[13px] text-text-muted hover:text-text transition-colors flex items-center space-x-1"
                         >
                           <Sparkles className="w-3 h-3 text-primary opacity-80" />
                           <span>{chip}</span>
@@ -849,7 +860,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                   <Send className="w-4 h-4" />
                 </button>
               </div>
-              <div className="max-w-2xl mx-auto mt-1 flex justify-between text-[10px] text-text-subtle px-1">
+              <div className="max-w-2xl mx-auto mt-1 flex justify-between text-[13px] text-text-subtle px-1">
                 <span>Press Enter to send, Shift+Enter for new line</span>
                 <span>Educational grounding only · No predictions</span>
               </div>
@@ -917,26 +928,33 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                   <div
                     key={term.term_id}
                     onClick={() => handleSelectBrowseTerm(term)}
-                    className="p-4 rounded-lg bg-surface border border-border hover:border-primary/40 hover:bg-surface-raised cursor-pointer transition-all space-y-3 flex flex-col justify-between"
+                    data-testid="browse-term-card"
+                    className="p-5 rounded-panel bg-surface border border-border hover:border-primary/40 hover:bg-surface-raised cursor-pointer transition-all space-y-3 flex flex-col justify-between"
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="font-semibold text-sm text-text tracking-tight">
                           {term.canonical_term}
                         </h3>
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-mono uppercase bg-primary-soft text-primary font-semibold">
+                        <span className="px-1.5 py-0.5 rounded text-[13px] font-mono uppercase bg-primary-soft text-primary font-semibold">
                           {term.category}
                         </span>
                       </div>
-                      <p className="text-xs text-text-muted line-clamp-3 leading-relaxed">
+                      <p className="text-sm text-text-muted leading-relaxed">
                         {term.plain_meaning || term.definition_text}
                       </p>
+                      {term.why_it_matters && (
+                        <p className="text-[13px] text-text-subtle leading-relaxed">
+                          <span className="font-medium text-text-muted">Why it matters: </span>
+                          {term.why_it_matters}
+                        </p>
+                      )}
                     </div>
 
-                    <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-subtle font-mono">
-                      <span>{term.difficulty}</span>
+                    <div className="pt-2 border-t border-border flex items-center justify-between text-[13px] text-text-subtle">
+                      <span className="capitalize">{term.difficulty}</span>
                       <span className="text-primary font-medium hover:underline flex items-center space-x-1">
-                        <span>Inspect &rarr;</span>
+                        <span>Example and sources &rarr;</span>
                       </span>
                     </div>
                   </div>
@@ -956,10 +974,10 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                     {selectedBrowseTerm.canonical_term}
                   </h2>
                   <div className="flex items-center space-x-2 mt-1">
-                    <span className="px-2 py-0.5 rounded bg-primary-soft text-primary font-mono text-[10px] font-semibold uppercase">
+                    <span className="px-2 py-0.5 rounded bg-primary-soft text-primary font-mono text-[13px] font-semibold uppercase">
                       {selectedBrowseTerm.category}
                     </span>
-                    <span className="text-[10px] text-text-subtle font-mono uppercase">
+                    <span className="text-[13px] text-text-subtle font-mono uppercase">
                       Level: {selectedBrowseTerm.difficulty}
                     </span>
                   </div>
@@ -974,7 +992,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
               <div className="space-y-4 text-xs leading-relaxed">
                 <div>
-                  <span className="font-semibold text-text uppercase font-mono text-[10px] block mb-1">
+                  <span className="font-semibold text-text uppercase font-mono text-[13px] block mb-1">
                     Plain Meaning
                   </span>
                   <p className="text-text leading-relaxed">
@@ -984,7 +1002,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
                 {selectedBrowseTerm.why_it_matters && (
                   <div>
-                    <span className="font-semibold text-text uppercase font-mono text-[10px] block mb-1">
+                    <span className="font-semibold text-text uppercase font-mono text-[13px] block mb-1">
                       Why It Matters (Stock Market Context)
                     </span>
                     <p className="text-text-muted leading-relaxed">
@@ -995,7 +1013,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
                 {selectedBrowseTerm.how_to_read && (
                   <div>
-                    <span className="font-semibold text-text uppercase font-mono text-[10px] block mb-1">
+                    <span className="font-semibold text-text uppercase font-mono text-[13px] block mb-1">
                       How to Read (Neutral Interpretation)
                     </span>
                     <p className="text-text-muted leading-relaxed">
@@ -1006,7 +1024,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
 
                 {selectedBrowseTerm.limitations && (
                   <div>
-                    <span className="font-semibold text-text uppercase font-mono text-[10px] block mb-1">
+                    <span className="font-semibold text-text uppercase font-mono text-[13px] block mb-1">
                       Limitations
                     </span>
                     <p className="text-text-muted leading-relaxed">
@@ -1066,7 +1084,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
               <div className="space-y-4 text-xs">
                 {/* Mode & Source */}
                 <div className="p-3 rounded-lg bg-surface-raised border border-border space-y-1">
-                  <span className="text-[10px] font-mono uppercase text-text-muted block">
+                  <span className="text-[13px] font-mono uppercase text-text-muted block">
                     Execution Route & Engine
                   </span>
                   <div className="font-mono text-text font-semibold">
@@ -1077,15 +1095,15 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                 {/* Example Card Grounding Data */}
                 {selectedDrawerMessage.example_card && (
                   <div className="space-y-2">
-                    <span className="text-[10px] font-mono uppercase text-text-muted block">
+                    <span className="text-[13px] font-mono uppercase text-text-muted block">
                       Audited Input Values & Filing Evidence
                     </span>
                     <div className="divide-y divide-border border border-border rounded-lg bg-surface-raised overflow-hidden">
                       {Object.entries(selectedDrawerMessage.example_card.inputs).map(([k, v]) => (
-                        <div key={k} className="p-2.5 flex items-center justify-between text-[11px]">
+                        <div key={k} className="p-2.5 flex items-center justify-between text-[13px]">
                           <div>
                             <span className="font-semibold text-text">{k.replace(/_/g, ' ')}</span>
-                            <div className="text-[10px] text-text-subtle font-mono">
+                            <div className="text-[13px] text-text-subtle font-mono">
                               Period: {v.period || 'General'} · Class: {v.provenance_class || 'VERIFIED'}
                             </div>
                           </div>
@@ -1099,7 +1117,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate: _onNavigate })
                 )}
 
                 {/* Regulatory Non-Advisor Notice */}
-                <div className="p-3 rounded-lg bg-warning-soft text-warning border border-warning/30 text-[11px] leading-relaxed">
+                <div className="p-3 rounded-lg bg-warning-soft text-warning border border-warning/30 text-[13px] leading-relaxed">
                   <div className="font-semibold mb-0.5">Statutory Boundary</div>
                   All grounding data is retrieved strictly from official offer documents and financial statements. RegIntel does not synthesize speculative claims or future market predictions.
                 </div>

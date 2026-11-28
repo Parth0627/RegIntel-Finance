@@ -14,8 +14,12 @@ from app.models.entities import Entity, EntityType, EntityStatus
 from app.models.validation import Fact, FactStatus
 from app.scripts.load_company_registry import load_company_registry
 from app.services.m1_ingestion.pipeline_service import IngestionPipelineService
+from app.services.sector_groups import SECTOR_GROUPS as SHARED_SECTOR_GROUPS
+from tests.conftest import admin_auth_headers, user_auth_headers
 
 
+# Group names stored in data/registry/companies.yaml. The API maps them onto the
+# shared groups in app.services.sector_groups.
 SECTOR_GROUPS = {
     "Solar and renewables",
     "Autos and EV",
@@ -99,7 +103,7 @@ async def test_search_companies_returns_coverage_and_sector(
 
     for comp in data["companies"]:
         assert "sector_group" in comp
-        assert comp["sector_group"] in SECTOR_GROUPS
+        assert comp["sector_group"] in SHARED_SECTOR_GROUPS
         assert "coverage_state" in comp
         assert comp["coverage_state"] in [s.value for s in CoverageState]
 
@@ -162,9 +166,9 @@ async def test_admin_auth_guards(
     async_client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    """Test 5: Admin endpoints reject normal users with 401 without token, and 403 when ADMIN_MODE=False."""
-    # 1. No token -> 401
-    resp_no_auth = await async_client.get("/v1/admin/coverage")
+    """Test 5: Admin endpoints reject anonymous callers (401), bad tokens (401) and customers (403)."""
+    # 1. No token -> 401 (an empty header replaces the client's default admin token)
+    resp_no_auth = await async_client.get("/v1/admin/coverage", headers={"Authorization": ""})
     assert resp_no_auth.status_code == 401
 
     # 2. Invalid token -> 401
@@ -174,14 +178,9 @@ async def test_admin_auth_guards(
     )
     assert resp_bad_auth.status_code == 401
 
-    # 3. ADMIN_MODE = False -> 403
-    settings = get_settings()
-    monkeypatch.setattr(settings, "ADMIN_MODE", False)
-    resp_disabled = await async_client.get(
-        "/v1/admin/coverage",
-        headers={"Authorization": f"Bearer {settings.ADMIN_TOKEN}"},
-    )
-    assert resp_disabled.status_code == 403
+    # 3. Signed-in customer (USER role) -> 403
+    resp_customer = await async_client.get("/v1/admin/coverage", headers=user_auth_headers("customer-1"))
+    assert resp_customer.status_code == 403
 
 
 @pytest.mark.asyncio
@@ -193,10 +192,7 @@ async def test_admin_coverage_endpoint(
     await load_company_registry(test_db_session)
     settings = get_settings()
 
-    resp = await async_client.get(
-        "/v1/admin/coverage",
-        headers={"Authorization": f"Bearer {settings.ADMIN_TOKEN}"},
-    )
+    resp = await async_client.get("/v1/admin/coverage", headers=admin_auth_headers())
     assert resp.status_code == 200
     data = resp.json()["data"]
     assert data["total_companies"] == 20

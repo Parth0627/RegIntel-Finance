@@ -13,18 +13,24 @@ from app.schemas.compare import CompareRequest, ParameterTier
 from app.schemas.llm import SummaryResponseData
 from app.services.llm.summary_service import SummaryService
 from app.services.market.compare_service import CompareService
+from app.services.market.coverage import build_coverage
+from app.api.deps_auth import SummaryUser, public
 
 router = APIRouter(prefix="/instruments", tags=["instruments"])
 summary_service = SummaryService()
 
 
-@router.get("", response_model=ResponseEnvelope[list[dict]])
+@router.get("", response_model=ResponseEnvelope[list[dict]], dependencies=[Depends(public)])
 def list_instruments(
     db: Annotated[Session, Depends(get_sync_db)],
     query: str | None = Query(default=None),
     sector: str | None = Query(default=None),
     size_bucket: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
+    demo_set: bool = Query(
+        default=False,
+        description="Only stocks in the demo set: linked to an active company with verified filing data",
+    ),
 ) -> ResponseEnvelope[list[dict]]:
     """Lists or searches instruments in the universe."""
     stmt = select(Instrument)
@@ -40,8 +46,14 @@ def list_instruments(
     if size_bucket:
         stmt = stmt.where(Instrument.size_bucket == size_bucket.upper())
 
-    stmt = stmt.limit(limit)
-    rows = db.execute(stmt).scalars().all()
+    if demo_set:
+        # Filter before the limit so the result is the demo set, not a cut of the whole universe
+        candidates = list(db.execute(stmt.order_by(Instrument.symbol)).scalars().all())
+        coverage = build_coverage(db, candidates)
+        rows = [r for r in candidates if coverage[r.instrument_id].has_filing_data][:limit]
+    else:
+        rows = db.execute(stmt.limit(limit)).scalars().all()
+        coverage = build_coverage(db, list(rows))
     data = [
         {
             "instrument_id": r.instrument_id,
@@ -51,13 +63,14 @@ def list_instruments(
             "sector": r.sector,
             "industry": r.industry,
             "size_bucket": r.size_bucket.value if hasattr(r.size_bucket, "value") else str(r.size_bucket),
+            **coverage[r.instrument_id].as_dict(),
         }
         for r in rows
     ]
     return ok_response(data=data)
 
 
-@router.get("/{instrument_id}", response_model=ResponseEnvelope[dict])
+@router.get("/{instrument_id}", response_model=ResponseEnvelope[dict], dependencies=[Depends(public)])
 def get_instrument(
     instrument_id: str,
     db: Annotated[Session, Depends(get_sync_db)],
@@ -72,6 +85,7 @@ def get_instrument(
     if not inst:
         raise NotFoundError("Instrument", instrument_id)
 
+    cov = build_coverage(db, [inst])[inst.instrument_id]
     data = {
         "instrument_id": inst.instrument_id,
         "symbol": inst.symbol,
@@ -81,11 +95,12 @@ def get_instrument(
         "industry": inst.industry,
         "size_bucket": inst.size_bucket.value if hasattr(inst.size_bucket, "value") else str(inst.size_bucket),
         "is_active": inst.is_active,
-        "has_filing_evidence": (inst.entity_link is not None),
+        **cov.as_dict(),
+        "has_filing_evidence": cov.has_filing_data,
         "coverage": {
             "has_prices": True,
             "has_fundamentals": True,
-            "has_filing_evidence": (inst.entity_link is not None),
+            "has_filing_evidence": cov.has_filing_data,
             "freshness": "Daily EOD",
         },
     }
@@ -95,6 +110,7 @@ def get_instrument(
 @router.get("/{instrument_id}/summary", response_model=ResponseEnvelope[SummaryResponseData])
 async def get_instrument_summary(
     instrument_id: str,
+    user: SummaryUser,
     db: Annotated[Session, Depends(get_sync_db)],
     tier: ParameterTier = Query(default=ParameterTier.BEGINNER),
 ) -> ResponseEnvelope[SummaryResponseData]:
@@ -110,5 +126,6 @@ async def get_instrument_summary(
     summary_res = await summary_service.generate_summary(
         compare_result=compare_res,
         tier=tier.value if hasattr(tier, "value") else str(tier),
+        user_id=user.user_id,
     )
     return ok_response(data=summary_res)

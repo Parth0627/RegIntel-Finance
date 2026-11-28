@@ -66,7 +66,7 @@ export const WhatWasSentDrawer: React.FC<WhatWasSentDrawerProps> = ({
               <h2 id="what-was-sent-title" className="text-sm font-semibold text-text">
                 What Was Sent to the AI
               </h2>
-              <p className="text-[11px] text-text-muted">
+              <p className="text-[13px] text-text-muted">
                 100% transparent session fact pack with zero personal data
               </p>
             </div>
@@ -106,7 +106,7 @@ export const WhatWasSentDrawer: React.FC<WhatWasSentDrawerProps> = ({
             <p>
               <strong className="text-text font-medium">Privacy Guaranteed:</strong> The AI model receives only the numerical metrics, dates, and anonymous ID shown below.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
+            <div className="flex flex-wrap gap-2 pt-1 text-[13px]">
               <span className="inline-flex items-center space-x-1 text-success">
                 <ShieldCheck className="w-3 h-3" />
                 <span>Hashed User ID (SHA-256)</span>
@@ -124,7 +124,7 @@ export const WhatWasSentDrawer: React.FC<WhatWasSentDrawerProps> = ({
         </div>
 
         {/* JSON Viewer */}
-        <div className="flex-1 overflow-auto p-6 bg-surface font-mono text-[11px] leading-relaxed select-text">
+        <div className="flex-1 overflow-auto p-6 bg-surface font-mono text-[13px] leading-relaxed select-text">
           <pre className="p-4 rounded-lg bg-surface-raised border border-border text-text overflow-x-auto whitespace-pre">
             <code>{jsonString}</code>
           </pre>

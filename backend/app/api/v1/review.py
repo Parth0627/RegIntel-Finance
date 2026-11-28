@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps_auth import CurrentAdmin, require_admin
 from app.core.envelope import ResponseEnvelope, ok_response
 from app.db.session import get_db_session
 from app.models.review import ReviewItemType, ReviewStatus
@@ -12,7 +13,10 @@ from app.schemas.review import (
 )
 from app.services.m1_review.review_service import ReviewService
 
-router = APIRouter(prefix="/review", tags=["Review Queue"])
+# Every review route changes or reveals unpublished facts, so all of them need the admin token
+router = APIRouter(
+    prefix="/review", tags=["Review Queue"], dependencies=[Depends(require_admin)]
+)
 
 
 @router.get("/items", response_model=ResponseEnvelope[ReviewItemListResponse])
@@ -51,9 +55,12 @@ async def get_review_item(
 async def submit_review_decision(
     review_id: str,
     payload: ReviewDecisionRequest,
+    admin: CurrentAdmin,
     session: AsyncSession = Depends(get_db_session),
 ) -> ResponseEnvelope[ReviewDecisionResponse]:
     """Applies a human review decision with optimistic locking and audit logging."""
+    # The audit trail records the signed-in admin, whatever the request body says
+    payload = payload.model_copy(update={"editor": admin.user_id})
     service = ReviewService(session)
     result = await service.submit_decision(review_id, payload)
     return ok_response(data=result)

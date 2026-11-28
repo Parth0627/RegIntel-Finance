@@ -1,3 +1,4 @@
+import { authFetch } from './http';
 /**
  * RegIntel Finance - M1 Typed Public API Client
  * Generated from backend OpenAPI schema for M2, M3, and M4 consumption.
@@ -76,11 +77,13 @@ export interface IngestionRequestResponse {
 export interface AdminCompanyCoverageItem {
   company_id: string;
   canonical_name: string;
+  /** False when the company is hidden from customer pages */
+  is_active?: boolean;
   cin?: string | null;
   sector_group?: string | null;
   coverage_state: string;
   pipeline_stage: string;
-  filing_count: number;
+  filings_count: number;
   candidate_count: number;
   accepted_count: number;
   needs_review_count: number;
@@ -220,7 +223,7 @@ export class RegIntelApiClient {
 
   private async request<T>(endpoint: string, options?: RequestInit): Promise<ResponseEnvelope<T>> {
     const url = `${this.baseUrl}${endpoint}`;
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       ...options,
       headers: {
         Accept: 'application/json',
@@ -230,7 +233,7 @@ export class RegIntelApiClient {
 
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
     }
 
     return res.json();
@@ -268,37 +271,32 @@ export class RegIntelApiClient {
   /**
    * Admin coverage matrix of all registered companies.
    */
-  async getAdminCoverage(adminToken: string = 'regintel_admin_secret_token_2026'): Promise<ResponseEnvelope<AdminCoverageResponse>> {
-    return this.request<AdminCoverageResponse>('/admin/coverage', {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
+  async getAdminCoverage(): Promise<ResponseEnvelope<AdminCoverageResponse>> {
+    return this.request<AdminCoverageResponse>('/admin/coverage', {});
   }
 
   /**
    * Admin list of ingestion requests.
    */
-  async getAdminIngestionRequests(adminToken: string = 'regintel_admin_secret_token_2026'): Promise<ResponseEnvelope<IngestionRequestResponse[]>> {
-    return this.request<IngestionRequestResponse[]>('/admin/ingestion-requests', {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
+  async getAdminIngestionRequests(): Promise<ResponseEnvelope<IngestionRequestResponse[]>> {
+    return this.request<IngestionRequestResponse[]>('/admin/ingestion-requests', {});
   }
 
   /**
    * Admin filing upload & pipeline execution.
    */
-  async submitAdminIngest(formData: FormData, adminToken: string = 'regintel_admin_secret_token_2026'): Promise<ResponseEnvelope<any>> {
+  async submitAdminIngest(formData: FormData): Promise<ResponseEnvelope<any>> {
     const url = `${this.baseUrl}/admin/ingest`;
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${adminToken}`,
       },
       body: formData,
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}: ${res.statusText}`);
     }
     return res.json();
   }
@@ -377,9 +375,12 @@ export class RegIntelApiClient {
     sector?: string;
     size_bucket?: string;
     limit?: number;
+    /** Only the demo set: stocks with verified filing data (the 33 companies) */
+    demoSet?: boolean;
   }): Promise<ResponseEnvelope<InstrumentItem[]>> {
     const q = new URLSearchParams();
     if (params?.query) q.set('query', params.query);
+    if (params?.demoSet) q.set('demo_set', 'true');
     if (params?.sector) q.set('sector', params.sector);
     if (params?.size_bucket) q.set('size_bucket', params.size_bucket);
     if (params?.limit) q.set('limit', String(params.limit));
@@ -404,14 +405,14 @@ export class RegIntelApiClient {
     metric_ids?: string[] | null;
     as_of?: string | null;
   }): Promise<ResponseEnvelope<CompareResponseData>> {
-    const res = await fetch(`${this.baseUrl}/compare`, {
+    const res = await authFetch(`${this.baseUrl}/compare`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req),
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}`);
     }
     return res.json();
   }
@@ -424,14 +425,14 @@ export class RegIntelApiClient {
     tier?: 'BEGINNER' | 'EXPERT';
     force_refresh?: boolean;
   }): Promise<ResponseEnvelope<SummaryResponseData>> {
-    const res = await fetch(`${this.baseUrl}/compare/summary`, {
+    const res = await authFetch(`${this.baseUrl}/compare/summary`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req),
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}`);
     }
     return res.json();
   }
@@ -464,14 +465,14 @@ export class RegIntelApiClient {
     filters?: { period?: string; basis?: string; doc_type?: string };
     ablation_mode?: string;
   }): Promise<ResponseEnvelope<ChatQueryResponseData>> {
-    const res = await fetch(`${this.baseUrl}/chat/query`, {
+    const res = await authFetch(`${this.baseUrl}/chat/query`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req),
     });
     if (!res.ok) {
       const errBody = await res.json().catch(() => null);
-      throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+      throw new Error(errBody?.data?.message || errBody?.error?.message || `HTTP ${res.status}`);
     }
     return res.json();
   }
@@ -483,6 +484,33 @@ export class RegIntelApiClient {
    */
   async getMarketOverview(): Promise<ResponseEnvelope<MarketOverviewResponseData>> {
     return this.request<MarketOverviewResponseData>('/market/overview');
+  }
+
+  /**
+   * Market open/closed (NSE calendar), real-price freshness and data-source health.
+   */
+  async getMarketDataStatus(): Promise<ResponseEnvelope<MarketDataStatus>> {
+    return this.request<MarketDataStatus>('/market/status');
+  }
+
+  /**
+   * Admin: recent price-provider runs plus current status.
+   */
+  async getAdminMarketRuns(limit = 20): Promise<ResponseEnvelope<AdminMarketRunsResponse>> {
+    return this.request<AdminMarketRunsResponse>(`/admin/market/runs?limit=${limit}`, {});
+  }
+
+  /**
+   * Admin: start an idempotent price refresh (optionally for specific symbols).
+   */
+  async startAdminMarketRefresh(
+    symbols?: string[]
+  ): Promise<ResponseEnvelope<{ status: string; symbols?: string[] | null }>> {
+    return this.request<{ status: string; symbols?: string[] | null }>('/admin/market/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(symbols && symbols.length ? { symbols } : {}),
+    });
   }
 
   /**
@@ -522,6 +550,17 @@ export interface InstrumentItem {
   size_bucket: string;
   is_active: boolean;
   has_filing_evidence?: boolean;
+  /** Shared sector group, the same one used on every screen. */
+  sector_group?: string;
+  /** Registry company this stock is linked to, if any. */
+  registry_company?: string | null;
+  /** True when verified facts exist from the company's own filings. */
+  has_filing_data?: boolean;
+  /** Filing types those facts come from, e.g. ["RHP"] or ["ANNUAL_REPORT"]. */
+  filing_types?: string[];
+  /** Readable labels for filing_types, e.g. ["Annual report"]. */
+  filing_labels?: string[];
+  verified_fact_count?: number;
   coverage?: {
     has_prices: boolean;
     has_fundamentals: boolean;
@@ -537,7 +576,7 @@ export interface ValueObject {
   basis: string | null;
   as_of: string | null;
   source_name: string;
-  provenance_class: 'FILING_VERIFIED' | 'PROVIDER_REPORTED' | 'DERIVED' | 'CSV_IMPORTED';
+  provenance_class: 'FILING_VERIFIED' | 'PROVIDER_REPORTED' | 'DERIVED' | 'CSV_IMPORTED' | 'SYNTHETIC';
   evidence_ids: string[];
   input_value_ids: string[];
   quality_flags: string[];
@@ -552,7 +591,10 @@ export interface MetricLeader {
 
 export interface ComparisonMetricRow {
   metric_id: string;
-  name: string;
+  /** Older field; the API sends plain_label and expert_label. */
+  name?: string;
+  plain_label?: string;
+  expert_label?: string;
   category: string;
   unit: string;
   direction: 'HIGHER_FAVOURABLE' | 'LOWER_FAVOURABLE' | 'NEUTRAL';
@@ -643,6 +685,8 @@ export interface CompareShareholdingResponseData {
   items?: ShareholdingItem[];
   instruments?: Record<string, ShareholdingItem>;
   as_of?: string;
+  /** Explains why shareholding is not shown (no verified source connected yet). */
+  notice?: string | null;
 }
 
 export interface SummaryBullet {
@@ -686,6 +730,27 @@ export interface SummaryResponseData {
   ai_notice: string;
   data_origin?: 'DEMO' | 'REAL';
   as_of: string;
+  value_refs?: Record<string, SummaryValueRef>;
+}
+
+/** Stored details behind a summary marker such as [v11] (no URLs: shown in-app only). */
+export interface SummaryValueRef {
+  value_id: string;
+  metric_id: string;
+  metric_name: string;
+  expert_label?: string | null;
+  instrument_id: string;
+  company: string;
+  value: number | string | null;
+  display_value: string;
+  unit: string | null;
+  period: string | null;
+  as_of: string | null;
+  source_name: string | null;
+  provenance_class: string;
+  evidence_ids: string[];
+  quality_flags: string[];
+  reason: string | null;
 }
 
 export interface ChatCitation {
@@ -724,11 +789,59 @@ export interface MarketStatus {
 export interface IndexOverview {
   symbol: string;
   name: string;
-  level: number;
-  change_1d: number;
-  change_1w: number;
-  change_1m: number;
-  change_1y: number;
+  level: number | null;
+  change_1d: number | null;
+  change_1w: number | null;
+  change_1m: number | null;
+  change_1y: number | null;
+  available?: boolean;
+  as_of_date?: string | null;
+  source?: string | null;
+  note?: string | null;
+}
+
+export interface DataProviderChip {
+  name: string;
+  label: string;
+  role: 'primary' | 'fallback';
+  state: 'green' | 'amber' | 'grey';
+  reason: string;
+  configured: boolean;
+  last_run_at: string | null;
+  last_run_ok: boolean | null;
+  last_rows: number | null;
+  last_error: string | null;
+  last_success_at: string | null;
+}
+
+export interface MarketDataStatus {
+  now_ist: string;
+  market_open: boolean;
+  market_status_text: string;
+  last_completed_trading_day: string;
+  prices_as_of: string | null;
+  trading_days_behind: number;
+  is_stale: boolean;
+  holiday_calendar_loaded: boolean;
+  scheduler_enabled: boolean;
+  providers: DataProviderChip[];
+}
+
+export interface ProviderRunRecord {
+  run_id: string;
+  provider: string;
+  started: string | null;
+  finished: string | null;
+  duration_seconds: number | null;
+  ok: boolean;
+  rows: number;
+  error: string | null;
+}
+
+export interface AdminMarketRunsResponse {
+  status: MarketDataStatus;
+  runs: ProviderRunRecord[];
+  refresh_running: boolean;
 }
 
 export interface MarketOverviewResponseData {

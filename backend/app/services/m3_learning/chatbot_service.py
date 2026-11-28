@@ -64,9 +64,11 @@ class ChatbotService:
         cls,
         session: Session,
         request: ChatRequest,
+        owner_user_id: Optional[str] = None,
     ) -> ChatResponse:
         """Processes user message through safety preprocessor, grounding pipeline, and post-checks."""
         settings = get_settings()
+        request._owner_user_id = owner_user_id
 
         # 1. Safety pre-processing: Mask PII
         masked_text, is_pii_masked, pii_categories = ChatPreprocessor.mask_pii(request.message)
@@ -350,7 +352,8 @@ class ChatbotService:
         session_id, message_id = cls._record_chat_history(
             session=session,
             session_id=request.session_id,
-            user_id=request.user_id or "anonymous_learner",
+            user_id=request._owner_user_id or "anonymous_learner",
+            owner_user_id=request._owner_user_id,
             user_text=request.message,
             assistant_blocks=blocks,
             mode=ChatMode.REDIRECT,
@@ -392,7 +395,8 @@ class ChatbotService:
         session_id, message_id = cls._record_chat_history(
             session=session,
             session_id=request.session_id,
-            user_id=request.user_id or "anonymous_learner",
+            user_id=request._owner_user_id or "anonymous_learner",
+            owner_user_id=request._owner_user_id,
             user_text=request.message,
             assistant_blocks=blocks,
             mode=ChatMode.GENERAL,
@@ -433,7 +437,8 @@ class ChatbotService:
         session_id, message_id = cls._record_chat_history(
             session=session,
             session_id=request.session_id,
-            user_id=request.user_id or "anonymous_learner",
+            user_id=request._owner_user_id or "anonymous_learner",
+            owner_user_id=request._owner_user_id,
             user_text=request.message,
             assistant_blocks=blocks,
             mode=ChatMode.REDIRECT,
@@ -869,7 +874,8 @@ class ChatbotService:
         session_id, message_id = cls._record_chat_history(
             session=session,
             session_id=request.session_id,
-            user_id=request.user_id or "anonymous_learner",
+            user_id=request._owner_user_id or "anonymous_learner",
+            owner_user_id=request._owner_user_id,
             user_text=user_text or request.message,
             assistant_blocks=blocks,
             mode=mode,
@@ -905,6 +911,7 @@ class ChatbotService:
         mode: ChatMode,
         source_path: str,
         model_id: str,
+        owner_user_id: Optional[str] = None,
     ) -> Tuple[str, str]:
         """Persists chat session and messages in database."""
         now = datetime.now(timezone.utc)
@@ -913,13 +920,22 @@ class ChatbotService:
         # 1. Ensure Session exists
         if sess_id:
             db_session = session.scalar(select(ChatSession).where(ChatSession.id == sess_id))
+            # A session id that belongs to someone else starts a new conversation instead
+            if db_session is not None and db_session.owner_user_id != owner_user_id:
+                db_session = None
             if not db_session:
                 sess_id = str(uuid4())
-                db_session = ChatSession(id=sess_id, user_id=user_id, title=user_text[:40], created_at=now, updated_at=now)
+                db_session = ChatSession(
+                    id=sess_id, user_id=user_id, owner_user_id=owner_user_id,
+                    title=user_text[:40], created_at=now, updated_at=now,
+                )
                 session.add(db_session)
         else:
             sess_id = str(uuid4())
-            db_session = ChatSession(id=sess_id, user_id=user_id, title=user_text[:40], created_at=now, updated_at=now)
+            db_session = ChatSession(
+                id=sess_id, user_id=user_id, owner_user_id=owner_user_id,
+                title=user_text[:40], created_at=now, updated_at=now,
+            )
             session.add(db_session)
 
         # 2. Add user message
@@ -1012,7 +1028,7 @@ class ChatbotService:
         """Lists chat sessions belonging to a user ordered by updated_at descending."""
         stmt = (
             select(ChatSession)
-            .where(ChatSession.user_id == user_id)
+            .where(ChatSession.owner_user_id == user_id)
             .order_by(ChatSession.updated_at.desc())
         )
         sessions = session.scalars(stmt).all()
@@ -1040,7 +1056,7 @@ class ChatbotService:
         """Retrieves full conversation messages for a session."""
         stmt = select(ChatSession).where(ChatSession.id == session_id)
         if user_id:
-            stmt = stmt.where(ChatSession.user_id == user_id)
+            stmt = stmt.where(ChatSession.owner_user_id == user_id)
         db_session = session.scalar(stmt)
         if not db_session:
             return None
@@ -1081,7 +1097,7 @@ class ChatbotService:
         """Deletes a specific session and its associated messages."""
         stmt = select(ChatSession).where(ChatSession.id == session_id)
         if user_id:
-            stmt = stmt.where(ChatSession.user_id == user_id)
+            stmt = stmt.where(ChatSession.owner_user_id == user_id)
         db_session = session.scalar(stmt)
         if not db_session:
             return False
@@ -1096,7 +1112,7 @@ class ChatbotService:
         """Renames a user conversation thread."""
         stmt = select(ChatSession).where(ChatSession.id == session_id)
         if user_id:
-            stmt = stmt.where(ChatSession.user_id == user_id)
+            stmt = stmt.where(ChatSession.owner_user_id == user_id)
         db_session = session.scalar(stmt)
         if not db_session:
             return False
@@ -1107,10 +1123,19 @@ class ChatbotService:
 
     @classmethod
     def record_feedback(
-        cls, session: Session, message_id: str, helpful: bool, comment: Optional[str] = None
+        cls,
+        session: Session,
+        message_id: str,
+        helpful: bool,
+        comment: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> bool:
-        """Stores learner rating on a specific message."""
+        """Stores learner rating on a message (only in the caller's own session when user_id is given)."""
         stmt = select(ChatMessage).where(ChatMessage.id == message_id)
+        if user_id is not None:
+            stmt = stmt.join(ChatSession, ChatSession.id == ChatMessage.session_id).where(
+                ChatSession.owner_user_id == user_id
+            )
         msg = session.scalar(stmt)
         if not msg:
             return False
@@ -1190,7 +1215,7 @@ class ChatbotService:
     @classmethod
     def delete_user_sessions(cls, session: Session, user_id: str) -> int:
         """Deletes all sessions belonging to user_id."""
-        stmt = select(ChatSession).where(ChatSession.user_id == user_id)
+        stmt = select(ChatSession).where(ChatSession.owner_user_id == user_id)
         db_sessions = session.scalars(stmt).all()
         count = len(db_sessions)
         for s in db_sessions:
@@ -1233,8 +1258,11 @@ class ChatbotService:
         if not record:
             return None
 
-        # Build slug
-        slug = re.sub(r"[^a-z0-9]+", "-", record.term_text.lower()).strip("-")
+        # Name and slug without the learner's question words ("explain ...", "what is ...")
+        from app.services.m3_learning.glossary_editing import clean_term_name
+
+        name = clean_term_name(record.term_text) or record.term_text.strip()
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:64]
         if not slug:
             slug = f"term-{record.id[:8]}"
 
@@ -1243,11 +1271,11 @@ class ChatbotService:
         if not existing_term:
             existing_term = GlossaryTerm(
                 term_id=slug,
-                canonical_term=record.term_text.title(),
-                definition_text=f"Draft definition for {record.term_text}.",
+                canonical_term=name[:1].upper() + name[1:],
+                definition_text=f"Draft definition for {name}.",
                 category=GlossaryCategory.REGULATORY,
                 difficulty=GlossaryDifficulty.BEGINNER,
-                plain_meaning=f"Draft explanation for {record.term_text}. Needs editorial curation.",
+                plain_meaning=f"Draft explanation for {name}. Needs editorial curation.",
                 why_it_matters="How this term is used in the stock market (pending review).",
                 how_to_read="Neutral interpretation of values (pending review).",
                 limitations="Limitations and context (pending review).",

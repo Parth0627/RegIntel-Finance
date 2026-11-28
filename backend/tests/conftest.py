@@ -3,14 +3,16 @@ from collections.abc import AsyncGenerator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.pool import StaticPool
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import StaticPool
 
 # Import models so metadata includes all tables
+import app.models.auth  # noqa: F401
+import app.models.chat  # noqa: F401
 import app.models.entities  # noqa: F401
 import app.models.extraction  # noqa: F401
 import app.models.filings  # noqa: F401
@@ -97,10 +99,33 @@ async def async_client(
     app.dependency_overrides[get_db_session] = override_get_db_session
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+    # Existing API tests act as an administrator; access rules have their own tests
+    # (tests/api/test_route_protection.py, tests/api/test_auth.py).
+    async with AsyncClient(
+        transport=transport, base_url="http://testserver", headers=admin_auth_headers()
+    ) as client:
         yield client
 
     app.dependency_overrides.clear()
+
+
+TEST_ADMIN_ID = "00000000-0000-4000-8000-00000000ad01"
+
+
+def admin_auth_headers(user_id: str = TEST_ADMIN_ID) -> dict[str, str]:
+    """Authorization header for a signed access token with the ADMIN role."""
+    from app.services.auth.tokens import create_access_token
+
+    token, _ = create_access_token(user_id, "ADMIN")
+    return {"Authorization": f"Bearer {token}"}
+
+
+def user_auth_headers(user_id: str) -> dict[str, str]:
+    """Authorization header for a signed access token with the USER role."""
+    from app.services.auth.tokens import create_access_token
+
+    token, _ = create_access_token(user_id, "USER")
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture(autouse=True)
@@ -110,3 +135,27 @@ def configure_celery_eager() -> None:
         task_always_eager=True,
         task_eager_propagates=True,
     )
+
+
+@pytest.fixture(autouse=True)
+def generous_ai_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Some older tests call AI routes against the live database; keep their repeated runs from
+    hitting the hourly limits. Tests of the limits themselves set their own values."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "RATE_AI_PER_USER_PER_HOUR", 1_000_000)
+    monkeypatch.setattr(settings, "RATE_AI_PER_IP_PER_HOUR", 1_000_000)
+    # Older tests sign admin tokens for made-up ids; the live role check is tested on its own
+    monkeypatch.setattr(settings, "ADMIN_LIVE_ROLE_CHECK", False)
+    for name in ("AI_GLOBAL_PER_HOUR", "SUMMARY_PER_USER_PER_HOUR", "CHAT_PER_USER_PER_HOUR", "DEBRIEF_PER_USER_PER_HOUR"):
+        monkeypatch.setattr(settings, name, 1_000_000)
+
+
+@pytest.fixture(autouse=True)
+def mailbox():
+    """Every test sends email into memory; nothing can reach a real mail server."""
+    from app.services.email.service import InMemoryBackend, set_email_backend
+
+    box = InMemoryBackend()
+    set_email_backend(box)
+    yield box
+    set_email_backend(None)

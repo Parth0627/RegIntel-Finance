@@ -10,7 +10,10 @@ import {
   HelpCircle,
   ShieldCheck,
   RefreshCw,
+  Pencil,
 } from 'lucide-react';
+import { authFetch, toApiError } from '../../api/http';
+import { GlossaryTermEditor } from '../../components/admin/GlossaryTermEditor';
 
 interface SourceRef {
   source_type: string;
@@ -53,6 +56,7 @@ export const GlossaryAdminPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const fetchTerms = async () => {
@@ -70,7 +74,7 @@ export const GlossaryAdminPage: React.FC = () => {
         url += `?${params.toString()}`;
       }
 
-      const res = await fetch(url);
+      const res = await authFetch(url, { headers: {} });
       if (!res.ok) throw new Error(`HTTP error ${res.status}`);
       const json = await res.json();
       if (json.data) {
@@ -98,17 +102,18 @@ export const GlossaryAdminPage: React.FC = () => {
     setActionLoading(true);
     setStatusMessage(null);
     try {
-      const res = await fetch(`/v1/admin/glossary/terms/${termId}/approve?reviewer_id=admin_curator`, {
+      const res = await authFetch(`/v1/admin/glossary/terms/${termId}/approve?reviewer_id=admin_curator`, {
         method: 'POST',
+        headers: {},
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error((await toApiError(res)).message);
       const json = await res.json();
       if (json.data) {
-        setStatusMessage({ text: `Term '${json.data.canonical_term}' approved successfully!`, type: 'success' });
+        setStatusMessage({ text: `"${json.data.canonical_term}" approved. Learners can see it now.`, type: 'success' });
         await fetchTerms();
       }
     } catch (err: any) {
-      setStatusMessage({ text: `Approval failed: ${err.message}`, type: 'error' });
+      setStatusMessage({ text: `Not approved: ${err.message}`, type: 'error' });
     } finally {
       setActionLoading(false);
     }
@@ -118,8 +123,9 @@ export const GlossaryAdminPage: React.FC = () => {
     setActionLoading(true);
     setStatusMessage(null);
     try {
-      const res = await fetch(`/v1/admin/glossary/terms/${termId}/reject?reviewer_id=admin_curator`, {
+      const res = await authFetch(`/v1/admin/glossary/terms/${termId}/reject?reviewer_id=admin_curator`, {
         method: 'POST',
+        headers: {},
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
@@ -138,7 +144,7 @@ export const GlossaryAdminPage: React.FC = () => {
   const approvedCount = terms.filter((t) => t.status === 'APPROVED').length;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="w-full max-w-content mx-auto px-gutter py-4 space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-4">
         <div>
@@ -238,7 +244,10 @@ export const GlossaryAdminPage: React.FC = () => {
               terms.map((t) => (
                 <div
                   key={t.term_id}
-                  onClick={() => setSelectedTerm(t)}
+                  onClick={() => {
+                    setSelectedTerm(t);
+                    setEditing(false);
+                  }}
                   className={`p-3 cursor-pointer transition-colors rounded ${
                     selectedTerm?.term_id === t.term_id
                       ? 'bg-primary/10 border-l-4 border-primary'
@@ -248,7 +257,7 @@ export const GlossaryAdminPage: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-xs text-text">{t.canonical_term}</span>
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded font-mono uppercase tracking-wider ${
+                      className={`text-[13px] px-2 py-0.5 rounded font-mono uppercase tracking-wider ${
                         t.status === 'APPROVED'
                           ? 'bg-success/15 text-success'
                           : 'bg-warning/15 text-warning font-semibold'
@@ -257,12 +266,12 @@ export const GlossaryAdminPage: React.FC = () => {
                       {t.status}
                     </span>
                   </div>
-                  <div className="flex items-center space-x-2 mt-1 text-[11px] text-text-muted">
+                  <div className="flex items-center space-x-2 mt-1 text-[13px] text-text-muted">
                     <span className="capitalize">{t.category}</span>
                     <span>•</span>
                     <span className="capitalize">{t.difficulty}</span>
                     <span>•</span>
-                    <span className="font-mono text-[10px]">{t.term_id}</span>
+                    <span className="font-mono text-[13px]">{t.term_id}</span>
                   </div>
                 </div>
               ))
@@ -293,7 +302,21 @@ export const GlossaryAdminPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center space-x-2">
-                  {selectedTerm.status === 'DRAFT' ? (
+                  {!editing && (
+                    <button
+                      onClick={() => {
+                        setStatusMessage(null);
+                        setEditing(true);
+                      }}
+                      disabled={actionLoading}
+                      className="px-3 py-2 rounded border border-border text-text text-xs font-semibold flex items-center space-x-1.5 hover:bg-surface-raised transition-colors disabled:opacity-50"
+                      data-testid="glossary-edit"
+                    >
+                      <Pencil className="w-4 h-4" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                  {editing ? null : selectedTerm.status === 'DRAFT' ? (
                     <button
                       onClick={() => handleApprove(selectedTerm.term_id)}
                       disabled={actionLoading}
@@ -315,13 +338,25 @@ export const GlossaryAdminPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Core Content Diff / Display */}
+              {editing ? (
+                <GlossaryTermEditor
+                  key={selectedTerm.term_id}
+                  term={selectedTerm}
+                  onCancel={() => setEditing(false)}
+                  onSaved={async (t) => {
+                    setEditing(false);
+                    setStatusMessage({ text: `Saved changes to "${t.canonical_term}".`, type: 'success' });
+                    await fetchTerms();
+                  }}
+                />
+              ) : (
+              /* Core Content Diff / Display */
               <div className="space-y-4 text-xs">
                 {/* Definition */}
                 <div>
                   <h3 className="font-semibold text-text mb-1 flex items-center space-x-1.5">
                     <FileText className="w-3.5 h-3.5 text-primary" />
-                    <span>Approved Statutory Definition</span>
+                    <span>Definition</span>
                   </h3>
                   <p className="p-3 bg-bg border border-border rounded text-text leading-relaxed">
                     {selectedTerm.definition_text}
@@ -377,7 +412,7 @@ export const GlossaryAdminPage: React.FC = () => {
                   <div className="p-2.5 bg-bg border border-border rounded space-y-1">
                     {selectedTerm.source_refs && selectedTerm.source_refs.length > 0 ? (
                       selectedTerm.source_refs.map((ref, idx) => (
-                        <div key={idx} className="text-[11px] text-text-muted flex items-start space-x-1">
+                        <div key={idx} className="text-[13px] text-text-muted flex items-start space-x-1">
                           <span className="font-mono text-primary">•</span>
                           <span>
                             {ref.citation} {ref.document_title ? `(${ref.document_title})` : ''}
@@ -401,22 +436,23 @@ export const GlossaryAdminPage: React.FC = () => {
                       selectedTerm.audit_log.map((entry, idx) => (
                         <div
                           key={idx}
-                          className="p-2 bg-bg border border-border rounded text-[11px] flex items-center justify-between"
+                          className="p-2 bg-bg border border-border rounded text-[13px] flex items-center justify-between"
                         >
                           <div>
                             <span className="font-semibold font-mono text-text">{entry.action}</span>
                             <span className="text-text-muted ml-2">by {entry.reviewed_by || 'system_curator'}</span>
-                            {entry.note && <p className="text-text-muted italic text-[10px] mt-0.5">{entry.note}</p>}
+                            {entry.note && <p className="text-text-muted italic text-[13px] mt-0.5">{entry.note}</p>}
                           </div>
-                          <span className="text-[10px] text-text-muted font-mono">{entry.timestamp}</span>
+                          <span className="text-[13px] text-text-muted font-mono">{entry.timestamp}</span>
                         </div>
                       ))
                     ) : (
-                      <div className="text-text-muted italic text-[11px]">No audit entries recorded yet.</div>
+                      <div className="text-text-muted italic text-[13px]">No audit entries recorded yet.</div>
                     )}
                   </div>
                 </div>
               </div>
+              )}
             </>
           ) : (
             <div className="py-20 text-center text-text-muted text-xs">

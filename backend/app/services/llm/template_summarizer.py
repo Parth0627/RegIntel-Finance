@@ -140,7 +140,7 @@ class TemplateSummarizer:
         for gap in pack.data_gaps:
             limit_bullets.append(
                 SummaryBullet(
-                    text=f"Parameter variance: {gap}.",
+                    text=gap if gap.endswith(".") else f"{gap}.",
                     value_ids=[],
                     instrument_ids=[],
                 )
@@ -148,7 +148,7 @@ class TemplateSummarizer:
         for warn in pack.comparability_warnings:
             limit_bullets.append(
                 SummaryBullet(
-                    text=f"Comparability Notice: {warn}.",
+                    text=f"Comparability notice: {warn.rstrip('.')}.",
                     value_ids=[],
                     instrument_ids=[],
                 )
@@ -165,7 +165,7 @@ class TemplateSummarizer:
 
         # Build Simple (Beginner) Summary from FactPack.simple_summary
         simple_data = pack.simple_summary or {}
-        lead_sentence = simple_data.get("lead_sentence") or "Both companies differ noticeably in their valuation and profit margins."
+        lead_sentence = simple_data.get("lead_sentence") or "A side-by-side look at these companies, using the data available."
         raw_takeaways = simple_data.get("takeaways", [])
         simple_takeaways: list[SimpleTakeaway] = []
         for t in raw_takeaways:

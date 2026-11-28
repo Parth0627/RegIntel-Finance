@@ -73,17 +73,17 @@ export const TermsFeedbackAdminPage: React.FC = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 rounded-lg bg-surface border border-border">
-          <span className="text-[11px] font-mono uppercase text-text-muted">Total Rated Messages</span>
+          <span className="text-[13px] font-mono uppercase text-text-muted">Total Rated Messages</span>
           <div className="text-2xl font-bold font-mono text-text mt-1">{items.length}</div>
         </div>
         <div className="p-4 rounded-lg bg-surface border border-border">
-          <span className="text-[11px] font-mono uppercase text-danger">Unhelpful Reports</span>
+          <span className="text-[13px] font-mono uppercase text-danger">Unhelpful Reports</span>
           <div className="text-2xl font-bold font-mono text-danger mt-1">
             {items.filter((i) => !i.helpful).length}
           </div>
         </div>
         <div className="p-4 rounded-lg bg-surface border border-border">
-          <span className="text-[11px] font-mono uppercase text-success">Helpful Ratings</span>
+          <span className="text-[13px] font-mono uppercase text-success">Helpful Ratings</span>
           <div className="text-2xl font-bold font-mono text-success mt-1">
             {items.filter((i) => i.helpful).length}
           </div>
@@ -149,7 +149,7 @@ export const TermsFeedbackAdminPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-border bg-surface-raised/40 text-text-muted font-mono uppercase text-[10px]">
+              <tr className="border-b border-border bg-surface-raised/40 text-text-muted font-mono uppercase text-[13px]">
                 <th className="py-2.5 px-4 font-semibold">Rating</th>
                 <th className="py-2.5 px-4 font-semibold">Mode & Engine</th>
                 <th className="py-2.5 px-4 font-semibold">Assistant Response Excerpt</th>
@@ -176,12 +176,12 @@ export const TermsFeedbackAdminPage: React.FC = () => {
                   <tr key={item.message_id} className="hover:bg-surface-raised transition-colors">
                     <td className="py-3 px-4">
                       {item.helpful ? (
-                        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-mono bg-success-soft text-success">
+                        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[13px] font-mono bg-success-soft text-success">
                           <ThumbsUp className="w-3 h-3" />
                           <span>Helpful</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-mono bg-danger-soft text-danger">
+                        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[13px] font-mono bg-danger-soft text-danger">
                           <ThumbsDown className="w-3 h-3" />
                           <span>Unhelpful</span>
                         </span>
@@ -189,10 +189,10 @@ export const TermsFeedbackAdminPage: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <div className="space-y-0.5">
-                        <span className="inline-block px-1.5 py-0.2 rounded text-[10px] font-mono bg-primary-soft text-primary font-semibold">
+                        <span className="inline-block px-1.5 py-0.2 rounded text-[13px] font-mono bg-primary-soft text-primary font-semibold">
                           {item.mode}
                         </span>
-                        <div className="text-[10px] text-text-subtle font-mono">
+                        <div className="text-[13px] text-text-subtle font-mono">
                           {item.source_path || 'template'} ({item.model_id || 'deterministic'})
                         </div>
                       </div>
@@ -206,10 +206,10 @@ export const TermsFeedbackAdminPage: React.FC = () => {
                       {item.comment ? (
                         <span className="italic text-text-muted">&ldquo;{item.comment}&rdquo;</span>
                       ) : (
-                        <span className="text-text-subtle font-mono text-[10px]">No comment provided</span>
+                        <span className="text-text-subtle font-mono text-[13px]">No comment provided</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-text-subtle font-mono text-[11px] whitespace-nowrap">
+                    <td className="py-3 px-4 text-text-subtle font-mono text-[13px] whitespace-nowrap">
                       {new Date(item.timestamp).toLocaleString([], {
                         month: 'short',
                         day: 'numeric',

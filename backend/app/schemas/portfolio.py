@@ -17,10 +17,6 @@ from app.models.portfolio import OrderSide, OrderStatus, PortfolioMode
 class CreatePortfolioRequest(BaseModel):
     """Payload to initialize a new virtual simulation portfolio."""
 
-    owner_session_id: str | None = Field(
-        default=None,
-        description="Session or user identifier owning the portfolio (auto-generated if omitted)",
-    )
     starting_cash: Decimal | None = Field(
         default=Decimal("1000000.00"),
         description="Initial virtual cash balance (defaults to INR 10,00,000 / 10 Lakhs)",
@@ -53,7 +49,6 @@ class PortfolioResponse(BaseModel):
     """Portfolio state representation including cash and active holdings."""
 
     portfolio_id: str
-    owner_session_id: str
     base_currency: str
     starting_cash: Decimal
     cash: Decimal

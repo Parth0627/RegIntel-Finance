@@ -10,27 +10,30 @@ import {
   Users as UsersIcon,
 } from 'lucide-react';
 import { apiClient, AdminCompanyCoverageItem, IngestionRequestResponse } from '../../api/client';
+import { authFetch } from '../../api/http';
+import { adminUsersApi } from '../../api/adminUsersApi';
 
 interface AdminOverviewProps {
   onNavigate: (path: string) => void;
 }
 
 export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) => {
-  const [adminToken] = useState('regintel_admin_secret_token_2026');
   const [reviewCount, setReviewCount] = useState<number>(0);
   const [companies, setCompanies] = useState<AdminCompanyCoverageItem[]>([]);
   const [requests, setRequests] = useState<IngestionRequestResponse[]>([]);
   const [healthStatus, setHealthStatus] = useState<string>('checking...');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [userCount, setUserCount] = useState<number | null>(null);
 
   useEffect(() => {
     const loadOverviewData = async () => {
       setIsLoading(true);
       try {
+        adminUsersApi.list({ limit: 1 }).then((r) => setUserCount(r.summary.total)).catch(() => setUserCount(null));
         const [covRes, reqRes, reviewRes, healthRes] = await Promise.allSettled([
-          apiClient.getAdminCoverage(adminToken),
-          apiClient.getAdminIngestionRequests(adminToken),
-          fetch('/v1/review/items?page=1&size=1').then((r) => r.json()),
+          apiClient.getAdminCoverage(),
+          apiClient.getAdminIngestionRequests(),
+          authFetch('/v1/review/items?limit=1', { headers: {} }).then((r) => r.json()),
           fetch('/v1/health').then((r) => r.json()),
         ]);
 
@@ -55,7 +58,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
     };
 
     loadOverviewData();
-  }, [adminToken]);
+  }, []);
 
   // Derived metrics
   const verifiedCount = companies.filter((c) => c.coverage_state === 'VERIFIED').length;
@@ -64,7 +67,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
   const pendingRequestsCount = requests.filter((r) => r.status === 'PENDING').length;
 
   return (
-    <div className="p-8 max-w-6xl mx-auto w-full space-y-8">
+    <div className="w-full max-w-content mx-auto px-gutter py-4 space-y-4">
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -91,7 +94,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
           className="p-5 rounded border border-border bg-surface-raised hover:border-primary/40 cursor-pointer transition-all shadow-2xs group"
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+            <span className="text-[13px] font-semibold text-text-muted uppercase tracking-wider">
               Review Queue
             </span>
             <div className="w-7 h-7 rounded bg-warning-soft text-warning flex items-center justify-center">
@@ -101,7 +104,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
           <div className="text-2xl font-bold font-mono text-text">
             {isLoading ? '...' : reviewCount}
           </div>
-          <div className="text-[11px] text-text-muted mt-1 flex items-center justify-between">
+          <div className="text-[13px] text-text-muted mt-1 flex items-center justify-between">
             <span>Requires human verification</span>
             <ArrowRight className="w-3 h-3 text-text-subtle group-hover:text-primary transition-colors" />
           </div>
@@ -113,7 +116,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
           className="p-5 rounded border border-border bg-surface-raised hover:border-primary/40 cursor-pointer transition-all shadow-2xs group"
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+            <span className="text-[13px] font-semibold text-text-muted uppercase tracking-wider">
               Ingestion Requests
             </span>
             <div className="w-7 h-7 rounded bg-primary-soft text-primary flex items-center justify-center">
@@ -123,7 +126,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
           <div className="text-2xl font-bold font-mono text-text">
             {isLoading ? '...' : pendingRequestsCount}
           </div>
-          <div className="text-[11px] text-text-muted mt-1 flex items-center justify-between">
+          <div className="text-[13px] text-text-muted mt-1 flex items-center justify-between">
             <span>Requested by customers</span>
             <ArrowRight className="w-3 h-3 text-text-subtle group-hover:text-primary transition-colors" />
           </div>
@@ -135,7 +138,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
           className="p-5 rounded border border-border bg-surface-raised hover:border-primary/40 cursor-pointer transition-all shadow-2xs group"
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+            <span className="text-[13px] font-semibold text-text-muted uppercase tracking-wider">
               Registry Companies
             </span>
             <div className="w-7 h-7 rounded bg-surface border border-border text-text flex items-center justify-center">
@@ -145,7 +148,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
           <div className="text-2xl font-bold font-mono text-text">
             {isLoading ? '...' : companies.length}
           </div>
-          <div className="text-[11px] text-text-muted mt-1 flex items-center justify-between">
+          <div className="text-[13px] text-text-muted mt-1 flex items-center justify-between">
             <span>{verifiedCount} Verified • {autoExtractedCount} Auto</span>
             <ArrowRight className="w-3 h-3 text-text-subtle group-hover:text-primary transition-colors" />
           </div>
@@ -157,19 +160,28 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
           className="p-5 rounded border border-border bg-surface-raised hover:border-primary/40 cursor-pointer transition-all shadow-2xs group"
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+            <span className="text-[13px] font-semibold text-text-muted uppercase tracking-wider">
               System Health
             </span>
             <div className="w-7 h-7 rounded bg-success-soft text-success flex items-center justify-center">
               <Activity className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-lg font-bold font-mono uppercase text-success flex items-center space-x-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-success" />
+          <div
+            className={`text-lg font-bold font-mono uppercase flex items-center space-x-1.5 ${
+              healthStatus === 'ok' ? 'text-success' : healthStatus === 'error' ? 'text-danger' : 'text-warning'
+            }`}
+            data-testid="overview-health"
+          >
+            <span
+              className={`w-2.5 h-2.5 rounded-full ${
+                healthStatus === 'ok' ? 'bg-success' : healthStatus === 'error' ? 'bg-danger' : 'bg-warning'
+              }`}
+            />
             <span>{isLoading ? '...' : healthStatus}</span>
           </div>
-          <div className="text-[11px] text-text-muted mt-1.5 flex items-center justify-between">
-            <span>PostgreSQL & SQLite operational</span>
+          <div className="text-[13px] text-text-muted mt-1.5 flex items-center justify-between">
+            <span>Database, company graph and prices</span>
             <ArrowRight className="w-3 h-3 text-text-subtle group-hover:text-primary transition-colors" />
           </div>
         </div>
@@ -184,8 +196,8 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
               <h2 className="text-xs font-semibold uppercase tracking-wider text-text">
                 Registry Coverage Status
               </h2>
-              <p className="text-[11px] text-text-muted mt-0.5">
-                Current processing status across all 20 canonical registry companies.
+              <p className="text-[13px] text-text-muted mt-0.5">
+                Current processing status for every registered company.
               </p>
             </div>
             <button
@@ -200,18 +212,18 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
           <div className="grid grid-cols-3 gap-3 pt-2">
             <div className="p-3 rounded border border-border bg-surface text-center">
               <div className="text-lg font-bold font-mono text-success">{verifiedCount}</div>
-              <div className="text-[11px] text-text-muted font-medium mt-0.5">Verified</div>
-              <div className="text-[10px] text-text-subtle">100% human audited</div>
+              <div className="text-[13px] text-text-muted font-medium mt-0.5">Verified</div>
+              <div className="text-[13px] text-text-subtle">100% human audited</div>
             </div>
             <div className="p-3 rounded border border-border bg-surface text-center">
               <div className="text-lg font-bold font-mono text-warning">{autoExtractedCount}</div>
-              <div className="text-[11px] text-text-muted font-medium mt-0.5">Auto-Extracted</div>
-              <div className="text-[10px] text-text-subtle">Deterministic checks</div>
+              <div className="text-[13px] text-text-muted font-medium mt-0.5">Auto-Extracted</div>
+              <div className="text-[13px] text-text-subtle">Deterministic checks</div>
             </div>
             <div className="p-3 rounded border border-border bg-surface text-center">
               <div className="text-lg font-bold font-mono text-text-muted">{notIngestedCount}</div>
-              <div className="text-[11px] text-text-muted font-medium mt-0.5">Not Ingested</div>
-              <div className="text-[10px] text-text-subtle">Awaiting PDF upload</div>
+              <div className="text-[13px] text-text-muted font-medium mt-0.5">Not Ingested</div>
+              <div className="text-[13px] text-text-subtle">Awaiting PDF upload</div>
             </div>
           </div>
 
@@ -242,7 +254,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
                 <UploadCloud className="w-4 h-4 text-primary" />
                 <span className="font-medium text-text">Ingest New Filing</span>
               </div>
-              <span className="text-[10px] text-text-muted">&rarr;</span>
+              <span className="text-[13px] text-text-muted">&rarr;</span>
             </button>
 
             <button
@@ -253,7 +265,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
                 <CheckSquare className="w-4 h-4 text-warning" />
                 <span className="font-medium text-text">Process Review Queue</span>
               </div>
-              <span className="text-[10px] text-text-muted">&rarr;</span>
+              <span className="text-[13px] text-text-muted">&rarr;</span>
             </button>
 
             <button
@@ -264,7 +276,7 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
                 <Inbox className="w-4 h-4 text-text-muted" />
                 <span className="font-medium text-text">View Ingestion Requests</span>
               </div>
-              <span className="text-[10px] text-text-muted">&rarr;</span>
+              <span className="text-[13px] text-text-muted">&rarr;</span>
             </button>
 
             <button
@@ -272,11 +284,11 @@ export const AdminOverviewPage: React.FC<AdminOverviewProps> = ({ onNavigate }) 
               className="w-full p-2.5 rounded border border-border bg-surface hover:bg-surface-raised text-left text-xs transition-colors flex items-center justify-between"
             >
               <div className="flex items-center space-x-2">
-                <UsersIcon className="w-4 h-4 text-text-subtle" />
+                <UsersIcon className="w-4 h-4 text-text-muted" />
                 <span className="font-medium text-text">Manage Users</span>
               </div>
-              <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-surface-raised border border-border text-text-subtle">
-                Coming soon
+              <span className="text-[13px] text-text-muted" data-testid="overview-users-count">
+                {userCount === null ? '→' : `${userCount} account${userCount === 1 ? '' : 's'} →`}
               </span>
             </button>
           </div>

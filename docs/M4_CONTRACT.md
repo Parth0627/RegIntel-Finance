@@ -41,6 +41,22 @@ All Module 4 endpoints return responses encapsulated in the standard platform en
 
 ---
 
+## 2b. Ownership (AUTH-5)
+
+- Every `/v1/portfolios` route needs a signed-in account. The owner is the account in the
+  verified access token; no owner id or session id is accepted from the client (the old
+  `owner_session_id` field and `X-Session-ID` header are gone).
+- `portfolio`, `order`, `ledger_entry`, `holding`, `order_decision_snapshot` and
+  `session_debrief` all carry `owner_user_id` (Alembic `0024_child_owner_columns`). Requests use
+  an owner-scoped session (`OwnedDb`): every ORM query adds `owner_user_id = <caller>` inside
+  the query. Another account's portfolio, order, export, report or debrief answers **404**,
+  never 403.
+- The append-only rules are unchanged for every existing column; the only update allowed on
+  `ledger_entry` and `order_decision_snapshot` is setting `owner_user_id` once, from empty.
+- Deleting the account deletes all of these rows. Debriefs are limited by
+  `DEBRIEF_PER_USER_PER_HOUR` plus the shared AI limits.
+- Rows from before accounts (no owner) are never returned; see `app/scripts/legacy_data.py`.
+
 ## 3. Public REST Endpoints
 
 ### 3.1 Portfolio Management
@@ -50,14 +66,12 @@ Initializes a new virtual portfolio with baseline starting capital.
 - **Request Body**:
   ```json
   {
-    "owner_session_id": "optional-session-id-string",
     "starting_cash": "1000000.00",
     "base_currency": "INR"
   }
   ```
 - **Response Data (`PortfolioResponse`)**:
   - `portfolio_id`: UUID string.
-  - `owner_session_id`: Owner identifier.
   - `base_currency`: Currency code (default `"INR"`).
   - `starting_cash`: Initial balance (`"1000000.00"`).
   - `cash`: Available virtual cash balance (`Decimal("0.01")`).

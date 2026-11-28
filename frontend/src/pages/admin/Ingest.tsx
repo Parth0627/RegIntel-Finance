@@ -6,7 +6,6 @@ import {
   ArrowRight,
   ShieldAlert,
   FileText,
-  Lock,
 } from 'lucide-react'
 import { apiClient, CompanySearchItem } from '../../api/client'
 
@@ -20,7 +19,6 @@ const STAGES = [
 ]
 
 export const AdminIngestPage: React.FC = () => {
-  const [adminToken, setAdminToken] = useState('regintel_admin_secret_token_2026')
   const [companies, setCompanies] = useState<CompanySearchItem[]>([])
   const [selectedCompanyId, setSelectedCompanyId] = useState('')
   const [filingType, setFilingType] = useState('DRHP')
@@ -75,7 +73,7 @@ export const AdminIngestPage: React.FC = () => {
     }, 1200)
 
     try {
-      const res = await apiClient.submitAdminIngest(formData, adminToken)
+      const res = await apiClient.submitAdminIngest(formData)
       clearInterval(interval)
       setCurrentStageIndex(6) // all complete
       setIngestResult(res.data)
@@ -93,26 +91,12 @@ export const AdminIngestPage: React.FC = () => {
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-xl font-bold text-text tracking-tight">Admin Ingestion Pipeline</h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-primary-soft text-primary font-semibold">
-              ADMIN MODE
-            </span>
           </div>
           <p className="text-xs text-text-muted mt-1">
             Unattended regulatory document intake with idempotent stage-by-stage processing.
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
-          <Lock className="w-3.5 h-3.5 text-text-muted" />
-          <input
-            type="password"
-            value={adminToken}
-            onChange={(e) => setAdminToken(e.target.value)}
-            placeholder="Admin Token"
-            className="text-xs px-2.5 py-1 rounded border border-border bg-surface-raised text-text font-mono w-48"
-            title="Authorization Token"
-          />
-        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
@@ -175,7 +159,7 @@ export const AdminIngestPage: React.FC = () => {
               <div className="text-xs font-medium text-text">
                 {selectedFile ? selectedFile.name : 'Click or drag PDF filing here'}
               </div>
-              <div className="text-[10px] text-text-muted mt-1">
+              <div className="text-[13px] text-text-muted mt-1">
                 {selectedFile ? `${(selectedFile.size / 1024 / 1024).toFixed(2)} MB` : 'SEBI Offer Document or Annual Report (Max 100MB)'}
               </div>
             </div>
@@ -192,7 +176,7 @@ export const AdminIngestPage: React.FC = () => {
               placeholder="https://www.sebi.gov.in/filings/..."
               className="w-full text-xs px-3 py-2 rounded border border-border bg-surface text-text-muted cursor-not-allowed font-mono"
             />
-            <p className="text-[10px] text-text-muted mt-1">
+            <p className="text-[13px] text-text-muted mt-1">
               Direct SEBI document upload required in local development environment.
             </p>
           </div>
@@ -245,7 +229,7 @@ export const AdminIngestPage: React.FC = () => {
                 >
                   <div>
                     <div className="font-semibold text-text">{s.label}</div>
-                    <div className="text-[10px] text-text-muted">{s.desc}</div>
+                    <div className="text-[13px] text-text-muted">{s.desc}</div>
                   </div>
 
                   {isPast ? (
@@ -266,7 +250,7 @@ export const AdminIngestPage: React.FC = () => {
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Ingestion Completed Successfully</span>
               </div>
-              <div className="text-[11px] text-text space-y-1">
+              <div className="text-[13px] text-text space-y-1">
                 <div>Document Version: <span className="font-mono">{ingestResult.version_id}</span></div>
                 <div>Candidates Generated: <span className="font-mono font-bold">{ingestResult.candidates_extracted || 0}</span></div>
                 <div>Deterministic Accepted: <span className="font-mono font-bold">{ingestResult.facts_accepted || 0}</span></div>

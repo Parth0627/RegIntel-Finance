@@ -6,16 +6,17 @@ import { HindsightStressWidget } from './HindsightStressWidget';
 
 interface ExtrasTabProps {
   portfolio: Portfolio;
-  sessionId?: string;
+  /** goals: practice goals and stress replay; report: the printable self-review export */
+  view?: 'goals' | 'report';
 }
 
-export const ExtrasTab: React.FC<ExtrasTabProps> = ({ portfolio, sessionId }) => {
+export const ExtrasTab: React.FC<ExtrasTabProps> = ({ portfolio, view = 'goals' }) => {
   const [isExporting, setIsExporting] = useState(false);
 
   const handlePrintReport = async () => {
     setIsExporting(true);
     try {
-      await portfolioApi.openTeacherReportHtml(portfolio.portfolio_id, sessionId);
+      await portfolioApi.openTeacherReportHtml(portfolio.portfolio_id);
     } catch (err: any) {
       console.error('Failed to open teacher report', err);
       alert(`Report export failed: ${err?.message || 'Error opening report'}`);
@@ -26,17 +27,15 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({ portfolio, sessionId }) =>
 
   return (
     <div className="space-y-6">
-      {/* Overview & Teacher Export Banner */}
-      <div className="bg-gradient-to-r from-surface to-surface-raised border border-border rounded-lg p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Printable report (More > Report) */}
+      {view === 'report' && (
+      <div className="bg-surface border border-border rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
-              MODULE 4.10
-            </span>
-            <h3 className="text-sm font-bold text-text">Practice Goals & Historical Stress Review</h3>
+            <h3 className="text-base font-semibold text-text">Self-review report</h3>
           </div>
           <p className="text-xs text-text-muted max-w-xl">
-            Objective checklists, historical drawdown replay, and clean printable summaries for self-review or educators. Strictly non-judgmental with zero scores or advice.
+            A printable summary of this portfolio for self-review or for a teacher. It describes what happened; it gives no scores or advice.
           </p>
         </div>
 
@@ -50,12 +49,14 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({ portfolio, sessionId }) =>
           <span>{isExporting ? 'Generating...' : 'Teacher / Self-Review Export'}</span>
         </button>
       </div>
+      )}
 
-      {/* 1. Practice Goals Checklist */}
-      <PracticeGoalsWidget portfolio={portfolio} sessionId={sessionId} />
-
-      {/* 2. Hindsight Stress Replay View */}
-      <HindsightStressWidget portfolio={portfolio} sessionId={sessionId} />
+      {view === 'goals' && (
+        <>
+          <PracticeGoalsWidget portfolio={portfolio} />
+          <HindsightStressWidget portfolio={portfolio} />
+        </>
+      )}
     </div>
   );
 };

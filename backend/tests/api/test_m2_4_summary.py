@@ -42,6 +42,7 @@ from app.services.llm.summary_service import SummaryService
 from app.services.llm.summary_validator import validate_summary
 from app.services.llm.template_summarizer import TemplateSummarizer
 from app.services.market.parameters import MetricCategory, ParameterDirection
+from tests.conftest import admin_auth_headers
 
 
 class MockFailingLlmClient(LlmClient):
@@ -348,7 +349,7 @@ async def test_api_compare_summary_flow(monkeypatch):
     monkeypatch.setattr(summary_service, "gemini_client", MockFailingLlmClient())
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=admin_auth_headers()) as ac:
         # First list instruments to get valid IDs
         inst_res = await ac.get("/v1/instruments?limit=2")
         assert inst_res.status_code == 200

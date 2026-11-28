@@ -38,6 +38,9 @@ class FactPack(BaseModel):
     education_notes: dict[str, dict[str, str]] = Field(default_factory=dict)
     simple_summary: dict[str, Any] = Field(default_factory=dict)
     data_origin: str = Field(default="REAL")
+    # Per-value source details for in-app marker popovers. Excluded from model_dump(), so it is
+    # never sent to the LLM and does not change the summary cache key.
+    value_refs: dict[str, dict[str, Any]] = Field(default_factory=dict, exclude=True)
 
 
 class SummaryBullet(BaseModel):
@@ -102,4 +105,6 @@ class SummaryResponseData(BaseModel):
     ai_notice: str
     data_origin: str = Field(default="REAL")
     check_results: SummaryCheckResult | None = None
+    # Marker id (v1, v2, ...) -> value, unit, period, as-of, source name, provenance, evidence ids
+    value_refs: dict[str, dict[str, Any]] = Field(default_factory=dict)
 

@@ -34,6 +34,11 @@ dependencies = [
     "docling>=2.0.0",
     "sentence-transformers>=2.5.0",
     "rapidfuzz>=3.8.0",
+    "yfinance>=0.2.40",  # unofficial Yahoo Finance fallback for EOD prices (already used by ingest_price_history)
+    "tzdata>=2024.1",    # IANA time zones for Asia/Kolkata on Windows
+    "bcrypt>=4.1,<5",          # password hashing (auth)
+    "PyJWT>=2.8,<3",           # access tokens (auth)
+    "email-validator>=2.1,<3", # email syntax checks (auth)
 ]
 
 [project.optional-dependencies]

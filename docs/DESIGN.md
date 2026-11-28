@@ -1,87 +1,146 @@
-# RegIntel Finance: Design System & Theming Specification (M1.14)
+# RegIntel Finance: design system
 
-## 1. Design Language Principles (Part A7 & Part B Rule 11)
-RegIntel Finance adopts an institutional financial research aesthetic:
-- **Restraint**: Zero neon, zero arbitrary gradients, zero decorative glow effects.
-- **Predictability**: Deterministic layout structure, uniform spacing, and strict WCAG AA contrast.
-- **Documented Tokens**: Every color and visual attribute is derived from semantic CSS variables and design tokens (`src/design/tokens.ts`). No raw hex color literals in UI code.
+The full specification, including page templates and the staged plan, is in
+[UI_THEME_SPEC.md](UI_THEME_SPEC.md). This file records what is implemented. Progress per stage
+is in [UI_STATE.md](UI_STATE.md).
 
----
+Visual style inspired by a Dribbble dashboard design ("FinWise"). Only the visual language is
+used: palette feel, shapes, pill navigation. No logo, name, avatar, artwork or text is copied.
 
-## 2. Semantic Token Palette
+## 1. Principles
 
-### Light Theme (`html[data-theme="light"]`)
-| Token | Hex Value | Semantic Usage |
-| :--- | :--- | :--- |
-| `--bg` | `#FFFFFF` | Application root viewport background |
-| `--surface` | `#F7F8FA` | Cards, panels, sidebars, toolbars |
-| `--surface-raised` | `#FFFFFF` | Inputs, dropdown menus, modals, active tabs |
-| `--border` | `#E4E7EB` | Dividers, bounding frames, table borders |
-| `--text` | `#1F2933` | Primary reading text, headers |
-| `--text-muted` | `#52606D` | Subtitles, labels, secondary information |
-| `--text-subtle` | `#7B8794` | Meta annotations, footnotes |
-| `--primary` | `#1F4E79` | Brand primary, selected entities, focus rings |
-| `--primary-hover` | `#183D5F` | Primary interactive hover state |
-| `--primary-soft` | `#E8EFF6` | Primary badges, active pills |
-| `--on-primary` | `#FFFFFF` | Text on filled primary backgrounds |
-| `--success` | `#2E7D5B` | Verified facts, green status pills |
-| `--success-soft` | `#E6F2EC` | Verified badge backgrounds |
-| `--warning` | `#B7791F` | Auto-extracted facts, unverified warnings |
-| `--warning-soft` | `#FBF3E2` | Warning banner backgrounds |
-| `--danger` | `#B23A48` | Conflicts, rejected facts, errors |
-| `--danger-soft` | `#F9E8EA` | Error alerts, conflict indicators |
-| `--highlight` | `#FFF3C4` | PDF text citation highlights |
-| `--on-highlight` | `#1F2933` | Text on highlighted citations |
+- One lime accent, used only for interactive and brand elements: the active navigation pill,
+  primary buttons, focus rings, selected chips and one chart series. **Accent never means
+  "good".**
+- No evaluative wording ("On track", "Safe"). Gains and losses use +/- signs and the muted
+  semantic colours.
+- No gradients, glow, emoji or decorative illustrations. Depth comes from 1 px borders and
+  surface contrast; cards have no shadow.
+- Hierarchy through type size and weight, on an 8 px spacing grid.
+- Tabular numerals for all figures.
+- Dark is the default theme. Light and System are selectable, and the choice is saved.
 
-### Dark Theme (`html[data-theme="dark"]`)
-| Token | Hex Value | Semantic Usage |
-| :--- | :--- | :--- |
-| `--bg` | `#0F1419` | Application root viewport background |
-| `--surface` | `#161B22` | Cards, panels, sidebars, toolbars |
-| `--surface-raised` | `#1B222B` | Inputs, dropdown menus, modals, active tabs |
-| `--border` | `#2A323C` | Dividers, bounding frames, table borders |
-| `--text` | `#E6EAF0` | Primary reading text, headers |
-| `--text-muted` | `#9AA5B1` | Subtitles, labels, secondary information |
-| `--text-subtle` | `#7B8794` | Meta annotations, footnotes |
-| `--primary` | `#6FA3D8` | Brand primary, selected entities, focus rings |
-| `--primary-hover` | `#8DB6E2` | Primary interactive hover state |
-| `--primary-soft` | `#1B2A3A` | Primary badges, active pills |
-| `--on-primary` | `#0F1419` | Text on filled primary backgrounds |
-| `--success` | `#5BB98C` | Verified facts, green status pills |
-| `--success-soft` | `#14261F` | Verified badge backgrounds |
-| `--warning` | `#D9A441` | Auto-extracted facts, unverified warnings |
-| `--warning-soft` | `#2B2313` | Warning banner backgrounds |
-| `--danger` | `#E07A87` | Conflicts, rejected facts, errors |
-| `--danger-soft` | `#2D1A1D` | Error alerts, conflict indicators |
-| `--highlight` | `#6B5B00` | PDF text citation highlights |
-| `--on-highlight` | `#FFE877` | Text on highlighted citations |
+## 2. Where the tokens live
 
----
+| File | Role |
+|---|---|
+| `frontend/src/index.css` | CSS variables for both themes (the values the app renders) |
+| `frontend/src/design/tokens.ts` | The same values in code, plus chart and graph colours (keep in sync) |
+| `frontend/tailwind.config.ts` | Maps variables to classes; corner radius and shadow scales |
+| `frontend/src/design/echartsTheme.ts` | Chart theme and the dashed reference-line style |
+| `frontend/src/design/graphStyle.ts` | Knowledge-graph node cards and edge styles |
+| `frontend/src/design/theme.ts`, `frontend/index.html` | Theme switching; the inline script prevents a flash on load |
 
-## 3. WCAG AA Automated Contrast Verification
-Calculated via W3C Relative Luminance Formula:
-$$\text{Contrast Ratio} = \frac{L_1 + 0.05}{L_2 + 0.05}$$
+## 3. Colour tokens
 
-| Combination | Mode | Ratio | WCAG AA Status |
-| :--- | :--- | :---: | :---: |
-| Primary Text on Background (`#E6EAF0` on `#0F1419`) | Dark | **15.33:1** | PASS (Target $\ge 4.5:1$) |
-| Primary Text on Surface (`#E6EAF0` on `#161B22`) | Dark | **14.33:1** | PASS |
-| Primary Text on Raised Surface (`#E6EAF0` on `#1B222B`) | Dark | **13.27:1** | PASS |
-| Muted Text on Surface (`#9AA5B1` on `#161B22`) | Dark | **6.91:1** | PASS |
-| Primary on Background (`#6FA3D8` on `#0F1419`) | Dark | **6.97:1** | PASS |
-| On-Primary on Primary (`#0F1419` on `#6FA3D8`) | Dark | **6.97:1** | PASS |
-| Success on Soft Success (`#5BB98C` on `#14261F`) | Dark | **6.60:1** | PASS |
-| Warning on Soft Warning (`#D9A441` on `#2B2313`) | Dark | **6.90:1** | PASS |
-| Danger on Soft Danger (`#E07A87` on `#2D1A1D`) | Dark | **5.72:1** | PASS |
-| Highlight Text on Highlight (`#FFE877` on `#6B5B00`) | Dark | **5.47:1** | PASS |
-| Primary Text on Background (`#1F2933` on `#FFFFFF`) | Light | **14.76:1** | PASS |
-| Primary Text on Surface (`#1F2933` on `#F7F8FA`) | Light | **13.89:1** | PASS |
-| Muted Text on Background (`#52606D` on `#FFFFFF`) | Light | **6.46:1** | PASS |
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `--canvas` | #0A0B0C | #E9EBE4 | Outer frame |
+| `--bg` | #0F1012 | #F3F4EF | App background |
+| `--surface` | #17191C | #FFFFFF | Cards |
+| `--surface-raised` | #1F2226 | #F8F9F4 | Hover, inner panels, inputs |
+| `--border` | #2B2E33 | #DDE0D6 | 1 px borders |
+| `--text` | #F3F4F1 | #14160F | Primary text |
+| `--text-muted` | #A2A6AB | #53584B | Secondary text, labels |
+| `--text-subtle` | #8A8F95 | #6B7064 | Hints, axis labels |
+| `--primary` | #BFE65A | #BFE65A | Accent **fill** |
+| `--primary-hover` | #CDEE78 | #B1DC47 | Hover |
+| `--on-primary` | #11140A | #11140A | Text on the accent fill |
+| `--accent-text` | #C9EE6E | #4C6B12 | Accent-coloured **text** and links |
+| `--focus-ring` | #BFE65A | #4C6B12 | Keyboard focus |
+| `--primary-soft` | #232B14 | #EDF6D3 | Selected row |
+| `--success` | #7DBE8A | #377044 | Positive change (not a verdict) |
+| `--warning` | #E2B25B | #855C0F | Warnings, stale data |
+| `--danger` | #E1887A | #A64535 | Negative change, errors |
+| `--info` | #86AEDC | #3A6596 | Neutral notices |
+| `--highlight` | #6B5B00 | #FFF3C4 | PDF evidence highlight |
 
----
+**Changes from the spec values:**
+- Dark `--text-subtle` (#73787E) and light `--text-subtle`, success, warning, info and danger
+  were adjusted to pass AA.
+- Light `--focus-ring` uses the accent-text olive, because lime on white is 1.4:1.
 
-## 4. Theme Resolution & Zero-Flash Guarantee
-1. **Immediate Execution**: An inline script in `index.html` inspects `localStorage.getItem('regintel_theme')` or `window.matchMedia('(prefers-color-scheme: dark)')` before React or CSS loads, immediately writing `data-theme="..."` to `document.documentElement` to eliminate FOUC (flash of unstyled content).
-2. **Persistence**: Safe `try/catch` wrapper around `localStorage` prevents sandbox or private browsing crashes.
-3. **OS Sync**: When set to `System`, changes to the OS color scheme update the UI in real time via `matchMedia.addEventListener('change')`.
-4. **Paper Simulation Preservation**: In regulatory review and document reading modals, the PDF paper canvas intentionally stays paper-white (`bg-white` with dark text) to accurately reflect physical documents, while all surrounding toolbars, headers, and inputs switch to dark tokens.
+**Accent-coloured text:** the Tailwind class `text-primary` resolves to `--accent-text`, so
+components that colour text with the accent stay readable in light mode. `bg-primary`,
+`border-primary` and rings keep the lime.
+
+### Chart palette
+
+| Series | Dark | Light |
+|---|---|---|
+| 1 (lead) | #BFE65A | #6E9220 |
+| 2 | #7FA13A | #5E7F20 |
+| 3 | #6F8A33 | #3F5616 |
+| 4 | #E9F3C9 | #C9DCA0 |
+| 5 | #8A8F94 | #7A7F73 |
+| 6 | #86AEDC | #3A6596 |
+
+Light series 1 and dark series 3 were adjusted from the spec to reach 3:1 against the card.
+
+**Chart rules:**
+- Flat fills only (area fills use a low, flat opacity).
+- Label series directly or with a legend.
+- At most one dashed accent reference line, with a tag (`referenceLineStyle()`).
+- Candle up/down use the muted success/danger tokens.
+
+## 4. Shapes, type and depth
+
+**Radius:**
+- Cards 24 px (`rounded-lg`, `rounded-card`)
+- Inner panels 16 px (`rounded-md`)
+- Controls 12 px (`rounded`)
+- Pills and badges full
+
+**Spacing:** 8 px grid. CSS variables in `index.css`, Tailwind names in brackets:
+- Card padding 24 px (`p-card`)
+- Gaps between cards 16 px and 24 px (`gap-card-gap`, `gap-card-gap-lg`)
+- Content max width 1440 px (`max-w-content`)
+- Side padding 24 px, 16 px at 1024 px and below (`px-gutter`)
+- One page container for the top bar and every page, customer and admin: `w-full max-w-content mx-auto px-gutter`.
+  The top bar and the page content therefore share their left and right edges.
+
+**Shadows:**
+- `shadow-xs`, `shadow-sm`, `shadow` and `shadow-md` render nothing, so cards are flat.
+- `shadow-lg` and above give one soft shadow, for popovers, drawers and dialogs only.
+
+**Type:** Inter, bundled through `@fontsource/inter` (400, 500, 600) with no external font
+request.
+- Tailwind sizes: `text-xs` 13 px, `text-sm` 14 px, `text-base` 16 px.
+- Page title 24 px / 600 (the home hero 40 px)
+- Card title 16–20 px / 600
+- KPI 32 px / 600, marked `data-kpi`
+- Body 13–14 px; nothing visible under 13 px (chart ticks on canvas excepted)
+- Navigation 14 px, at most body + 1 px
+
+**Focus and motion:**
+- One global `:focus-visible` ring: 2 px `--focus-ring` with a 2 px offset.
+- Reduced motion is respected.
+
+**Top bar (max 72 px):** logo pill 48 px, navigation capsule 48 px with 40 px items, icon buttons
+and Sign in 40 px. Full labels from 1360 px, short labels from 1100 px, a scrolling capsule with
+arrows when the items overflow, a menu button below 768 px. The demo notice shows its text from
+1500 px and an icon with a tooltip below that.
+
+**Page proportions:** each main page marks its primary card with `data-primary-card`; it is at
+least 560 px high and fills the viewport where the page allows. Cards in one row share a height.
+
+**Graph nodes:**
+- Cards 320 × 96 graph units (`NODE_CARD_WIDTH`, `NODE_CARD_HEIGHT` in `graphStyle.ts`), name 16,
+  type and role 13; edge labels 13 px. Text is clipped to the card.
+- Parallel edges between the same two nodes are merged into one edge with a combined label
+  (for example "Promoter / CEO of"); the evidence ids of both are kept.
+- Rounded cards on the surface colour.
+- The primary entity has an accent border, drawn thicker.
+- Borders by type: companies olive, people grey, investors blue, lenders amber, auditors cream.
+- Each node shows a plain type label (no emoji), so colour is never the only cue.
+
+## 5. Automated checks
+
+| Test | What it checks |
+|---|---|
+| `backend/tests/unit/test_token_contrast.py` | Reads `index.css` and checks every text pair at 4.5:1 and graphic pairs (focus ring, chart series) at 3:1, in both themes. 82 checks. |
+| `frontend/e2e/proportions.spec.ts` | Six main pages, dark and light, 1440 × 900 at scale 1: top bar ≤ 72 px, top bar edges = content edges (±1 px), no text under 13 px, nav font ≤ body + 1, KPI ≥ 32 px, no horizontal scroll, primary card ≥ 560 px. `npm run verify` runs the build and then these checks. |
+| `backend/tests/unit/test_raw_color_lint.py` | No raw hex colours outside `tokens.ts`, `echartsTheme.ts` and `DesignSystem.tsx` |
+
+`/design-system` shows the contrast table, swatches, chart palette, type scale, shapes and
+components in the active theme.

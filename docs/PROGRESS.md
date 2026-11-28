@@ -1048,3 +1048,63 @@
 
 
 
+### [2026-11-26] Fix batch 1, Fix 1: Graph counts and hop toggle
+- **Status**: Built & Verified
+- **What changed** (`frontend/src/pages/Company.tsx`):
+  - The graph counter now counts exactly the nodes and edges drawn for the current view (Standard or Expert, after "+N more" collapsing, and for the explored node). When collapsing hides part of the view it reads "Showing X of Y"; the tooltip keeps the full-network total.
+  - Removed the "1 Hop / 2 Hops" toggle. The UI always loads 1 hop. Clicking a company or person loads that node's own 1-hop network, with a breadcrumb, a Back button and the existing Reset. The backend `hops` parameter and its tests are unchanged.
+  - View tooltips: Standard = "Owners, promoters and subsidiaries"; Expert = "Adds investors, lenders and the statutory auditor". The legend reflects the visible nodes.
+- **Tests**: new `frontend/e2e/graph-counts.spec.ts` (Aadhar-like fixture 5/4 vs 11/10, "Showing X of Y", tooltips, no hop control). `frontend/e2e/graph-presentation.spec.ts` now loads `/intelligence` (the graph's route) and checks the new counter.
+
+### [2026-11-26] Fix batch 1, Fix 2: Market data freshness and Yahoo fallback
+- **Status**: Built & Verified (live run on 2026-11-26)
+- **What changed**:
+  - New idempotent refresh (`backend/app/services/market/price_refresh.py`, CLI `app.scripts.refresh_prices`). Angel One SmartAPI is primary (`providers/angel.py`: daily login, token kept in memory, re-login on 401 or after midnight IST, rate-limit backoff, standard-library TOTP). Yahoo Finance (unofficial) fills gaps only (`providers/yahoo.py`). Real bars are never overwritten; demo-seed bars are replaced. Each run is recorded in `provider_run`.
+  - NSE calendar in IST (`services/market/calendar.py`) with the holiday file `data/calendar/nse_holidays.yaml` (empty, to be filled from the NSE circular).
+  - Scheduler inside the API (`refresh_scheduler.py`, opt-in via `PRICE_REFRESH_ENABLED`): startup catch-up plus a run after 16:45 IST on trading days.
+  - `GET /v1/market/status`, `GET /v1/admin/market/runs` and `POST /v1/admin/market/refresh`. The status bar (`FreshnessBar.tsx`) shows "Prices as of" plus real chip states instead of hardcoded values. New admin page `/admin/data-sources`.
+  - The Markets dashboard and the compare price metrics now come from real bars. Indices without data show "Not available". Fundamentals with no real source are labelled "Illustrative (not real data)" (`QualityFlag.ILLUSTRATIVE`).
+- **Live result**: 126 bars added (Angel One 114, Yahoo 12) in 265 s; prices as of 2026-11-25. 2026-11-24 has no data from either source (probably an NSE holiday; to be confirmed in the holiday file).
+- **Tests**: `backend/tests/unit/test_fix2_market_refresh.py` (30, offline, recorded responses) and `frontend/e2e/market-status-bar.spec.ts`.
+
+### [2026-11-26] Fix batch 1, Fix 3: Source markers and data sources in the comparison summary
+- **Status**: Built & Verified (offline and mocked-UI tests)
+- **What changed**:
+  - Summary responses carry `value_refs` (marker id -> value, unit, period, as-of, source name, provenance, evidence ids), built in `fact_pack.py`. They are excluded from the LLM prompt and the cache key.
+  - Markers such as [v11] open an in-app popover (`ValueSourcePopover.tsx`): keyboard accessible, Esc closes it, with a provenance badge and a plain note for provider data. "Open in filing" appears only for filing-verified values whose evidence record loads, and opens the in-app evidence viewer. Hovering a marker highlights the matching table cell.
+  - Removed every generated or external link: Google Finance "Provider feed" and "Provider Data" links, made-up "public filings" and "page 84" fallbacks, and the hardcoded `127.0.0.1:8000` hosts. "Data sources" is plain text. The evidence viewer offers the source PDF only if it actually loads.
+  - Removed the hardcoded "SEBI DRHP Filing" values whose evidence ids did not exist. A value is marked filing-verified only if all its evidence ids exist.
+  - The summary validator rejects URLs, "www." hosts, markdown links and bare "http".
+- **Tests**: `backend/tests/unit/test_fix3_summary_sources.py` (16, including a guard that fails if an external link, new-tab link, window.open or external-link icon is added to these components) and `frontend/e2e/summary-sources.spec.ts` (Simple and Detailed; AI-written, template and demo; provider vs filing-verified).
+- **Follow-up (same day)**: Illustrative placeholder values are excluded from the summary fact pack (`fact_pack.py`). The LLM, the template, insights, leaders and markers only see real values. Placeholders appear in "not available yet (no real data source)" data gaps, and the Simple lead sentence only mentions valuation or margins when real values exist. Live template check: summaries cite only price-derived values.
+
+### [2026-11-27] AUTH-2 to AUTH-5: Real accounts and per-user data
+- **Status**: Built & Verified (automated, browser and manual runs on isolated test databases)
+- **AUTH-2** (`0a8e714`): users, bcrypt passwords, JWT access tokens and rotating refresh cookies, roles USER and ADMIN, a guard on every route, database rate limits.
+- **AUTH-3** (`d9f5b57`): 6-digit email codes for sign-up verification and password reset; SMTP, console and memory email backends.
+- **AUTH-4** (`8d72a17`): frontend sign-in, sign-up, code entry, reset, account page and route guards; the mock login, role switcher and demo chip are gone.
+- **AUTH-5**:
+  - Owner column on every per-user child table (Alembic `0024_child_owner_columns`), filled from the parent. The live database was migrated after a JSON export and a full copy (`data/backups/`, not in git). The migration lost no rows. No row had an owner yet, so all 22 portfolios and 1,470 chat sessions stayed legacy (hidden). `seed_users` assigns the two demo portfolios and their rows to the first demo customer.
+  - Owner-scoped database sessions (`app/db/owner_scope.py`, `OwnedDb`): the owner filter sits inside every ORM query; other accounts' data answers 404. Client-supplied owner fields, `owner_session_id` as identity and `X-Session-ID` are removed.
+  - Database-backed limits per user for summaries, chat and debriefs, plus a global AI cap, with plain 429 messages.
+  - Admin-only `app/scripts/legacy_data.py` for unowned rows; `app/scripts/backup_user_data.py` for exports and counts.
+- **Tests**: `backend/tests/api/test_owner_isolation.py` (cross-user access on every portfolio and chat route, owner filter inside queries, route enumeration, append-only owner rule, account deletion, limits); manual plan `docs/REGINTEL_MANUAL_TEST_PLAN.md` with 54 rows, all passing (`docs/manual-runs/auth5-20261127.md`).
+
+### [2026-11-27] Admin console: user management
+- **Status**: Built & Verified (API tests, browser tests on an isolated test API)
+- **What changed**:
+  - New admin-only `/v1/admin/users` routes: list with search and filters, detail with activity,
+    role change, disable or enable, unlock, sign out everywhere, mark verified, send a
+    verification code, and delete with typed confirmation (removes everything the user owns).
+  - Safety rules in the service: no self-actions, the last active admin is protected, and role,
+    disable and delete revoke the user's sessions. Every action goes into `auth_events` with the
+    acting admin.
+  - Admin routes now re-check role and status in the database on every request
+    (`ADMIN_LIVE_ROLE_CHECK`).
+  - Users page (table, drawer, confirmations), live Users count on Overview, real admin email in
+    the header, and the old "ADMIN MODE" and "Coming soon" labels removed.
+- **Tests**: `backend/tests/api/test_admin_users.py` (7), route table updated (8 new ADMIN routes),
+  `frontend/e2e/admin-users.spec.ts` and `admin-console.spec.ts` (every admin page loads with no
+  failed calls). Full backend: 659 passed. The same 3 failures as before (M2.4 ×2, M2.5
+  acceptance 2). `test_import_annual_report_figures.py` could not load because Windows Application
+  Control blocked the PyMuPDF DLL on this machine.

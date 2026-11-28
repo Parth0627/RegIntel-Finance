@@ -33,7 +33,7 @@ export const InstrumentPicker: React.FC<InstrumentPickerProps> = ({
     const timer = setTimeout(async () => {
       setIsLoading(true);
       try {
-        const resp = await apiClient.searchInstruments({ query: query.trim(), limit: 12 });
+        const resp = await apiClient.searchInstruments({ query: query.trim(), limit: 12, demoSet: true });
         if (Array.isArray(resp.data)) {
           setResults(resp.data);
         } else if ((resp.data as any)?.instruments) {
@@ -96,12 +96,12 @@ export const InstrumentPicker: React.FC<InstrumentPickerProps> = ({
               data-testid={`selected-chip-${inst.symbol}`}
               className="group flex items-center space-x-2 pl-2.5 pr-1.5 py-1 rounded bg-surface border border-border text-xs text-text shadow-sm hover:border-primary/40 transition-colors"
             >
-              <span className="w-4 h-4 rounded-full bg-surface-raised border border-border text-[10px] font-mono text-text-subtle flex items-center justify-center font-bold">
+              <span className="w-4 h-4 rounded-full bg-surface-raised border border-border text-[13px] font-mono text-text-subtle flex items-center justify-center font-bold">
                 {index + 1}
               </span>
               <span className="font-semibold">{inst.symbol}</span>
               <span className="text-text-muted truncate max-w-[120px] hidden sm:inline">{inst.name}</span>
-              <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono border ${getSizeBadgeColor(inst.size_bucket)}`}>
+              <span className={`px-1.5 py-0.2 rounded text-[13px] font-mono border ${getSizeBadgeColor(inst.size_bucket)}`}>
                 {inst.size_bucket}
               </span>
               <button
@@ -129,7 +129,7 @@ export const InstrumentPicker: React.FC<InstrumentPickerProps> = ({
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
-            placeholder={`Search by company name, symbol (e.g. WAAREEENER, PREMIERENE), ISIN, or sector...`}
+            placeholder={`Search the 33 companies by name or symbol (e.g. TCS, HDFCBANK, WAAREEENER)...`}
             disabled={selectedInstruments.length >= maxLimit}
             className="w-full pl-10 pr-10 py-2 rounded border border-border bg-surface-raised text-text placeholder:text-text-subtle text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all disabled:opacity-60 disabled:cursor-not-allowed"
           />
@@ -187,13 +187,13 @@ export const InstrumentPicker: React.FC<InstrumentPickerProps> = ({
                       <div className="flex items-center space-x-2">
                         <span className="font-semibold text-text text-xs">{inst.symbol}</span>
                         <span className="text-text-muted text-xs truncate max-w-xs">{inst.name}</span>
-                        <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono border ${getSizeBadgeColor(inst.size_bucket)}`}>
+                        <span className={`px-1.5 py-0.2 rounded text-[13px] font-mono border ${getSizeBadgeColor(inst.size_bucket)}`}>
                           {inst.size_bucket}
                         </span>
                       </div>
-                      <div className="flex items-center space-x-3 text-[11px] text-text-subtle">
-                        <span>ISIN: {inst.isin}</span>
-                        {inst.sector && <span>• {inst.sector}</span>}
+                      <div className="flex items-center space-x-3 text-[13px] text-text-subtle">
+                        {inst.isin && <span>ISIN: {inst.isin}</span>}
+                        {(inst.sector_group || inst.sector) && <span>• {inst.sector_group || inst.sector}</span>}
                         {hasFilings && (
                           <span className="flex items-center space-x-1 text-success font-medium">
                             <ShieldCheck className="w-3 h-3" />
@@ -205,7 +205,7 @@ export const InstrumentPicker: React.FC<InstrumentPickerProps> = ({
 
                     <div className="flex items-center space-x-2">
                       {alreadySelected ? (
-                        <span className="text-[11px] text-text-subtle font-mono">Added</span>
+                        <span className="text-[13px] text-text-subtle font-mono">Added</span>
                       ) : (
                         <button
                           type="button"

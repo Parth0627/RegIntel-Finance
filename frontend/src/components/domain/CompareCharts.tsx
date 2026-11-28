@@ -124,13 +124,8 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
             showSymbol: false,
             lineStyle: { width: 2.2, color: stockColor },
             itemStyle: { color: stockColor },
-            areaStyle: {
-              opacity: 0.16,
-              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: stockColor },
-                { offset: 1, color: 'transparent' },
-              ]),
-            },
+            // Flat fill, no gradient (docs/UI_THEME_SPEC.md 2.2)
+            areaStyle: { opacity: 0.08, color: stockColor },
           };
         }
 
@@ -245,13 +240,8 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
             showSymbol: false,
             lineStyle: { width: 2.2, color: stockColor },
             itemStyle: { color: stockColor },
-            areaStyle: {
-              opacity: 0.16,
-              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: stockColor },
-                { offset: 1, color: 'transparent' },
-              ]),
-            },
+            // Flat fill, no gradient (docs/UI_THEME_SPEC.md 2.2)
+            areaStyle: { opacity: 0.08, color: stockColor },
           };
         }
 
@@ -308,10 +298,15 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
     // Format A: { items: [ShareholdingItem] }
     if (Array.isArray(shareholdingData.items)) {
       shareholdingData.items.forEach((item) => {
-        const prom = toNum(item.promoter_pct?.value ?? item.promoter, 50);
-        const fii = toNum(item.fii_pct?.value ?? item.fii, 15);
-        const dii = toNum(item.dii_pct?.value ?? item.dii, 15);
-        const pub = toNum(item.public_pct?.value ?? item.public_holding, 20);
+        // Only real figures: a company with any missing part is left out, never filled with defaults
+        const raw = [
+          item.promoter_pct?.value ?? item.promoter,
+          item.fii_pct?.value ?? item.fii,
+          item.dii_pct?.value ?? item.dii,
+          item.public_pct?.value ?? item.public_holding,
+        ];
+        if (raw.some((v) => v === null || v === undefined || isNaN(toNum(v, NaN)))) return;
+        const [prom, fii, dii, pub] = raw.map((v) => toNum(v));
         const parsed = { promoter: prom, fii, dii, public: pub };
         map.set(item.instrument_id, parsed);
         map.set(item.symbol, parsed);
@@ -322,12 +317,10 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
     // Format B: { instruments: { SYMBOL: ShareholdingItem } }
     if (shareholdingData.instruments && typeof shareholdingData.instruments === 'object') {
       Object.entries(shareholdingData.instruments).forEach(([sym, sh]) => {
-        const parsed = {
-          promoter: toNum(sh.promoter, 50),
-          fii: toNum(sh.fii, 15),
-          dii: toNum(sh.dii, 15),
-          public: toNum(sh.public_holding, 20),
-        };
+        const raw = [sh.promoter, sh.fii, sh.dii, sh.public_holding];
+        if (raw.some((v) => v === null || v === undefined || isNaN(toNum(v, NaN)))) return;
+        const [promoter, fii, dii, pub] = raw.map((v) => toNum(v));
+        const parsed = { promoter, fii, dii, public: pub };
         map.set(sym, parsed);
       });
       return map;
@@ -570,7 +563,7 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
                 <button
                   type="button"
                   onClick={() => setScaleMode('percent')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                  className={`px-2 py-0.5 rounded text-[13px] font-medium transition-colors ${
                     scaleMode === 'percent'
                       ? 'bg-primary text-primary-contrast shadow-xs font-semibold'
                       : 'text-text-muted hover:text-text'
@@ -582,7 +575,7 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
                 <button
                   type="button"
                   onClick={() => setScaleMode('actual')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                  className={`px-2 py-0.5 rounded text-[13px] font-medium transition-colors ${
                     scaleMode === 'actual'
                       ? 'bg-primary text-primary-contrast shadow-xs font-semibold'
                       : 'text-text-muted hover:text-text'
@@ -706,7 +699,7 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
                   <button
                     key={r}
                     onClick={() => onRangeChange(r)}
-                    className={`px-2 py-0.5 rounded text-[11px] font-mono font-medium transition-colors ${
+                    className={`px-2 py-0.5 rounded text-[13px] font-mono font-medium transition-colors ${
                       selectedRange === r
                         ? 'bg-primary text-primary-contrast'
                         : 'text-text-muted hover:text-text'
@@ -754,12 +747,12 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
                 />
                 <span className="font-semibold text-text">{inst.symbol}</span>
                 {pct !== undefined && (
-                  <span className={`text-[11px] font-bold ${pct >= 0 ? 'text-success' : 'text-danger'}`}>
+                  <span className={`text-[13px] font-bold ${pct >= 0 ? 'text-success' : 'text-danger'}`}>
                     {pct >= 0 ? '+' : ''}{pct.toFixed(2)}%
                   </span>
                 )}
                 {price !== undefined && (
-                  <span className="text-text-muted text-[11px]">
+                  <span className="text-text-muted text-[13px]">
                     (₹{price.toFixed(1)})
                   </span>
                 )}
@@ -782,7 +775,18 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
       )}
 
       {/* Main Chart or Table View */}
-      {showTableView ? (
+      {activeTab === 'shareholding' && shareholdingMap.size === 0 ? (
+        <div
+          data-testid="shareholding-not-available"
+          className="p-4 rounded border border-dashed border-border bg-surface-raised text-xs text-text-muted space-y-1"
+        >
+          <div className="font-semibold text-text">Shareholding: not available yet</div>
+          <p className="leading-relaxed">
+            {shareholdingData?.notice ||
+              "No verified shareholding source is connected yet. It will come from each company's annual report."}
+          </p>
+        </div>
+      ) : showTableView ? (
         <div className="overflow-x-auto text-xs py-2">
           {activeTab === 'prices' && (
             <table className="w-full border-collapse border border-border text-left">
@@ -873,7 +877,7 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
       )}
 
       {/* Chart Footer Notice */}
-      <div className="flex flex-wrap items-center justify-between text-[11px] text-text-subtle border-t border-border pt-2 gap-2">
+      <div className="flex flex-wrap items-center justify-between text-[13px] text-text-subtle border-t border-border pt-2 gap-2">
         <div>
           {activeTab === 'prices' ? (
             <span>

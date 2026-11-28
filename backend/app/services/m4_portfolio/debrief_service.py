@@ -905,7 +905,7 @@ class SessionDebriefService:
             select(SessionDebrief)
             .where(
                 SessionDebrief.portfolio_id == portfolio_id,
-                SessionDebrief.user_id == user_id,
+                SessionDebrief.owner_user_id == user_id,
             )
             .order_by(desc(SessionDebrief.created_at))
         ).all()
@@ -935,7 +935,7 @@ class SessionDebriefService:
             delete(SessionDebrief).where(
                 SessionDebrief.debrief_id == debrief_id,
                 SessionDebrief.portfolio_id == portfolio_id,
-                SessionDebrief.user_id == user_id,
+                SessionDebrief.owner_user_id == user_id,
             )
         )
         session.commit()

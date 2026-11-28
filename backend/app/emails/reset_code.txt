@@ -1,0 +1,11 @@
+Hello $name,
+
+Someone asked to reset the password for your RegIntel Finance account. Use this code to choose a new password:
+
+    $code
+
+The code expires in $minutes minutes and works once.
+
+If you did not ask to reset your password, you can ignore this email. Your password stays the same unless this code is used.
+
+RegIntel Finance (automatic message, please do not reply)

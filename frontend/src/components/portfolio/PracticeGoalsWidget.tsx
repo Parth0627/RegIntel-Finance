@@ -4,10 +4,9 @@ import { Portfolio, PracticeGoalItem, PracticeGoalsResponse, portfolioApi } from
 
 interface PracticeGoalsWidgetProps {
   portfolio: Portfolio;
-  sessionId?: string;
 }
 
-export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfolio, sessionId }) => {
+export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfolio }) => {
   const [data, setData] = useState<PracticeGoalsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +15,7 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
     setIsLoading(true);
     setError(null);
     try {
-      const resp = await portfolioApi.getPracticeGoals(portfolio.portfolio_id, sessionId);
+      const resp = await portfolioApi.getPracticeGoals(portfolio.portfolio_id);
       setData(resp);
     } catch (err: any) {
       console.warn('Goals fetch error', err);
@@ -28,20 +27,20 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
 
   useEffect(() => {
     fetchGoals();
-  }, [portfolio.portfolio_id, sessionId]);
+  }, [portfolio.portfolio_id]);
 
   const getStatusBadge = (status: PracticeGoalItem['status']) => {
     switch (status) {
       case 'MET':
         return (
-          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-success/10 text-success border border-success/20">
+          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[13px] font-semibold bg-success/10 text-success border border-success/20">
             <CheckCircle2 className="w-3 h-3" />
             <span>Target Reached</span>
           </span>
         );
       case 'IN_PROGRESS':
         return (
-          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[13px] font-semibold bg-primary/10 text-primary border border-primary/20">
             <Clock className="w-3 h-3" />
             <span>In Progress</span>
           </span>
@@ -49,7 +48,7 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
       case 'NOT_MET':
       default:
         return (
-          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-surface-raised text-text-muted border border-border">
+          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[13px] font-semibold bg-surface-raised text-text-muted border border-border">
             <AlertCircle className="w-3 h-3" />
             <span>Not Met</span>
           </span>
@@ -64,7 +63,7 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
           <Target className="w-5 h-5 text-primary" />
           <div>
             <h3 className="text-sm font-semibold text-text">Practice Goals Library</h3>
-            <p className="text-[11px] text-text-muted">
+            <p className="text-[13px] text-text-muted">
               Objective self-checklists for structured portfolio discipline. Zero scores, points, or gamification.
             </p>
           </div>
@@ -98,7 +97,7 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
               >
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[10px] font-mono text-text-subtle uppercase tracking-wider">
+                    <span className="text-[13px] font-mono text-text-subtle uppercase tracking-wider">
                       {goal.category}
                     </span>
                     <h4 className="text-xs font-semibold text-text">{goal.title}</h4>
@@ -106,11 +105,11 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
                   {getStatusBadge(goal.status)}
                 </div>
 
-                <p className="text-[11px] text-text-muted leading-relaxed">
+                <p className="text-[13px] text-text-muted leading-relaxed">
                   {goal.description}
                 </p>
 
-                <div className="pt-2 border-t border-border/60 text-[11px] space-y-1">
+                <div className="pt-2 border-t border-border/60 text-[13px] space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-text-subtle">Criteria:</span>
                     <span className="font-medium text-text">{goal.target_description}</span>
@@ -119,7 +118,7 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
                     <span className="text-text-subtle">Current Status:</span>
                     <span className="font-mono font-semibold text-text">{goal.current_value_display}</span>
                   </div>
-                  <div className="text-[11px] text-text-muted mt-1 bg-surface/50 p-2 rounded border border-border/40">
+                  <div className="text-[13px] text-text-muted mt-1 bg-surface/50 p-2 rounded border border-border/40">
                     {goal.explanation}
                   </div>
                 </div>
@@ -127,7 +126,7 @@ export const PracticeGoalsWidget: React.FC<PracticeGoalsWidgetProps> = ({ portfo
             ))}
           </div>
 
-          <div className="p-2.5 rounded bg-surface-raised/60 border border-border text-[11px] text-text-subtle flex items-center space-x-2">
+          <div className="p-2.5 rounded bg-surface-raised/60 border border-border text-[13px] text-text-subtle flex items-center space-x-2">
             <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />
             <span>{data.disclaimer}</span>
           </div>

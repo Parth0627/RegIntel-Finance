@@ -57,10 +57,12 @@ class OrderExecutionEngine:
 
     @classmethod
     def create_portfolio(
-        cls, session: Session, req: CreatePortfolioRequest
+        cls, session: Session, req: CreatePortfolioRequest, owner_user_id: str | None = None
     ) -> PortfolioResponse:
         """Initializes a new virtual portfolio with specified or default virtual balance."""
-        owner_id = req.owner_session_id or f"session-{uuid4().hex[:12]}"
+        # owner_session_id is a legacy column (browser sessions before accounts); ownership is
+        # owner_user_id only. New rows get a fixed marker, never a client-supplied value.
+        owner_id = "account" if owner_user_id else f"unowned-{uuid4().hex[:12]}"
         starting_cash = (
             req.starting_cash.quantize(PAISA, ROUND_HALF_UP)
             if req.starting_cash is not None
@@ -69,6 +71,7 @@ class OrderExecutionEngine:
 
         portfolio = Portfolio(
             owner_session_id=owner_id,
+            owner_user_id=owner_user_id,
             base_currency=req.base_currency or "INR",
             starting_cash=starting_cash,
             cash=starting_cash,
@@ -81,7 +84,6 @@ class OrderExecutionEngine:
 
         return PortfolioResponse(
             portfolio_id=portfolio.portfolio_id,
-            owner_session_id=portfolio.owner_session_id,
             base_currency=portfolio.base_currency,
             starting_cash=portfolio.starting_cash,
             cash=portfolio.cash,
@@ -117,7 +119,6 @@ class OrderExecutionEngine:
 
         return PortfolioResponse(
             portfolio_id=portfolio.portfolio_id,
-            owner_session_id=portfolio.owner_session_id,
             base_currency=portfolio.base_currency,
             starting_cash=portfolio.starting_cash,
             cash=portfolio.cash,
@@ -798,12 +799,14 @@ class OrderExecutionEngine:
 
     @classmethod
     def list_portfolios(
-        cls, session: Session, owner_session_id: str | None = None
+        cls, session: Session, owner_user_id: str
     ) -> list[PortfolioResponse]:
-        """Lists portfolios, optionally filtered by owner session ID."""
-        stmt = select(Portfolio).order_by(Portfolio.created_at.desc())
-        if owner_session_id:
-            stmt = stmt.where(Portfolio.owner_session_id == owner_session_id)
+        """Lists the portfolios owned by one signed-in user."""
+        stmt = (
+            select(Portfolio)
+            .where(Portfolio.owner_user_id == owner_user_id)
+            .order_by(Portfolio.created_at.desc())
+        )
         portfolios = session.scalars(stmt).all()
         result = []
         for p in portfolios:

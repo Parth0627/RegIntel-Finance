@@ -8,6 +8,10 @@ CLOSED_GRAPH_RELATIONS: frozenset[str] = frozenset(
         "SUPPLIES_TO",
         "AUDITS",
         "LENDS_TO",
+        # Key management, from the signature block of the audited financial statements
+        "CEO_OF",
+        "CFO_OF",
+        "COMPANY_SECRETARY_OF",
     }
 )
 
