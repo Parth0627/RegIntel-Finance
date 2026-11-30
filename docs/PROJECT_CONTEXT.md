@@ -769,119 +769,103 @@ infra/                 Dockerfiles and Docker Compose
 
 ## 21. Related work and literature
 
-This section combines the 10 papers from the team's midsemester literature review with
-additional established work that supports specific parts of the built system. Every link below
-was checked on 30 November 2026.
+This section keeps only peer-reviewed or widely used work that directly supports what was built,
+and favours work published from 2023 onwards. It combines the strongest papers from the team's
+midsemester review with recent supporting papers. Every link below was checked on 30 November
+2026.
 
-### 21.1 Papers from the midsemester review (IEEE, 2024-2025)
+### 21.1 Core papers from the midsemester review (IEEE, 2024-2025)
 
-| # | Paper | Venue | Link | Relevance to RegIntel | Recommendation |
-|---|---|---|---|---|---|
-| R1 | Z. Xu, H. Takamura, R. Ichise, "A Framework to Construct Financial Causality Knowledge Graph from Text" | IEEE ICSC 2024 | [doi.org/10.1109/ICSC59802.2024.00015](https://doi.org/10.1109/ICSC59802.2024.00015) | Staged extraction into a financial knowledge graph (Neo4j); RegIntel adapts staged extraction to typed corporate relations with dated evidence on every edge | Keep |
-| R2 | S. Gijre, R. Agrawal, P. Laddha, G. Keswani, "Enhancing Question-Answering with Knowledge Graph Retrieval and Generation using LLMs" | IEEE ICAIQSA 2024 | [doi.org/10.1109/ICAIQSA64000.2024.10882212](https://doi.org/10.1109/ICAIQSA64000.2024.10882212) | Graph retrieval plus LLM generation for document QA; motivates graph-assisted filing Q&A | Keep (pair with HybridRAG and GraphRAG below, which give stronger evidence) |
-| R3 | A. A. Jasmin, I. Perera, M. Mohamed, M. Mushraf, "Advancing Retrieval-Augmented Generation for Financial Question Answering" | IEEE, 2025 (listed as MERCon) | [doi.org/10.1109/MERCon67903.2025.11217080](https://doi.org/10.1109/MERCon67903.2025.11217080); abstract: [dl.lib.uom.lk/handle/123/24543](https://dl.lib.uom.lk/handle/123/24543) | Docling, metadata filtering, layout-aware chunking and dense+sparse search on FinanceBench; closest match to RegIntel's retrieval stack | Keep. **Correction:** the paper's own abstract reports 43% baseline rising to **84%** with hybrid search; the midsemester slide said 88% |
-| R4 | H. Rezaei, F. Rabhi, A. Beheshti, "GWise: A Graph-Structured Multi-Agent Framework for Service-Oriented and Generative-AI-Enabled Financial Trading Analytics" | IEEE ICWS 2025 | [doi.org/10.1109/ICWS67624.2025.00136](https://doi.org/10.1109/ICWS67624.2025.00136) | Multi-agent LLM trading analytics; RegIntel deliberately uses bounded, deterministic steps instead of autonomous agents | Optional: cite only as a contrast; weak fit with the built system |
-| R5 | N. Kaur et al., "Financial Literacy through Gamification" | IEEE ICIPTM 2024 | [doi.org/10.1109/ICIPTM59628.2024.10563365](https://doi.org/10.1109/ICIPTM59628.2024.10563365) | Review of gamified financial-literacy interventions; supports practice-based learning (M3/M4) | Keep, alongside the economics evidence in 21.2 G |
-| R6 | N. Dongare, A. Bhirange, S. Kharche, A. Buchade, P. Mahalle, "Equity Research Chatbot Using LLM: A Responsive Agent for Investment Research" | IEEE PuneCon 2024 | [doi.org/10.1109/PuneCon63413.2024.10895230](https://doi.org/10.1109/PuneCon63413.2024.10895230) | LLM chatbot over company financial reports; RegIntel adds a persistent metric schema, compatible bases and source links per value, and refuses investment advice | Keep (Indian, Pune venue) |
-| R7 | J. K. Mursi et al., "Finlingo: A Conversational AI for Enhancing Financial Literacy Education in Africa" | IEEE ICTMOD 2024 | [doi.org/10.1109/ICTMOD63116.2024.10878167](https://doi.org/10.1109/ICTMOD63116.2024.10878167) | Conversational financial-literacy assistant; RegIntel's M3 uses a curated Indian glossary, real company examples and no model training | Keep |
-| R8 | X. Cai, D. Weng, T. Fu, S. Fu, Y. Wang, Y. Wu, "Linking Text and Visualizations via Contextual Knowledge Graph" | IEEE TVCG 31(9), 2025 (online 2024) | [doi.org/10.1109/TVCG.2024.3412241](https://doi.org/10.1109/TVCG.2024.3412241) | Linking text to chart elements through a knowledge graph; RegIntel binds chart points, table cells and graph edges to evidence IDs and value markers | Keep (strongest venue in the set) |
-| R9 | Anjali K S, P. Krishna, Nagadevi S, "Generative AI Chatbot Using Retrieval Augmented Generation for Financial Insights" | IEEE CICT 2025 | [doi.org/10.1109/CICT67193.2025.11398968](https://doi.org/10.1109/CICT67193.2025.11398968) | FastAPI + vector store RAG with ROUGE/BLEU evaluation; RegIntel instead checks source pages and numeric correctness | Keep |
-| R10 | E. Y.-C. Cheng, H.-T. Chu, "LLM-Based Dynamic Multi-Agent Systems for Evaluation of Financial Trading Mechanism" | IEEE ICCE-Taiwan 2025 | [doi.org/10.1109/ICCE-Taiwan66881.2025.11207858](https://doi.org/10.1109/ICCE-Taiwan66881.2025.11207858) | LLM agents simulating markets; RegIntel's M4 uses a deterministic ledger and real historical prices, with the LLM only explaining verified outcomes | Optional: cite only as a contrast |
+| # | Paper | Venue | Link | Relevance to RegIntel |
+|---|---|---|---|---|
+| R1 | Z. Xu, H. Takamura, R. Ichise, "A Framework to Construct Financial Causality Knowledge Graph from Text" | IEEE ICSC 2024 | [doi.org/10.1109/ICSC59802.2024.00015](https://doi.org/10.1109/ICSC59802.2024.00015) | Staged extraction into a financial knowledge graph; RegIntel adapts staged extraction to typed corporate relations with dated, page-level evidence on every edge |
+| R2 | S. Gijre, R. Agrawal, P. Laddha, G. Keswani, "Enhancing Question-Answering with Knowledge Graph Retrieval and Generation using LLMs" | IEEE ICAIQSA 2024 | [doi.org/10.1109/ICAIQSA64000.2024.10882212](https://doi.org/10.1109/ICAIQSA64000.2024.10882212) | Knowledge-graph retrieval combined with LLM generation for document QA; motivates graph-assisted filing Q&A |
+| R3 | A. A. Jasmin, I. Perera, M. Mohamed, M. Mushraf, "Advancing Retrieval-Augmented Generation for Financial Question Answering" | IEEE, 2025 (listed as MERCon) | [doi.org/10.1109/MERCon67903.2025.11217080](https://doi.org/10.1109/MERCon67903.2025.11217080) · [abstract](https://dl.lib.uom.lk/handle/123/24543) | Docling parsing, metadata filtering, layout-aware chunking and dense + sparse search on FinanceBench; the closest match to RegIntel's retrieval stack. The paper's abstract reports accuracy rising from 43% to **84%** with hybrid search (the midsemester slide said 88%) |
+| R5 | N. Kaur et al., "Financial Literacy through Gamification" | IEEE ICIPTM 2024 | [doi.org/10.1109/ICIPTM59628.2024.10563365](https://doi.org/10.1109/ICIPTM59628.2024.10563365) | Review of practice-based, gamified financial-literacy interventions; supports learning through the virtual portfolio |
+| R6 | N. Dongare, A. Bhirange, S. Kharche, A. Buchade, P. Mahalle, "Equity Research Chatbot Using LLM: A Responsive Agent for Investment Research" | IEEE PuneCon 2024 | [doi.org/10.1109/PuneCon63413.2024.10895230](https://doi.org/10.1109/PuneCon63413.2024.10895230) | LLM chatbot over company financial reports; RegIntel adds a persistent metric schema, compatible reporting bases, source links per value and a strict no-advice rule |
+| R7 | J. K. Mursi et al., "Finlingo: A Conversational AI for Enhancing Financial Literacy Education in Africa" | IEEE ICTMOD 2024 | [doi.org/10.1109/ICTMOD63116.2024.10878167](https://doi.org/10.1109/ICTMOD63116.2024.10878167) | Conversational financial-literacy assistant; RegIntel's tutor uses a curated Indian glossary, real company examples and no model training |
+| R8 | X. Cai, D. Weng, T. Fu, S. Fu, Y. Wang, Y. Wu, "Linking Text and Visualizations via Contextual Knowledge Graph" | IEEE TVCG 31(9), 2025 (online 2024) | [doi.org/10.1109/TVCG.2024.3412241](https://doi.org/10.1109/TVCG.2024.3412241) | Linking text to chart elements through a knowledge graph; RegIntel binds chart points, table cells and graph edges to evidence IDs and value markers |
+| R9 | Anjali K S, P. Krishna, Nagadevi S, "Generative AI Chatbot Using Retrieval Augmented Generation for Financial Insights" | IEEE CICT 2025 | [doi.org/10.1109/CICT67193.2025.11398968](https://doi.org/10.1109/CICT67193.2025.11398968) | FastAPI + vector-store RAG evaluated with ROUGE/BLEU; RegIntel instead checks source pages and numeric correctness |
 
-Assessment: the set is recent and relevant, but it is made up of conference papers only,
-and it lacks the foundational and benchmark work behind several components that were built
-(hybrid retrieval, numeric financial QA, hallucination and citation checking, document
-parsing, behavioural finance metrics and the security and regulatory standards). The papers
-below fill those gaps.
+Removed from the midsemester set: R4 (GWise, multi-agent trading analytics) and R10 (LLM
+multi-agent market simulation). Both study autonomous trading agents, which RegIntel
+deliberately does not use, so they add little support.
 
-### 21.2 Additional supporting literature (verified)
+### 21.2 Recent supporting literature (2023 onwards)
 
-**A. Retrieval-augmented generation and graph retrieval (M1, M2 filing Q&A)**
+**A. Retrieval-augmented generation, hybrid and graph retrieval (filing Q&A, M1/M2)**
 
 | Reference | Link | Supports |
 |---|---|---|
-| P. Lewis et al., "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks," NeurIPS 2020 | [arxiv.org/abs/2005.11401](https://arxiv.org/abs/2005.11401) | The original RAG formulation: retrieve passages, then generate from them; foundation for filing Q&A |
-| D. Edge et al., "From Local to Global: A Graph RAG Approach to Query-Focused Summarization," 2024 (Microsoft Research) | [arxiv.org/abs/2404.16130](https://arxiv.org/abs/2404.16130) | Using an entity knowledge graph to improve retrieval and answering; supports graph-augmented retrieval |
-| B. Sarmah et al., "HybridRAG: Integrating Knowledge Graphs and Vector Retrieval Augmented Generation for Efficient Information Extraction," 2024 (BlackRock, NVIDIA) | [arxiv.org/abs/2408.04948](https://arxiv.org/abs/2408.04948) | Financial documents (earnings calls): combining knowledge-graph and vector retrieval beats either alone; the closest published support for RegIntel's graph + hybrid text retrieval design |
+| Y. Gao et al., "Retrieval-Augmented Generation for Large Language Models: A Survey," 2023 (rev. 2024) | [arxiv.org/abs/2312.10997](https://arxiv.org/abs/2312.10997) | The standard reference for RAG: naive, advanced and modular RAG, retrievers, augmentation and evaluation; frames RAG as the remedy for hallucination, stale knowledge and opaque answers |
+| D. Edge et al., "From Local to Global: A Graph RAG Approach to Query-Focused Summarization," Microsoft Research, 2024 | [arxiv.org/abs/2404.16130](https://arxiv.org/abs/2404.16130) | Builds an entity knowledge graph from documents to improve answering; supports graph-augmented retrieval |
+| B. Sarmah et al., "HybridRAG: Integrating Knowledge Graphs and Vector Retrieval Augmented Generation for Efficient Information Extraction," BlackRock and NVIDIA, 2024 | [arxiv.org/abs/2408.04948](https://arxiv.org/abs/2408.04948) | On financial documents, combining knowledge-graph and vector retrieval beats either alone, at both retrieval and generation; the most direct support for RegIntel's graph + hybrid text retrieval design |
+| K. Sawarkar et al., "Blended RAG: Improving RAG Accuracy with Semantic Search and Hybrid Query-Based Retrievers," IEEE MIPR 2024 | [arxiv.org/abs/2404.07220](https://arxiv.org/abs/2404.07220) | Hybrid keyword (BM25) + dense + sparse retrieval improves RAG accuracy; supports fusing lexical and dense rankings (RegIntel uses Reciprocal Rank Fusion) |
 
-**B. Financial question answering and numeric reasoning (M2, M3)**
-
-| Reference | Link | Supports |
-|---|---|---|
-| Z. Chen et al., "FinQA: A Dataset of Numerical Reasoning over Financial Data," EMNLP 2021 | [doi.org/10.18653/v1/2021.emnlp-main.300](https://doi.org/10.18653/v1/2021.emnlp-main.300) · [arxiv.org/abs/2109.00122](https://arxiv.org/abs/2109.00122) | 8,281 expert-written questions over tables and text; models fall well short of experts on multi-step arithmetic, which motivates computing numbers deterministically instead of with an LLM |
-| F. Zhu et al., "TAT-QA: A Question Answering Benchmark on a Hybrid of Tabular and Textual Content in Finance," ACL-IJCNLP 2021 | [aclanthology.org/2021.acl-long.254](https://aclanthology.org/2021.acl-long.254) · [arxiv.org/abs/2105.07624](https://arxiv.org/abs/2105.07624) | Answers often need numbers from both tables and text in financial reports (best model 58.0% F1 vs 90.8% human); supports table-aware parsing and chunking |
-| P. Islam et al., "FinanceBench: A New Benchmark for Financial Question Answering," 2023 | [arxiv.org/abs/2311.11944](https://arxiv.org/abs/2311.11944) | 10,231 questions with evidence strings over public-company filings; GPT-4-Turbo with retrieval answered or declined 81% of sampled questions incorrectly, and all models hallucinated; supports evidence-first design and abstention |
-
-**C. Hallucination, grounding and citations (validation layers in M1, M2, M3, M4)**
+**B. Financial question answering benchmarks (M2, M3)**
 
 | Reference | Link | Supports |
 |---|---|---|
-| Z. Ji et al., "Survey of Hallucination in Natural Language Generation," ACM Computing Surveys 55(12), 2023 | [doi.org/10.1145/3571730](https://doi.org/10.1145/3571730) | Taxonomy of hallucination and mitigation; motivates post-generation verification |
-| H. Kang, X.-Y. Liu, "Deficiency of Large Language Models in Finance: An Empirical Examination of Hallucination," 2023 (short version at a NeurIPS 2023 workshop) | [arxiv.org/abs/2311.15548](https://arxiv.org/abs/2311.15548) | Off-the-shelf LLMs hallucinate seriously on financial concepts and historical prices; RAG and tools help; supports the fact-pack + validator + template design and the glossary tutor |
-| T. Gao, H. Yen, J. Yu, D. Chen, "Enabling Large Language Models to Generate Text with Citations," EMNLP 2023 | [doi.org/10.18653/v1/2023.emnlp-main.398](https://doi.org/10.18653/v1/2023.emnlp-main.398) · [arxiv.org/abs/2305.14627](https://arxiv.org/abs/2305.14627) | Benchmark showing that citation quality of LLM answers needs explicit evaluation; supports value markers, evidence IDs and citation checks |
+| P. Islam et al., "FinanceBench: A New Benchmark for Financial Question Answering," 2023 | [arxiv.org/abs/2311.11944](https://arxiv.org/abs/2311.11944) | 10,231 questions with evidence strings over public-company filings; GPT-4-Turbo with retrieval answered or declined 81% of sampled questions incorrectly, and all models hallucinated. Supports evidence-first design, citations and abstention |
+| V. Reddy et al., "DocFinQA: A Long-Context Financial Reasoning Dataset," ACL 2024 | [aclanthology.org/2024.acl-short.42](https://aclanthology.org/2024.acl-short.42/) · [arxiv.org/abs/2401.06915](https://arxiv.org/abs/2401.06915) | Numeric questions over full SEC filings (average 123k words); a significant challenge for retrieval pipelines and long-context models alike. Supports structure-aware chunking and computing numbers from validated facts instead of model output |
+| Q. Xie et al., "FinBen: A Holistic Financial Benchmark for Large Language Models," NeurIPS 2024 (Datasets and Benchmarks) | [arxiv.org/abs/2402.12659](https://arxiv.org/abs/2402.12659) | 36 datasets, 24 financial tasks including extraction, QA and RAG; LLMs do well at extraction but struggle with advanced reasoning, generation and forecasting. Supports using models only to propose and rewrite, with deterministic checks, and keeping forecasting out of scope |
 
-**D. Retrieval and document-processing components (M1)**
+**C. Hallucination, grounding and citations (validation layers in all modules)**
 
 | Reference | Link | Supports |
 |---|---|---|
-| G. V. Cormack, C. L. A. Clarke, S. Buettcher, "Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods," SIGIR 2009 | [doi.org/10.1145/1571941.1572114](https://doi.org/10.1145/1571941.1572114) | Origin of RRF and of the constant k = 60 used in RegIntel's hybrid search |
-| S. Xiao et al., "C-Pack: Packed Resources For General Chinese Embeddings" (introduces the BGE embedding models), 2023 | [arxiv.org/abs/2309.07597](https://arxiv.org/abs/2309.07597) | Source paper for the BGE family that includes `bge-small-en-v1.5`, the 384-dimension embedding model used |
+| H. Kang, X.-Y. Liu, "Deficiency of Large Language Models in Finance: An Empirical Examination of Hallucination," 2023 (short version at a NeurIPS 2023 workshop) | [arxiv.org/abs/2311.15548](https://arxiv.org/abs/2311.15548) | Off-the-shelf LLMs hallucinate seriously when explaining financial terms and recalling historical prices; retrieval and tools help. Directly supports the glossary tutor's grounding, the fact-pack + validator + template design, and storing prices instead of asking a model |
+| Z. Ji et al., "Survey of Hallucination in Natural Language Generation," ACM Computing Surveys 55(12), 2023 | [doi.org/10.1145/3571730](https://doi.org/10.1145/3571730) | The standard taxonomy of hallucination and its mitigation; motivates post-generation verification |
+| T. Gao, H. Yen, J. Yu, D. Chen, "Enabling Large Language Models to Generate Text with Citations," EMNLP 2023 | [doi.org/10.18653/v1/2023.emnlp-main.398](https://doi.org/10.18653/v1/2023.emnlp-main.398) | Citation quality of LLM answers must be evaluated explicitly; supports value markers, evidence IDs and citation checks |
+
+**D. Document processing, embeddings and financial information extraction (M1)**
+
+| Reference | Link | Supports |
+|---|---|---|
 | C. Auer et al., "Docling Technical Report," IBM Research, 2024 | [arxiv.org/abs/2408.09869](https://arxiv.org/abs/2408.09869) | The parser used in M1: layout analysis (DocLayNet) and table structure recognition (TableFormer) with page provenance |
+| S. Xiao et al., "C-Pack: Packed Resources For General Chinese Embeddings" (introduces the BGE embedding models), 2023 | [arxiv.org/abs/2309.07597](https://arxiv.org/abs/2309.07597) | Source paper for the BGE family, which includes `bge-small-en-v1.5`, the 384-dimension embedding model used |
+| S. Kaur et al., "REFinD: Relation Extraction Financial Dataset," SIGIR 2023 (J.P. Morgan) | [doi.org/10.1145/3539618.3591911](https://doi.org/10.1145/3539618.3591911) | About 29,000 relation instances over financial filings; models struggle with numeric inference and relation direction. Motivates RegIntel's typed relations, type constraints and validation checks |
+| Y. Li, S. Wang, H. Ding, H. Chen, "Large Language Models in Finance: A Survey," ACM ICAIF 2023 | [arxiv.org/abs/2311.10723](https://arxiv.org/abs/2311.10723) | Compares prompting, fine-tuning and pre-training for finance; supports using API models with prompting and no fine-tuning |
 
-**E. Financial information extraction (M1)**
-
-| Reference | Link | Supports |
-|---|---|---|
-| S. Kaur et al., "REFinD: Relation Extraction Financial Dataset," SIGIR 2023 (J.P. Morgan) | [doi.org/10.1145/3539618.3591911](https://doi.org/10.1145/3539618.3591911) · [arxiv.org/abs/2305.18322](https://arxiv.org/abs/2305.18322) | About 29,000 relation instances, 22 relation types over financial filings; models struggle with numeric inference and relation direction, which motivates type constraints and validation checks |
-| Y. Li, S. Wang, H. Ding, H. Chen, "Large Language Models in Finance: A Survey," ACM ICAIF 2023 | [arxiv.org/abs/2311.10723](https://arxiv.org/abs/2311.10723) | Overview of LLM adoption in finance (prompting vs fine-tuning vs pre-training); supports using API models with prompting and no fine-tuning |
-
-**F. Financial literacy and education (M3, M4)**
+**E. Learners, retail investors and AI advice (M3, M4)**
 
 | Reference | Link | Supports |
 |---|---|---|
-| A. Lusardi, O. S. Mitchell, "The Economic Importance of Financial Literacy: Theory and Evidence," Journal of Economic Literature 52(1), 2014 | [doi.org/10.1257/jel.52.1.5](https://doi.org/10.1257/jel.52.1.5) | Why financial literacy matters for economic decisions; motivation for the learning modules |
-| T. Kaiser, A. Lusardi, L. Menkhoff, C. Urban, "Financial Education Affects Financial Knowledge and Downstream Behaviors," Journal of Financial Economics 145(2), 2022 | [doi.org/10.1016/j.jfineco.2021.09.022](https://doi.org/10.1016/j.jfineco.2021.09.022) | Meta-analysis of 76 randomised experiments (over 160,000 people): financial education improves knowledge and behaviour on average |
-| National Centre for Financial Education (NCFE), "Financial Literacy and Inclusion Survey 2019," India | [NCFE-FLIS 2019 report (PDF)](https://old.ncfe.org.in/images/pdfs/reports/NCFE%202019_Final_Report.pdf) | Indian evidence base: 75,140 adults surveyed in 14 languages; basis for India's National Strategy for Financial Education 2020-25 |
+| P. Niszczota, S. Abbas, "GPT has become financially literate: Insights from financial literacy tests of GPT and a preliminary test of how people use it as a source of advice," Finance Research Letters 58, 2023 | [doi.org/10.1016/j.frl.2023.104333](https://doi.org/10.1016/j.frl.2023.104333) | LLMs now score well on financial-literacy tests (GPT-3.5 about 65-66% vs a 33% baseline) and people already use them as a source of advice; supports offering AI explanations while blocking advice and grounding every answer |
+| SEBI, "Updated SEBI study: 93% of individual traders incurred losses in equity F&O between FY22 and FY24," September 2024 | [sebi.gov.in press release](https://www.sebi.gov.in/media-and-notifications/press-releases/sep-2024/updated-sebi-study-reveals-93-of-individual-traders-incurred-losses-in-equity-fando-between-fy22-and-fy24-aggregate-losses-exceed-1-8-lakh-crores-over-three-years_86906.html) | Indian evidence that retail traders lose heavily: 93% lost money, aggregate losses above INR 1.8 lakh crore over three years, and most kept trading after losses. Motivates risk-free practice with virtual money, and showing turnover, fees and concentration |
 
-**G. Investor behaviour (M4 behaviour analytics and practice goals)**
+**F. Regulation and security standards (platform layer)**
 
-| Reference | Link | Supports |
+| Standard | Link | Supports |
 |---|---|---|
-| B. M. Barber, T. Odean, "Trading Is Hazardous to Your Wealth," Journal of Finance 55(2), 2000 | [doi.org/10.1111/0022-1082.00226](https://doi.org/10.1111/0022-1082.00226) | The most active retail traders earned about 11.4% a year vs 17.9% for the market; supports showing turnover and fees |
-| T. Odean, "Are Investors Reluctant to Realize Their Losses?," Journal of Finance 53(5), 1998 | [doi.org/10.1111/0022-1082.00072](https://doi.org/10.1111/0022-1082.00072) | The disposition effect (selling winners, holding losers); supports FIFO holding-period and outcome analytics |
-| W. N. Goetzmann, A. Kumar, "Equity Portfolio Diversification," Review of Finance 12(3), 2008 | [doi.org/10.1093/rof/rfn005](https://doi.org/10.1093/rof/rfn005) | Most retail investors are under-diversified and it is costly; supports concentration metrics (HHI, top-holding weight) and the diversification goals |
-
-**H. Regulation and security standards (platform layer)**
-
-| Reference | Link | Supports |
-|---|---|---|
-| SEBI (Investment Advisers) Regulations, 2013 (as amended) | [sebi.gov.in](https://www.sebi.gov.in/legal/regulations/feb-2025/securities-and-exchange-board-of-india-investment-advisers-regulations-2013-last-amended-on-february-10-2025-_92319.html) | Why the platform is strictly educational and never gives investment advice |
+| SEBI (Investment Advisers) Regulations, 2013, as last amended 10 February 2025 | [sebi.gov.in](https://www.sebi.gov.in/legal/regulations/feb-2025/securities-and-exchange-board-of-india-investment-advisers-regulations-2013-last-amended-on-february-10-2025-_92319.html) | Why the platform is strictly educational and never gives investment advice |
 | Digital Personal Data Protection Act, 2023 (Act No. 22 of 2023), India | [indiacode.nic.in (PDF)](https://www.indiacode.nic.in/bitstream/123456789/22037/2/a2023-22.pdf) | Data minimisation, PII masking and account deletion |
-| IETF RFC 9700, "Best Current Practice for OAuth 2.0 Security," January 2025 | [rfc-editor.org/rfc/rfc9700](https://www.rfc-editor.org/rfc/rfc9700) | Refresh-token protection and rotation practices that the session design follows |
-| NIST SP 800-63B, Digital Identity Guidelines: Authentication | [pages.nist.gov/800-63-4/sp800-63b](https://pages.nist.gov/800-63-4/sp800-63b/passwords) | Length-based password policy and blocking commonly used passwords instead of composition rules |
+| IETF RFC 9700, "Best Current Practice for OAuth 2.0 Security," January 2025 | [rfc-editor.org/rfc/rfc9700](https://www.rfc-editor.org/rfc/rfc9700) | Refresh-token protection and rotation practices followed by the session design |
+| NIST SP 800-63B (Revision 4, 2025), Digital Identity Guidelines: Authentication | [pages.nist.gov/800-63-4/sp800-63b](https://pages.nist.gov/800-63-4/sp800-63b/passwords) | Length-based password policy and blocking commonly used passwords |
 
 ### 21.3 How the literature maps to the system
 
-| Need | Prior work | What RegIntel adds |
+| Need | Supporting work | What RegIntel adds |
 |---|---|---|
-| Find corporate facts in long filings | R1, R2, Edge 2024, REFinD | Typed relations with entity IDs, dates and page-level evidence; six deterministic validation checks; human review for uncertain cases |
-| Answer questions over filings reliably | R3, R6, R9, Lewis 2020, HybridRAG, FinanceBench | Structure-aware chunks, RRF hybrid retrieval plus graph neighbours, explicit routes for unanswerable and advice questions, citations to pages |
-| Get numbers right | FinQA, TAT-QA, Kang & Liu 2023 | Numbers come only from validated data and Decimal formulas; models only rewrite a fact pack and every number is checked |
-| Make sources visible | R8, ALCE | Value markers, evidence popovers and page links on charts, tables and graph edges |
-| Teach terms safely | R5, R7, Lusardi & Mitchell 2014, Kaiser et al. 2022, NCFE 2019 | Curated Indian glossary with real company examples, worked arithmetic, advice redirects, PII masking |
-| Practise investing without risk | R10 (contrast), Barber & Odean 2000, Odean 1998, Goetzmann & Kumar 2008 | Deterministic double-entry ledger, look-ahead-safe replay, behaviour metrics grounded in behavioural finance, verified AI debrief |
+| Find corporate facts in long filings | R1, R2, GraphRAG (2024), REFinD (2023) | Typed relations with entity IDs, dates and page-level evidence; six deterministic validation checks; human review for uncertain cases |
+| Answer questions over filings reliably | R3, R6, R9, RAG survey (2023), HybridRAG (2024), Blended RAG (2024), FinanceBench (2023) | Structure-aware chunks, hybrid lexical + dense retrieval fused with RRF plus graph neighbours, explicit routes for unanswerable and advice questions, page citations |
+| Get numbers right | DocFinQA (2024), FinBen (2024), Kang & Liu (2023) | Numbers come only from validated data and Decimal formulas; models only rewrite a fact pack and every number is checked |
+| Make sources visible | R8, ALCE (2023) | Value markers, evidence popovers and page links on charts, tables and graph edges |
+| Teach terms safely | R5, R7, Kang & Liu (2023), Niszczota & Abbas (2023) | Curated Indian glossary with real company examples, worked arithmetic, advice redirects, PII masking |
+| Practise investing without risk | SEBI F&O study (2024), R5 | Deterministic double-entry ledger with real historical prices, look-ahead-safe replay, behaviour metrics (turnover, fees, concentration), verified AI debrief |
 | Protect users and stay compliant | SEBI IA Regulations, DPDP Act 2023, RFC 9700, NIST SP 800-63B | Educational-only outputs, per-user data isolation, rotating refresh tokens, password blocklist, account deletion |
 
 ### 21.4 Research gap
 
-Individual parts of RegIntel exist in prior work: financial knowledge graphs, financial RAG,
-numeric QA benchmarks, citation generation and financial-literacy tools. What the reviewed work
-does not combine is: (1) a single evidence chain from filing page to fact, graph edge, chart point
-and AI sentence; (2) deterministic, validated numbers with language models restricted to
-rewriting verified data; (3) learning tools (glossary tutor and practice portfolio) tied to the
-same verified company data; and (4) Indian regulatory filings and an explicit no-advice design.
-This is a gap in the selected literature and in integration, not a claim that no system anywhere
-has any of these features.
+Recent work covers parts of RegIntel separately: financial knowledge graphs and graph RAG,
+hybrid retrieval for financial QA, financial QA benchmarks, citation generation and AI
+financial-literacy tools. The reviewed work does not combine: (1) a single evidence chain from
+filing page to fact, graph edge, chart point and AI sentence; (2) deterministic, validated numbers
+with language models restricted to rewriting verified data, which the benchmark results above
+show is needed; (3) learning tools (glossary tutor and practice portfolio) tied to the same
+verified company data; and (4) Indian regulatory filings with an explicit no-advice design, at a
+time when Indian retail traders face heavy losses. This is a gap in the selected literature and
+in integration, not a claim that no system anywhere has any of these features.
 
 ---
 
