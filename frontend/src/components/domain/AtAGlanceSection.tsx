@@ -717,35 +717,38 @@ export const AtAGlanceSection: React.FC<AtAGlanceSectionProps> = ({
               </table>
             </div>
           ) : (
-            <div className="space-y-3 py-2">
-              {/* 1D Dot Strip */}
-              <div className="space-y-1">
-                <div className="relative w-full h-8 bg-surface-raised rounded border border-border flex items-center px-4">
-                  <div className="absolute left-4 right-4 h-0.5 bg-border" />
-                  {peData.valid.map((item) => {
-                    const posPct = ((item.value! - peData.minVal) / peData.range) * 80 + 10;
+            <div className="space-y-3 py-1">
+              {/* Ranked rows, lowest P/E first; bars start at zero so close values never overlap */}
+              <div className="space-y-2.5" data-testid="pe-rows">
+                {[...peData.valid]
+                  .sort((a, b) => (a.value ?? 0) - (b.value ?? 0))
+                  .map((item) => {
+                    const widthPct = peData.maxVal > 0 ? (item.value! / peData.maxVal) * 100 : 0;
                     return (
-                      <div
-                        key={item.instrument_id}
-                        className="absolute transform -translate-x-1/2 flex flex-col items-center group"
-                        style={{ left: `${posPct}%` }}
-                      >
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border-2 border-surface shadow-xs transition-transform hover:scale-125"
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className="text-[13px] font-mono font-semibold text-text mt-0.5 whitespace-nowrap">
-                          {item.symbol} (₹{formatDecimal(item.value, 1)})
-                        </span>
+                      <div key={item.instrument_id} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <div className="flex items-center space-x-1.5 min-w-0">
+                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                            <span className="font-semibold text-text truncate">{item.symbol}</span>
+                          </div>
+                          <span className="font-mono font-medium text-text whitespace-nowrap">
+                            ₹{formatDecimal(item.value, 1)}
+                            <span className="text-text-subtle font-normal"> per ₹1 profit</span>
+                          </span>
+                        </div>
+                        <div className="w-full h-2 rounded bg-surface-raised overflow-hidden">
+                          <div
+                            className="h-full rounded transition-all duration-500"
+                            style={{ width: `${Math.max(4, widthPct)}%`, backgroundColor: item.color }}
+                          />
+                        </div>
                       </div>
                     );
                   })}
-                </div>
-                <div className="flex justify-between text-[13px] text-text-subtle px-1 font-mono">
-                  <span>Lower price per ₹1 profit ←</span>
-                  <span>→ Higher price per ₹1 profit</span>
-                </div>
               </div>
+              <p className="text-[13px] text-text-subtle">
+                Sorted from lowest to highest. A longer bar means investors pay more for each ₹1 of yearly profit.
+              </p>
 
               {/* Loss-making note if any */}
               {peData.lossMaking.length > 0 && (
