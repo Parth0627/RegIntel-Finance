@@ -142,17 +142,31 @@ class PageCache:
         self._pages: dict[tuple[Path, int], str] = {}
 
     def text(self, path: Path, page: int) -> str | None:
-        import pymupdf
-
+        """Normalised text of one page. Uses PyMuPDF; falls back to pypdf where the PyMuPDF
+        library cannot load (for example when an application-control policy blocks its DLL)."""
         if path not in self._docs:
-            self._docs[path] = pymupdf.open(path)
-        doc = self._docs[path]
-        if page < 1 or page > doc.page_count:
+            self._docs[path] = _open_pdf(path)
+        reader, count, get = self._docs[path]
+        if page < 1 or page > count:
             return None
         key = (path, page)
         if key not in self._pages:
-            self._pages[key] = normalize(doc[page - 1].get_text())
+            self._pages[key] = normalize(get(page - 1))
         return self._pages[key]
+
+
+def _open_pdf(path: Path):
+    """Returns (document, page count, page-text function)."""
+    try:
+        import pymupdf
+
+        doc = pymupdf.open(path)
+        return doc, doc.page_count, lambda i: doc[i].get_text()
+    except ImportError:
+        from pypdf import PdfReader
+
+        reader = PdfReader(str(path))
+        return reader, len(reader.pages), lambda i: reader.pages[i].extract_text() or ""
 
 
 def verify_row(row: dict, reports_dir: Path, pages: PageCache) -> tuple[bool, str, Decimal | None]:
