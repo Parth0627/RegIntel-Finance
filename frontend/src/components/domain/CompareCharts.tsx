@@ -23,6 +23,14 @@ import { lightTokens, darkTokens } from '../../design/tokens';
 export type ChartDisplayMode = 'line' | 'area' | 'candle' | 'bar';
 export type PriceScaleMode = 'percent' | 'actual';
 
+/** Ownership parts in percent; null when the source filing does not state that part. */
+interface ShareholdingParts {
+  promoter: number | null;
+  fii: number | null;
+  dii: number | null;
+  public: number | null;
+}
+
 interface CompareChartsProps {
   instruments: ComparedInstrumentHeader[];
   pricesData: ComparePricesResponseData | null;
@@ -288,26 +296,29 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
 
   // Extract Shareholding breakdown robustly
   const shareholdingMap = React.useMemo(() => {
-    const map = new Map<
-      string,
-      { promoter: number; fii: number; dii: number; public: number }
-    >();
+    const map = new Map<string, ShareholdingParts>();
 
     if (!shareholdingData) return map;
+
+    // Only real figures. A part the filing does not report stays null (shown as "—"), never a default.
+    const real = (v: unknown): number | null =>
+      v === null || v === undefined || isNaN(toNum(v, NaN)) ? null : toNum(v);
+    const build = (raw: unknown[]): ShareholdingParts | null => {
+      const [promoter, fii, dii, pub] = raw.map(real);
+      if ([promoter, fii, dii, pub].every((v) => v === null)) return null;
+      return { promoter, fii, dii, public: pub };
+    };
 
     // Format A: { items: [ShareholdingItem] }
     if (Array.isArray(shareholdingData.items)) {
       shareholdingData.items.forEach((item) => {
-        // Only real figures: a company with any missing part is left out, never filled with defaults
-        const raw = [
+        const parsed = build([
           item.promoter_pct?.value ?? item.promoter,
           item.fii_pct?.value ?? item.fii,
           item.dii_pct?.value ?? item.dii,
           item.public_pct?.value ?? item.public_holding,
-        ];
-        if (raw.some((v) => v === null || v === undefined || isNaN(toNum(v, NaN)))) return;
-        const [prom, fii, dii, pub] = raw.map((v) => toNum(v));
-        const parsed = { promoter: prom, fii, dii, public: pub };
+        ]);
+        if (!parsed) return;
         map.set(item.instrument_id, parsed);
         map.set(item.symbol, parsed);
       });
@@ -317,11 +328,8 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
     // Format B: { instruments: { SYMBOL: ShareholdingItem } }
     if (shareholdingData.instruments && typeof shareholdingData.instruments === 'object') {
       Object.entries(shareholdingData.instruments).forEach(([sym, sh]) => {
-        const raw = [sh.promoter, sh.fii, sh.dii, sh.public_holding];
-        if (raw.some((v) => v === null || v === undefined || isNaN(toNum(v, NaN)))) return;
-        const [promoter, fii, dii, pub] = raw.map((v) => toNum(v));
-        const parsed = { promoter, fii, dii, public: pub };
-        map.set(sym, parsed);
+        const parsed = build([sh.promoter, sh.fii, sh.dii, sh.public_holding]);
+        if (parsed) map.set(sym, parsed);
       });
       return map;
     }
@@ -427,25 +435,25 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
     }
     const chart = shareholdingChartInstance.current;
 
-    const names = instruments.map((i) => i.symbol);
-    const promoterData: number[] = [];
-    const fiiData: number[] = [];
-    const diiData: number[] = [];
-    const publicData: number[] = [];
+    // Companies with no reported figure are left off the chart rather than drawn with made-up values.
+    const shown = instruments.filter(
+      (inst) => shareholdingMap.get(inst.instrument_id) || shareholdingMap.get(inst.symbol),
+    );
+    const names = shown.map((i) => i.symbol);
+    const promoterData: (number | null)[] = [];
+    const fiiData: (number | null)[] = [];
+    const diiData: (number | null)[] = [];
+    const publicData: (number | null)[] = [];
 
-    instruments.forEach((inst) => {
-      const sh = shareholdingMap.get(inst.instrument_id) ||
-        shareholdingMap.get(inst.symbol) || {
-          promoter: 50,
-          fii: 15,
-          dii: 15,
-          public: 20,
-        };
+    shown.forEach((inst) => {
+      const sh = (shareholdingMap.get(inst.instrument_id) || shareholdingMap.get(inst.symbol))!;
       promoterData.push(sh.promoter);
       fiiData.push(sh.fii);
       diiData.push(sh.dii);
       publicData.push(sh.public);
     });
+    // Parts that no selected company reports are not drawn at all
+    const hasAny = (d: (number | null)[]) => d.some((v) => v !== null);
 
     const option: echarts.EChartsOption = {
       backgroundColor: 'transparent',
@@ -455,7 +463,8 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
         backgroundColor: currentTokens.chart.tooltipBg,
         borderColor: currentTokens.chart.tooltipBorder,
         textStyle: { color: currentTokens.colors.text, fontSize: 11 },
-        valueFormatter: (val: any) => `${toNum(val).toFixed(2)}%`,
+        valueFormatter: (val: any) =>
+          val === null || val === undefined || val === '-' ? 'not reported' : `${toNum(val).toFixed(2)}%`,
       },
       legend: {
         bottom: 0,
@@ -483,39 +492,20 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
           formatter: '{value}%',
         },
       },
-      series: [
-        {
-          name: 'Promoter',
-          type: 'bar',
-          stack: 'total',
-          data: promoterData,
-          color: currentTokens.chart.palette[0],
-        },
-        {
-          name: 'FII',
-          type: 'bar',
-          stack: 'total',
-          data: fiiData,
-          color: currentTokens.chart.palette[1],
-        },
-        {
-          name: 'DII',
-          type: 'bar',
-          stack: 'total',
-          data: diiData,
-          color: currentTokens.chart.palette[3],
-        },
-        {
-          name: 'Public',
-          type: 'bar',
-          stack: 'total',
-          data: publicData,
-          color: currentTokens.chart.palette[4],
-        },
-      ] as any,
+      // Side-by-side bars, not stacked: filings often report only some parts, so a stack would not total 100%
+      series: (
+        [
+          { name: 'Promoter', data: promoterData, color: currentTokens.chart.palette[0] },
+          { name: 'FII', data: fiiData, color: currentTokens.chart.palette[1] },
+          { name: 'DII', data: diiData, color: currentTokens.chart.palette[3] },
+          { name: 'Public', data: publicData, color: currentTokens.chart.palette[4] },
+        ]
+          .filter((s) => hasAny(s.data))
+          .map((s) => ({ ...s, type: 'bar', barMaxWidth: 28 }))
+      ) as any,
     };
 
-    chart.setOption(option);
+    chart.setOption(option, true);
 
     const handleResize = () => chart.resize();
     window.addEventListener('resize', handleResize);
@@ -852,13 +842,14 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
               <tbody className="divide-y divide-border font-mono">
                 {instruments.map((inst) => {
                   const sh = shareholdingMap.get(inst.instrument_id) || shareholdingMap.get(inst.symbol);
+                  const pct = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${v.toFixed(2)}%`);
                   return (
                     <tr key={inst.instrument_id} className="hover:bg-surface-raised">
                       <td className="p-2 border-r border-border font-sans font-medium text-text">{inst.symbol}</td>
-                      <td className="p-2 border-r border-border text-right">{sh ? sh.promoter.toFixed(2) : '—'}%</td>
-                      <td className="p-2 border-r border-border text-right">{sh ? sh.fii.toFixed(2) : '—'}%</td>
-                      <td className="p-2 border-r border-border text-right">{sh ? sh.dii.toFixed(2) : '—'}%</td>
-                      <td className="p-2 border-r border-border text-right">{sh ? sh.public.toFixed(2) : '—'}%</td>
+                      <td className="p-2 border-r border-border text-right">{pct(sh?.promoter)}</td>
+                      <td className="p-2 border-r border-border text-right">{pct(sh?.fii)}</td>
+                      <td className="p-2 border-r border-border text-right">{pct(sh?.dii)}</td>
+                      <td className="p-2 border-r border-border text-right">{pct(sh?.public)}</td>
                     </tr>
                   );
                 })}
@@ -889,7 +880,14 @@ export const CompareCharts: React.FC<CompareChartsProps> = ({
             </span>
           ) : (
             <span>
-              Shareholding breakdown reported to stock exchanges as of latest quarter end.
+              Shareholding as stated in each company's latest annual report (FY2026). Parts a report does not
+              state are shown as "—"
+              {(() => {
+                const none = instruments
+                  .filter((i) => !shareholdingMap.get(i.instrument_id) && !shareholdingMap.get(i.symbol))
+                  .map((i) => i.symbol);
+                return none.length > 0 && shareholdingMap.size > 0 ? `; not available yet for ${none.join(', ')}.` : '.';
+              })()}
             </span>
           )}
         </div>
