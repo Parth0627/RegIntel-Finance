@@ -1,5 +1,8 @@
 # RegIntel Finance
 
+> Capstone project by a team of 4 at MIT World Peace University, Pune (Guide: Dr. Sarika Bobde).  
+> **My contribution (Parth Pandya):** document extraction module and the six rule-based validation checks.
+
 An evidence-grounded regulatory filing knowledge graph and financial learning platform for Indian listed and IPO-bound companies. Every fact, graph edge, table cell, and chart point is bound to an immutable evidence ID linking directly to the underlying regulatory filing (DRHP/RHP/prospectus/annual report) page and text span, resolving critical challenges in findability, verifiability, comparability, and learnability.
 
 - **Corpus Version**: `m1-v1`
